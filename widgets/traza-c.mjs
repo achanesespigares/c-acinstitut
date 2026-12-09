@@ -36,6 +36,7 @@ pre.tc-codigo{ margin:0; font:400 14px/1.85 var(--mono); overflow-x:auto; backgr
 pre.tc-term{ margin:0; padding:10px 12px; font:400 13px/1.4 var(--mono); background:#1B1B1B; color:#EDEDED; overflow-x:auto; min-height:3em; white-space:pre; }
 pre.tc-term .prompt{ color:#9A9A9A; } pre.tc-term .err{ color:#F2A7B6; } pre.tc-term .avi{ color:#F2D38A; }
 pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ background:#3A4A40; }
+pre.tc-term .lee{ color:#F2D38A; }
 .tc-mem{ display:flex; flex-direction:column; gap:12px; padding:12px; }
 .tc-sec{ font:700 11px/1 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--banda); }
 .tc-marco{ border:2px solid var(--acento); border-radius:6px; overflow:hidden; }
@@ -77,6 +78,8 @@ pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ backgr
 .tc-bloque-cab{ background:var(--monton); color:#fff; font:600 12.5px/1.2 var(--mono); padding:5px 10px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
 .tc-bloque.libre .tc-bloque-cab{ background:var(--fondo); color:var(--banda); text-decoration:line-through; }
 .tc-bloque.nuevo{ box-shadow:0 0 0 3px var(--montonsuave); }
+.tc-bloque.perdido{ border-color:#B8862B; }
+.tc-bloque.perdido .tc-bloque-cab{ background:#8A5A00; }
 .tc-vacio{ font-size:14px; color:var(--banda); font-style:italic; }
 .tc-narr{ min-height:4.4em; padding:10px 12px; background:var(--suave); border-left:4px solid var(--acento); }
 .tc-narr code{ font:500 13px/1 var(--mono); background:#fff; padding:2px 5px; border-radius:4px; }
@@ -224,7 +227,9 @@ function dibuja(el, C, D) {
       if (v.cadena !== undefined) return ' <span class="ptr">→ "' + esc(v.cadena) + '"' + (v.zona ? " (solo lectura)" : "") + "</span>";
       return ' <span class="ptr mal">→ ¿?</span>';
     }
-    return ' <span class="ptr' + (d.monton ? " mon" : "") + (d.libre ? " mal" : "") + '">→ ' + esc(d.nombre) + (d.libre ? " (liberado)" : "") + "</span>";
+    // al principio de un bloque del montón: «bloque 3», no «bloque 3[0]»
+    const nombre = d.monton ? d.nombre.replace(/^(bloque \d+)\[0\]$/, "$1") : d.nombre;
+    return ' <span class="ptr' + (d.monton ? " mon" : "") + (d.libre ? " mal" : "") + '">→ ' + esc(nombre) + (d.libre ? " (liberado)" : "") + "</span>";
   }
 
   // una variable aún no declarada: la línea de su declaración no se ha ejecutado todavía en
@@ -262,16 +267,28 @@ function dibuja(el, C, D) {
     if (a) { const c = q(".tc-codigo"); c.scrollLeft = 0; }
   }
 
+  // lo que lee el programa de su entrada (lo que «escribe el usuario»): una línea por cada línea del
+  // programa que lee (scanf, fgets…), en el paso en el que esa línea ya se ha ejecutado
+  const leeEn = {};
+  if (D.entrada && compila) {
+    const ls = D.entrada.match(/[^\n]*\n|[^\n]+$/g) || [];
+    for (let i = 1, j = 0; i < pasos.length && j < ls.length; i++)
+      if (/\b(scanf|fgets|getchar|getline|fgetc|getc)\s*\(/.test(lineas[pasos[i - 1].linea - 1] || "")) leeEn[i] = ls[j++];
+  }
+
   function pintaTerminal(hasta, fin) {
     let h = '<span class="prompt">$ </span>' + esc(D.compilacion.orden) + "\n";
     mensajes.forEach(m => { h += '<span class="' + (/: error/.test(m) ? "err" : /: warning|: note/.test(m) ? "avi" : "") + '">' + esc(m) + "</span>\n"; });
     if (!compila) { q(".tc-term").innerHTML = h + '<span class="fin">(no se ha creado el programa)</span>'; return; }
     h += '<span class="prompt">$ </span>./programa\n';
+    // lo que escribe el programa, paso a paso, con lo que teclea el usuario donde lo lee
     let escrito = "";
-    for (let i = 0; i < hasta; i++) escrito += pasos[i].escribe || "";
-    const nuevo = hasta > 0 && pasos[hasta - 1].escribe ? pasos[hasta - 1].escribe : "";
-    const viejo = escrito.slice(0, escrito.length - nuevo.length);
-    h += esc(viejo) + (nuevo ? '<span class="nuevo">' + esc(nuevo) + "</span>" : "");
+    for (let i = 0; i < hasta; i++) {
+      if (leeEn[i]) h += '<span class="lee">' + esc(leeEn[i]) + "</span>";
+      const e = pasos[i].escribe || "";
+      escrito += e;
+      h += i === hasta - 1 && e ? '<span class="nuevo">' + esc(e) + "</span>" : esc(e);
+    }
     if (fin) {
       const resto = D.ejecucion.salida.slice(escrito.length);
       h += esc(resto);
@@ -314,6 +331,31 @@ function dibuja(el, C, D) {
     return h + "</div>";
   }
 
+  // el texto de un bloque de char del montón, hasta su primer cero
+  const textoBloque = b => {
+    const bs = (b.bytes || "").match(/../g) || [], fin = bs.indexOf("00");
+    try { return new TextDecoder().decode(new Uint8Array((fin < 0 ? bs : bs.slice(0, fin)).map(x => parseInt(x, 16)))); } catch (e) { return ""; }
+  };
+  // los bloques vivos del montón que algún puntero todavía señala: desde la pila, o desde otro
+  // bloque que se pueda alcanzar. Uno vivo que no está aquí se ha perdido: es una fuga
+  function alcanzables(paso, k) {
+    const vivos = (paso.monton || []).filter(b => b.vivo), ptrs = [], alc = new Set();
+    const recoge = v => {
+      if (!v) return;
+      if (v.clase === "puntero" && v.valor) ptrs.push(v.valor);
+      (v.elementos || []).forEach(recoge);
+      (v.campos || []).forEach(recoge);
+    };
+    // una variable aún no declarada guarda restos, que pueden parecer una dirección: no cuenta
+    paso.pila.forEach(m => m.variables.forEach(v => { if (!sinDeclarar(k, m, v)) recoge(v); }));
+    for (let cambio = true; cambio;) {
+      cambio = false;
+      for (const b of vivos)
+        if (!alc.has(b.dir) && ptrs.some(x => x >= b.dir && x < b.dir + Math.max(b.tam, 1))) { alc.add(b.dir); cambio = true; (b.elementos || []).forEach(recoge); }
+    }
+    return alc;
+  }
+
   function pintaMemoria(paso, antes, kPaso) {
     const mem = q(".tc-mem");
     if (!paso) { mem.innerHTML = '<p class="tc-vacio">Sin programa, no hay memoria que mirar.</p>'; return; }
@@ -344,14 +386,25 @@ function dibuja(el, C, D) {
     if (bloques.length || (antes && (antes.monton || []).length)) {
       h += '<p class="tc-sec">Montón</p>';
       const viejos = new Set((antes && antes.monton || []).map(b => b.dir));
+      const alc = alcanzables(paso, kPaso);
       bloques.forEach((b, i) => {
-        h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (!viejos.has(b.dir) ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" +
-          b.tam + " bytes" + (b.vivo ? "" : " · liberado") + "</span></div>";
+        const perdido = b.vivo && !alc.has(b.dir);
+        h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (perdido ? " perdido" : "") + (!viejos.has(b.dir) ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" +
+          b.tam + " bytes" + (b.vivo ? "" : " · liberado") + (perdido ? " · perdido" : "") + "</span></div>";
         if (b.vivo) {
-          if (b.elementos) b.elementos.forEach((e, j) => {
-            h += '<div class="tc-var"><div class="l1"><span class="ty">' + esc(nombreTipo(b.tipo)) + '</span><span class="nm">[' + j + "]</span>" +
-              '<span class="vl">= ' + esc(texto(e)) + flecha(e, sitios) + '</span></div><div class="l2"><span>' + hex(e.dir) + '</span><span class="bytes">' + bytesHtml(e.bytes) + "</span></div></div>";
-          });
+          // un bloque de char: su texto, hasta el primer cero, y sus bytes
+          if (b.elementos && b.elementos.length && b.elementos[0].clase === "char") {
+            const ba = antes && (antes.monton || []).find(x => x.dir === b.dir && x.vivo);
+            h += '<div class="tc-var' + (ba && ba.bytes !== b.bytes ? " cambia" : "") + '"><div class="l1"><span class="ty">' + esc(nombreTipo(b.tipo)) + " [" + b.elementos.length + ']</span><span class="vl">= ' + esc('"' + textoBloque(b) + '"') +
+              '</span></div><div class="l2"><span class="bytes">' + bytesHtml(b.bytes, 24) + "</span></div></div>";
+          }
+          else if (b.elementos && b.elementos.length) {
+            // como un array de la pila: una fila por elemento; un solo struct, campo a campo
+            const ba = antes && (antes.monton || []).find(x => x.dir === b.dir && x.vivo);
+            const uno = b.elementos.length === 1 && campos(b.elementos[0]);
+            h += '<div class="tc-var"><div class="l1"><span class="ty">' + esc(nombreTipo(b.tipo)) + (uno ? "" : " [" + b.elementos.length + "]") + "</span></div>" +
+              (uno ? filasCampos(b.elementos[0], ba && ba.elementos ? ba.elementos[0] : undefined, false, sitios) : filasElementos(b, ba, false, sitios)) + "</div>";
+          }
           else h += '<div class="tc-var"><div class="l2"><span class="bytes">' + bytesHtml(b.bytes, 24) + "</span></div></div>";
         }
         h += "</div>";
@@ -415,10 +468,15 @@ function dibuja(el, C, D) {
     if (i === pasos.length) {
       if (D.senal && /stack smashing detected/.test(D.ejecucion.salida || ""))
         return "Al salir de " + cod(pasos[pasos.length - 1].pila[0].funcion) + ", el programa comprueba el <b>canario</b> que GCC puso detrás de sus variables, y no es el mismo: alguien ha escrito donde no debía. Escribe " + cod("*** stack smashing detected ***") + " y se aborta a sí mismo con la señal " + cod(D.senal.senal) + ".";
+      const glibc = D.senal && /^((?:free|malloc|realloc|calloc)\(\): [^\n]*)$/m.exec(D.ejecucion.salida || "");
+      if (glibc) return "Línea " + lineaSenal() + ": la biblioteca de C comprueba sus listas de bloques libres y encuentra un error: escribe " + cod(glibc[1]) +
+        " y para el programa con la señal " + cod(D.senal.senal) + (SENALES[D.senal.senal] || ".") + " No llega al final de main.";
       if (D.senal) return "El programa se para en la línea " + lineaSenal() + ": el sistema le manda la señal " + cod(D.senal.senal) +
         (SENALES[D.senal.senal] || ".") + " No llega al final de main.";
       const conVariables = pasos.length && pasos[pasos.length - 1].pila.some(m => m.variables.length);
-      return "main ha terminado: devuelve " + cod(String(D.ejecucion.codigo_salida)) + ", y ese es el <b>código de salida</b> del programa. Su marco desaparece de la pila" + (conVariables ? ", y con él todas sus variables." : ".");
+      const quedan = pasos.length ? (pasos[pasos.length - 1].monton || []).filter(b => b.vivo).length : 0;
+      return "main ha terminado: devuelve " + cod(String(D.ejecucion.codigo_salida)) + ", y ese es el <b>código de salida</b> del programa. Su marco desaparece de la pila" + (conVariables ? ", y con él todas sus variables." : ".") +
+        (quedan ? " " + (quedan === 1 ? "El bloque del montón que nadie liberó lo recupera" : "Los " + quedan + " bloques del montón que nadie liberó los recupera") + " el sistema, que se queda con toda la memoria del programa al acabar." : "");
     }
     const p = pasos[i], a = i ? pasos[i - 1] : null;
     const partes = [];
@@ -439,15 +497,32 @@ function dibuja(el, C, D) {
           (otraVez && a.pila[0].marco === m.marco ? ", en el mismo sitio que ocupaba el anterior." : "."));
       }
       for (const e of p.eventos || []) {
-        if (e.tipo === "malloc" || e.tipo === "calloc") partes.push(cod(e.tipo) + " reserva " + e.tam + " bytes en el <b>montón</b> y devuelve su dirección, " + cod(hex(e.dir)) + ".");
-        if (e.tipo === "realloc") partes.push(cod("realloc") + " cambia el bloque a " + e.tam + " bytes" + (e.antes && e.antes !== e.dir ? ": no cabía donde estaba, y lo copia a " + cod(hex(e.dir)) : "") + ".");
+        if (e.tipo === "malloc" || e.tipo === "calloc") {
+          // ¿la misma dirección de un bloque que ya se había liberado? El montón aprovecha el sitio
+          const viejo = (a.monton || []).find(b => b.dir === e.dir && !b.vivo);
+          const guardan = [];
+          a.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.dir) guardan.push(cod(v.nombre)); }));
+          partes.push(cod(e.tipo) + " reserva " + e.tam + " bytes en el <b>montón</b> y devuelve su dirección, " + cod(hex(e.dir)) + "." +
+            (e.tipo === "calloc" ? " Además los pone todos a 0." : "") +
+            (viejo ? " Es la misma dirección del bloque que se liberó antes: el montón aprovecha el sitio." +
+              (guardan.length ? " " + lista(guardan) + " todavía la " + (guardan.length === 1 ? "guarda" : "guardan") + ", así que ahora señala" + (guardan.length === 1 ? "" : "n") + " el bloque nuevo, sin que nadie lo haya pedido." : "") : ""));
+        }
+        if (e.tipo === "realloc") {
+          const viejos = [];
+          if (e.antes && e.antes !== e.dir) p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.antes) viejos.push(cod(v.nombre)); }));
+          partes.push(cod("realloc") + " cambia el bloque a " + e.tam + " bytes" +
+            (e.antes && e.antes !== e.dir ? ": no cabía donde estaba. Reserva otro en " + cod(hex(e.dir)) + ", copia lo que había y libera el viejo." +
+              (viejos.length ? " " + lista(viejos) + (viejos.length === 1 ? " todavía guarda" : " todavía guardan") + " la dirección vieja: apunta" + (viejos.length === 1 ? "" : "n") + " a un bloque liberado." : "")
+              : ": cabe donde estaba, y el bloque no se mueve."));
+        }
         if (e.tipo === "free") {
           const quien = [];
           p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.dir) quien.push(cod(v.nombre)); }));
           partes.push(cod("free") + " devuelve el bloque de " + cod(hex(e.dir)) + " al montón." +
-            (quien.length ? " " + lista(quien) + " sigue guardando esa dirección, pero lo que señala ya no es del programa." : ""));
+            (quien.length ? " " + lista(quien) + (quien.length === 1 ? " sigue" : " siguen") + " guardando esa dirección, pero lo que " + (quien.length === 1 ? "señala" : "señalan") + " ya no es del programa." : ""));
         }
       }
+      if (leeEn[i]) partes.push("La línea " + a.linea + " lee de la entrada lo que escribe el usuario: " + cod(leeEn[i].replace(/\n$/, "↵")) + ".");
       // lo que cambia, agrupado por la línea que lo ha hecho
       // la línea que se ha ejecutado en este paso: la de arriba de la pila, o, si una función acaba de
       // volver, la de quien la llamó, que termina lo que estaba haciendo
@@ -469,7 +544,7 @@ function dibuja(el, C, D) {
         if (v.clase === "puntero" && v.valor) {
           const d = destino(v.valor, sitios, v.tam_destino);
           if (!d || d.fuera) return cod(hex(v.valor)) + (v.cadena !== undefined ? ", la dirección del texto " + cod('"' + v.cadena + '"') + (v.zona ? ", en una zona de la memoria de solo lectura" : "") : "");
-          const inicio = d.monton && /\[0\]$/.test(d.nombre);
+          const inicio = d.monton && /^bloque \d+(\[0\])?$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
         }
         let t = cod(texto(v));
@@ -525,18 +600,34 @@ function dibuja(el, C, D) {
       (p.monton || []).forEach((b, n) => {
         const ba = (a.monton || []).find(x => x.dir === b.dir);
         if (!ba || !b.vivo || !ba.vivo) return;
-        let base = "bloque " + (n + 1);
-        p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === b.dir) base = v.nombre; }));
-        if (b.elementos && ba.elementos) b.elementos.forEach((e, j) => {
-          if (ba.elementos[j] && ba.elementos[j].bytes !== e.bytes) anota(quien, cod(base + "[" + j + "]") + " pasa a valer " + dice(e));
+        // el nombre del bloque: el puntero que lo señala, mejor si es el que sale en la línea
+        const fuente = lineas[quien - 1] || "", senalan = [];
+        p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === b.dir) senalan.push(v.nombre); }));
+        const base = senalan.find(x => new RegExp("\\b" + x + "\\b").test(fuente)) || senalan[0] || "bloque " + (n + 1);
+        const conPuntero = senalan.length > 0;
+        if (b.elementos && ba.elementos && b.elementos.length && b.elementos[0].clase === "char") {
+          if (b.bytes !== ba.bytes) anota(quien, "el bloque " + (conPuntero ? "que señala " + cod(base) : cod(base)) + " guarda ahora el texto " + cod('"' + textoBloque(b) + '"'));
+        }
+        else if (b.elementos && ba.elementos) b.elementos.forEach((e, j) => {
+          const nombre = !conPuntero ? base + "[" + j + "]" : b.elementos.length === 1 ? "*" + base : base + "[" + j + "]";
+          if (ba.elementos[j] && ba.elementos[j].bytes !== e.bytes) anota(quien, cod(nombre) + " pasa a valer " + dice(e));
         });
         else if (b.bytes !== ba.bytes) anota(quien, "cambian bytes del " + cod("bloque " + (n + 1)));
+      });
+      const alcA = alcanzables(a, i - 1), alcP = alcanzables(p, i);
+      const perdidos = [];
+      (p.monton || []).forEach((b, n) => {
+        if (!b.vivo || alcP.has(b.dir)) return;
+        const ba = (a.monton || []).find(x => x.dir === b.dir && x.vivo);
+        if (!ba || alcA.has(b.dir)) perdidos.push(n + 1);
       });
       const ctl = control(a.linea, p.linea, nuevos > 0 || !!p.vuelve);
       if (ctl) anota(a.linea, ctl);
       for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
       if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea.");
       if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");
+      if (perdidos.length) partes.push((perdidos.length === 1 ? "El " + cod("bloque " + perdidos[0]) + " ya no lo señala ningún puntero: queda <b>perdido</b>. Sigue reservado, y nadie podrá liberarlo"
+        : "Los bloques " + lista(perdidos.map(x => cod("bloque " + x))) + " ya no los señala ningún puntero: quedan <b>perdidos</b>. Siguen reservados, y nadie podrá liberarlos") + ": es una <b>fuga de memoria</b>.");
       if (p.escribe) partes.push("La línea " + quien + " escribe " + cod(p.escribe.replace(/\n/g, "↵")) + " en la terminal.");
       const cierra = (lineas[p.linea - 1] || "").trim() === "}";
       if (cierra && /\breturn\b/.test(lineas[a.linea - 1] || "")) {

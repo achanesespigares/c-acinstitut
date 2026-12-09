@@ -1,0 +1,13 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Hola, Ana
+Hola, Biel
+(código de salida 0)
+$ gcc -fsanitize=address -g programa.c -o asan && ./asan 2>&1 | grep -oE "Direct leak of [0-9]+ byte\(s\) in [0-9]+ object\(s\)|in saluda [^ ]*programa.c:[0-9]+|SUMMARY: AddressSanitizer: .*"
+Direct leak of 16 byte(s) in 1 object(s)
+in saluda /tmp/mirar-y-ver-c/programa.c:5
+Direct leak of 16 byte(s) in 1 object(s)
+in saluda /tmp/mirar-y-ver-c/programa.c:5
+SUMMARY: AddressSanitizer: 32 byte(s) leaked in 2 allocation(s).
+$ sed '9a\    free(texto);' programa.c > bien.c && gcc -fsanitize=address -g bien.c -o bien && ./bien 2>&1 | grep -c "leak"
+0

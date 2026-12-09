@@ -72,6 +72,8 @@ def traza(ruta):
     codigo = ruta.read_text(encoding="utf-8")
     ok, avisos = compila(ruta)
     t = {"codigo": codigo, "compilacion": {"orden": "gcc " + " ".join(ORDEN[1:]), "mensajes": avisos, "ok": ok}}
+    if entrada:
+        t["entrada"] = entrada.read_text(encoding="utf-8")   # lo que «escribe el usuario»: el visualizador lo enseña
     if ok:
         t["ejecucion"] = ejecuta(entrada)
         env = {"PATH": os.environ["PATH"], "RASTRO_FUENTE": str(RUTA / "programa.c"),

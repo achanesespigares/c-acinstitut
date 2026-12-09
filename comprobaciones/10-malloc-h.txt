@@ -1,0 +1,13 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+100000
+(código de salida 0)
+$ python3 -c 'exec("import weakref\nclass Ficha: pass\nf = Ficha()\nr = weakref.ref(f)\nprint(r() is f)\ndel f\nprint(r())")'
+True
+None
+$ printf 'fn main() { let b = Box::new(5); drop(b); println!("{}", b); }\n' > u.rs && rustc u.rs 2>&1 | grep -o 'error\[E0382\]: borrow of moved value: .b.'
+error[E0382]: borrow of moved value: `b`
+$ printf 'fn main() { let b = Box::new(5); let r: &mut i32 = Box::leak(b); *r += 1; println!("{}", r); }\n' > l.rs && rustc -A warnings l.rs -o l && ./l
+6
+$ printf 'fn main() { let mut v = Vec::new(); for x in [10, 20, 30] { v.push(x); } println!("{:?}", v); }\n' > v.rs && rustc -A warnings v.rs -o v && ./v
+[10, 20, 30]
