@@ -28,8 +28,11 @@ ENTRADA = os.environ.get("RASTRO_ENTRADA")
 MAX = int(os.environ.get("RASTRO_MAX", "2000"))
 FUNCIONES_MEMORIA = ("malloc", "calloc", "realloc", "free")
 
+# Sin la información de depuración de la biblioteca de C, también en local: así gdb ve lo mismo
+# aquí que en GitHub, donde no está instalada (ni FILE, ni el tipo de stdout, ni las líneas de libc).
 for orden in ("set pagination off", "set confirm off", "set width 0", "set print pretty off",
-              "set disable-randomization on"):
+              "set disable-randomization on", "set debuginfod enabled off",
+              "set debug-file-directory /nonexistent/mirar-y-ver-c"):
     gdb.execute(orden)
 # El entorno vacío: las direcciones de la pila dependen de las variables de entorno, y así salen iguales
 gdb.execute("unset environment")
@@ -260,7 +263,7 @@ redir = f" < {ENTRADA}" if ENTRADA else " < /dev/null"
 gdb.execute(f"run{redir} > {SALIDA} 2>&1", to_string=True)
 vigila_el_monton()
 # lo que escribe el programa, sin esperar a que se llene el búfer: así se sabe qué escribe cada línea
-gdb.execute("call (int) setvbuf(*(FILE **) &stdout, 0, 2, 0)", to_string=True)
+gdb.execute("call (int) setvbuf(*(void **) &stdout, (char *) 0, 2, 0)", to_string=True)
 
 def ultima_linea(f):
     """La línea de la llave de cierre de la función del marco f."""
