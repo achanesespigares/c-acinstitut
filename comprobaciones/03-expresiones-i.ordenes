@@ -1,0 +1,5 @@
+gcc -Wall -Wextra -Wconversion -c programa.c -o /dev/null
+python3 -c "print((7 + 8 + 8) / 3, (7 + 8 + 8) // 3, -1 < 1)"
+printf 'fn main() { let (a, b, c) = (7, 8, 8); println!("{} {}", (a + b + c) / 3, (a + b + c) as f64 / 3.0); }\n' > r.rs && rustc r.rs -o r && ./r
+printf 'fn main() { let a: i32 = -1; let b: u32 = 1; println!("{}", a < b); }\n' > r2.rs && rustc r2.rs -o r2 2>&1 | grep -oE '^error\[E[0-9]+\]: .*|expected .i32., found .u32.'
+printf 'fn main() { let x = 1 + 2.0; println!("{}", x); }\n' > r3.rs && rustc r3.rs -o r3 2>&1 | grep -E "^error\[E"

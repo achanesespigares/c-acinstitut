@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+1 4
+(código de salida 0)
+$ printf "#include <cstdio>\nint main() { std::printf(\"%%zu\\\\n\", sizeof('A')); }\n" > a.cpp && g++ a.cpp -o a && ./a
+1

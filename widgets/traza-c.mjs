@@ -343,7 +343,7 @@ function dibuja(el, C, D) {
         const ex = exacto(v);
         if (ex) t += " (en realidad, " + cod(ex) + ")";
         if (["entero", "char", "real", "bool"].includes(v.clase) && v.bytes && v.tam <= 8)
-          t += ": sus " + (v.tam === 1 ? "byte es " : v.tam + " bytes son ") + cod((v.bytes.match(/../g) || []).join(" "));
+          t += (v.tam === 1 ? ": su byte es " : ": sus " + v.tam + " bytes son ") + cod((v.bytes.match(/../g) || []).join(" "));
         return t;
       };
       let aparecen = [], van = [];

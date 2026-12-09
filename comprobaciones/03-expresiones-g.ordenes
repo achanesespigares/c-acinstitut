@@ -1,0 +1,1 @@
+printf "#include <cstdio>\nint main() { std::printf(\"%%zu\\\\n\", sizeof('A')); }\n" > a.cpp && g++ a.cpp -o a && ./a

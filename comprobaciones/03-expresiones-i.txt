@@ -1,0 +1,19 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+7.666667
+3
+(código de salida 0)
+$ gcc -Wall -Wextra -Wconversion -c programa.c -o /dev/null
+programa.c: In function 'main':
+programa.c:8:13: warning: conversion from 'double' to 'int' changes value from '3.9900000000000002e+0' to '3' [-Wfloat-conversion]
+    8 |     int n = 3.99;
+      |             ^~~~
+$ python3 -c "print((7 + 8 + 8) / 3, (7 + 8 + 8) // 3, -1 < 1)"
+7.666666666666667 7 True
+$ printf 'fn main() { let (a, b, c) = (7, 8, 8); println!("{} {}", (a + b + c) / 3, (a + b + c) as f64 / 3.0); }\n' > r.rs && rustc r.rs -o r && ./r
+7 7.666666666666667
+$ printf 'fn main() { let a: i32 = -1; let b: u32 = 1; println!("{}", a < b); }\n' > r2.rs && rustc r2.rs -o r2 2>&1 | grep -oE '^error\[E[0-9]+\]: .*|expected .i32., found .u32.'
+error[E0308]: mismatched types
+expected `i32`, found `u32`
+$ printf 'fn main() { let x = 1 + 2.0; println!("{}", x); }\n' > r3.rs && rustc r3.rs -o r3 2>&1 | grep -E "^error\[E"
+error[E0277]: cannot add a float to an integer
