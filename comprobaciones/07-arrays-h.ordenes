@@ -1,0 +1,2 @@
+python3 -u -c "exec('notas = [7, 8, 8, 6, 9]\nprint(len(notas))\nnotas[5]')" 2>&1 | tail -2
+printf 'fn elemento(v: &[i32], i: usize) -> i32 { v[i] }\nfn main() { let notas = [7, 8, 8, 6, 9]; println!("{}", notas.len()); println!("{}", elemento(&notas, 5)); }\n' > r.rs && rustc r.rs -o r && sh -c './r' 2>&1 | grep -oE "^[0-9]+$|index out of bounds"

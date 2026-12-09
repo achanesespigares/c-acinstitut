@@ -51,6 +51,13 @@ pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ backgr
 .tc-var .l2{ font:400 12px/1.4 var(--mono); color:var(--banda); display:flex; flex-wrap:wrap; gap:2px 10px; }
 .tc-var .exacto{ flex-basis:100%; color:var(--oscuro); }
 .tc-var .bytes span{ display:inline-block; padding:0 2px; border:1px solid var(--fila); border-radius:2px; margin-right:2px; background:#fff; }
+.tc-elems{ display:flex; flex-direction:column; gap:1px; margin-top:4px; border-left:2px solid var(--fila); padding-left:8px; }
+.tc-el{ display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; font:400 12.5px/1.5 var(--mono); }
+.tc-el .ix{ color:var(--banda); min-width:3ch; }
+.tc-el .vl{ font-weight:700; min-width:3ch; }
+.tc-el .dir{ color:var(--banda); font-size:11.5px; }
+.tc-el.cambia{ background:var(--sisuave); }
+.tc-el.cambia .vl{ color:var(--si); }
 .tc-var.cambia{ background:var(--sisuave); }
 .tc-var.cambia .vl{ color:var(--si); }
 .tc-var.nueva{ background:var(--sisuave); }
@@ -258,6 +265,19 @@ function dibuja(el, C, D) {
     q(".tc-term").innerHTML = h;
   }
 
+  // un array: una fila por elemento, con su índice, su valor, su dirección y sus bytes
+  const elementos = v => v.clase === "array" && v.elementos && v.elementos.length && v.elementos.length <= 32 && !(v.texto !== undefined && v.elementos[0].clase === "char" && v.elementos.length > 12);
+  function filasElementos(v, antesV, gris, sitios) {
+    let h = '<div class="tc-elems">';
+    v.elementos.forEach((e, j) => {
+      const ea = antesV && antesV.elementos ? antesV.elementos[j] : null;
+      const cl = gris ? "" : ea && ea.bytes !== e.bytes ? " cambia" : "";
+      h += '<div class="tc-el' + cl + '"><span class="ix">[' + j + ']</span><span class="vl">' + (gris ? "" : esc(texto(e)) + flecha(e, sitios)) +
+        '</span><span class="dir">' + hex(e.dir) + '</span><span class="bytes">' + bytesHtml(e.bytes, 8) + "</span></div>";
+    });
+    return h + "</div>";
+  }
+
   function pintaMemoria(paso, antes, kPaso) {
     const mem = q(".tc-mem");
     if (!paso) { mem.innerHTML = '<p class="tc-vacio">Sin programa, no hay memoria que mirar.</p>'; return; }
@@ -277,8 +297,10 @@ function dibuja(el, C, D) {
         h += '<div class="tc-var' + cl + '"><div class="l1"><span class="ty">' + esc(nombreTipo(v.tipo)) + '</span><span class="nm">' + esc(v.nombre) + "</span>" +
           '<span class="vl">' + (noDeclarada ? "" : "= " + esc(texto(v)) + flecha(v, sitios)) + "</span>" +
           (noDeclarada ? '<span class="nota">aún no declarada</span>' : "") + "</div>" +
-          '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span><span class="bytes">' + bytesHtml(v.bytes) + "</span>" +
-          (!noDeclarada && exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div></div>";
+          '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span>' +
+          (elementos(v) ? "" : '<span class="bytes">' + bytesHtml(v.bytes) + "</span>") +
+          (!noDeclarada && exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div>" +
+          (elementos(v) ? filasElementos(v, antesV, noDeclarada, sitios) : "") + "</div>";
       });
       h += "</div>";
     });
@@ -345,6 +367,9 @@ function dibuja(el, C, D) {
     return "";
   }
 
+  // la línea del programa donde se para: si la señal llega dentro de la biblioteca de C, la última del programa
+  const lineaSenal = () => D.senal.linea || (pasos.length ? pasos[pasos.length - 1].linea : "?");
+
   function narra(i) {
     if (!compila) {
       const errores = mensajes.filter(m => /: error/.test(m)).length;
@@ -352,7 +377,9 @@ function dibuja(el, C, D) {
         ". Sin traducción no hay programa que ejecutar: la terminal enseña qué ha encontrado y en qué línea.";
     }
     if (i === pasos.length) {
-      if (D.senal) return "El programa se para en la línea " + (D.senal.linea || "?") + ": el sistema le manda la señal " + cod(D.senal.senal) +
+      if (D.senal && /stack smashing detected/.test(D.ejecucion.salida || ""))
+        return "Al salir de " + cod(pasos[pasos.length - 1].pila[0].funcion) + ", el programa comprueba el <b>canario</b> que GCC puso detrás de sus variables, y no es el mismo: alguien ha escrito donde no debía. Escribe " + cod("*** stack smashing detected ***") + " y se aborta a sí mismo con la señal " + cod(D.senal.senal) + ".";
+      if (D.senal) return "El programa se para en la línea " + lineaSenal() + ": el sistema le manda la señal " + cod(D.senal.senal) +
         (SENALES[D.senal.senal] || ".") + " No llega al final de main.";
       const conVariables = pasos.length && pasos[pasos.length - 1].pila.some(m => m.variables.length);
       return "main ha terminado: devuelve " + cod(String(D.ejecucion.codigo_salida)) + ", y ese es el <b>código de salida</b> del programa. Su marco desaparece de la pila" + (conVariables ? ", y con él todas sus variables." : ".");
@@ -428,7 +455,11 @@ function dibuja(el, C, D) {
           if (!w) { if (m === p.pila[0]) aparecen.push(cod(v.nombre)); return; }
           const antes = sinDeclarar(i - 1, ma, w), ahora = sinDeclarar(i, m, v);
           if (antes && !ahora) anota(quien, cod(v.nombre) + atraves(v) + " recibe su primer valor, " + dice(v));
-          else if (!ahora && w.bytes !== v.bytes) anota(quien, cod(v.nombre) + atraves(v) + " pasa a valer " + dice(v));
+          else if (!ahora && w.bytes !== v.bytes) {
+            if (elementos(v) && w.elementos && w.elementos.length === v.elementos.length && v.texto === undefined)
+              v.elementos.forEach((e, j) => { if (w.elementos[j].bytes !== e.bytes) anota(quien, cod(v.nombre + "[" + j + "]") + atraves(e) + " pasa a valer " + dice(e)); });
+            else anota(quien, cod(v.nombre) + atraves(v) + " pasa a valer " + dice(v));
+          }
         });
         if (m === p.pila[0]) van = ma.variables.filter(v => !nuevas[v.nombre]).map(v => cod(v.nombre));
       });
@@ -454,6 +485,20 @@ function dibuja(el, C, D) {
         const fn = p.pila[0].funcion;
         partes.push("Línea " + a.linea + ": " + cod("return") + " deja preparado el valor que devuelve " + cod(fn) + ". Queda la llave que cierra la función: con ella se sale de " + cod(fn) + ".");
       } else if (cierra && !partes.length) partes.push("Línea " + a.linea + " hecha. Queda la llave que cierra la función: con ella se sale de " + cod(p.pila[0].funcion) + ".");
+      if (!partes.length) {
+        // un índice escrito a mano que se sale del array: lo que se pisa no se ve en la memoria
+        const fuera = [];
+        for (const m of a.pila) for (const v of m.variables) if (v.clase === "array" && v.elementos) {
+          const re = new RegExp("\\b" + v.nombre + "\\s*\\[\\s*(\\d+)\\s*\\]", "g");
+          let r;
+          while ((r = re.exec(lineas[a.linea - 1] || ""))) if (+r[1] >= v.elementos.length) fuera.push([v, +r[1]]);
+        }
+        if (fuera.length) {
+          const [v, ix] = fuera[0], n = v.elementos.length;
+          partes.push("Línea " + a.linea + ": " + cod(v.nombre + "[" + ix + "]") + " no existe: " + cod(v.nombre) + " tiene " + n + " elementos, del " + cod(v.nombre + "[0]") + " al " + cod(v.nombre + "[" + (n - 1) + "]") +
+            ". La línea escribe igualmente en la dirección donde estaría, " + cod(hex(v.dir + ix * v.elementos[0].tam)) + ", que no es de ninguna variable de las que se ven aquí. C no comprueba nada.");
+        }
+      }
       if (!partes.length) partes.push("Línea " + a.linea + ": no cambia ningún byte de la memoria. Si escribe algo, es lo mismo que ya había.");
     }
     return partes.join(" ");
@@ -462,7 +507,7 @@ function dibuja(el, C, D) {
   function pinta() {
     const fin = compila && k === pasos.length;
     const paso = compila ? pasos[Math.min(k, pasos.length - 1)] : null;
-    pintaCodigo(!compila ? null : fin ? (D.senal ? D.senal.linea : null) : paso.linea, fin && D.senal ? "error" : null);
+    pintaCodigo(!compila ? null : fin ? (D.senal ? lineaSenal() : null) : paso.linea, fin && D.senal ? "error" : null);
     q(".tc-donde").textContent = !compila ? "no compila" : fin ? (D.senal ? "se para" : "ha terminado") : "va a ejecutar la línea " + paso.linea;
     pintaTerminal(compila ? (fin ? pasos.length : k + 1) : 0, fin);
     if (fin && !D.senal) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La pila está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
