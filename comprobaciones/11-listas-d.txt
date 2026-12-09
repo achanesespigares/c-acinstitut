@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'main':
+programa.c:24:51: warning: pointer 'p' used after 'free' [-Wuse-after-free]
+   24 |         for (struct nodo *p = lista; p != NULL; p = p->sig)
+      |                                                 ~~^~~~~~~~
+programa.c:25:13: note: call to 'free' here
+   25 |             free(p);
+      |             ^~~~~~~
+$ ./programa
+liberada
+(código de salida 0)
+$ gcc -fsanitize=address -g programa.c -o asan 2>/dev/null && ./asan mal 2>&1 | grep -oE "ERROR: AddressSanitizer: [a-z-]+|READ of size [0-9]+|in main [^ ]*programa.c:[0-9]+" | head -2
+ERROR: AddressSanitizer: heap-use-after-free
+READ of size 8

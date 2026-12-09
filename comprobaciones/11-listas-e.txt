@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+20 40 
+0
+1
+(código de salida 0)

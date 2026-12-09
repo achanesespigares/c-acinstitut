@@ -260,7 +260,9 @@ def marcos():
 
 
 def bloques_del_monton(pila):
-    """Los bloques del montón, con el tipo de lo que hay dentro si algún puntero los señala."""
+    """Los bloques del montón, con el tipo de lo que hay dentro si algún puntero los señala: desde la
+    pila o desde otro bloque (en una lista, cada nodo dice el tipo del siguiente). Se repite hasta
+    que no aparece ningún tipo nuevo."""
     tipos = {}
 
     def busca(var):
@@ -272,25 +274,30 @@ def bloques_del_monton(pila):
     for m in pila:
         for var in m["variables"]:
             busca(var)
+    leidos = {}
+    while True:
+        nuevos = [d for d in tipos if d not in leidos and monton[d]["vivo"]]
+        if not nuevos:
+            break
+        for d in nuevos:
+            leidos[d] = None
+            try:
+                tipo = gdb.parse_and_eval(f"({tipos[d]} *) {d}").type.target()
+                n = monton[d]["tam"] // tipo.sizeof
+                p = gdb.Value(d).cast(tipo.pointer())
+                leidos[d] = (str(tipo), [valor(p[i]) for i in range(min(n, 64))])
+            except gdb.error:
+                continue
+            for e in leidos[d][1]:
+                busca(e)
     out = []
     for d, b in sorted(monton.items(), key=lambda x: x[1]["orden"]):
         bloque = {"dir": d, "tam": b["tam"], "vivo": b["vivo"]}
         if b["vivo"]:
             bloque["bytes"] = bytes_de(d, b["tam"])
-            if d in tipos:
-                tipo = gdb.lookup_type(tipos[d]) if " " not in tipos[d] or tipos[d].startswith(("struct", "union", "unsigned", "long", "short", "signed")) else None
-                try:
-                    tipo = gdb.parse_and_eval(f"({tipos[d]} *) {d}").type.target()
-                    n = b["tam"] // tipo.sizeof
-                    p = gdb.Value(d).cast(tipo.pointer())
-                    bloque["tipo"] = str(tipo)
-                    bloque["elementos"] = [valor(p[i]) for i in range(min(n, 64))]
-                except gdb.error:
-                    pass
+            if leidos.get(d):
+                bloque["tipo"], bloque["elementos"] = leidos[d]
         out.append(bloque)
-        # los punteros dentro del montón (listas, árboles) también dicen qué hay en otros bloques
-        for e in bloque.get("elementos", []):
-            busca(e)
     return out
 
 

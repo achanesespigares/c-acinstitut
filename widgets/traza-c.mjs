@@ -351,7 +351,15 @@ function dibuja(el, C, D) {
     for (let cambio = true; cambio;) {
       cambio = false;
       for (const b of vivos)
-        if (!alc.has(b.dir) && ptrs.some(x => x >= b.dir && x < b.dir + Math.max(b.tam, 1))) { alc.add(b.dir); cambio = true; (b.elementos || []).forEach(recoge); }
+        if (!alc.has(b.dir) && ptrs.some(x => x >= b.dir && x < b.dir + Math.max(b.tam, 1))) {
+          alc.add(b.dir); cambio = true;
+          if (b.elementos) b.elementos.forEach(recoge);
+          else {
+            // un bloque sin tipo: cada 8 bytes alineados que parezcan una dirección cuentan como puntero
+            const bs = (b.bytes || "").match(/../g) || [];
+            for (let i = 0; i + 8 <= bs.length; i += 8) ptrs.push(parseInt(bs.slice(i, i + 8).reverse().join(""), 16));
+          }
+        }
     }
     return alc;
   }
@@ -389,8 +397,11 @@ function dibuja(el, C, D) {
       const alc = alcanzables(paso, kPaso);
       bloques.forEach((b, i) => {
         const perdido = b.vivo && !alc.has(b.dir);
+        // las variables de la pila (ya declaradas) que guardan la dirección del bloque
+        const suyos = [];
+        if (b.vivo) paso.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === b.dir && !sinDeclarar(kPaso, m, v) && !suyos.includes(v.nombre)) suyos.push(v.nombre); }));
         h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (perdido ? " perdido" : "") + (!viejos.has(b.dir) ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" +
-          b.tam + " bytes" + (b.vivo ? "" : " · liberado") + (perdido ? " · perdido" : "") + "</span></div>";
+          b.tam + " bytes" + (b.vivo ? "" : " · liberado") + (perdido ? " · perdido" : "") + (suyos.length ? " · ← " + esc(suyos.join(", ")) : "") + "</span></div>";
         if (b.vivo) {
           // un bloque de char: su texto, hasta el primer cero, y sus bytes
           if (b.elementos && b.elementos.length && b.elementos[0].clase === "char") {
@@ -607,6 +618,13 @@ function dibuja(el, C, D) {
         const conPuntero = senalan.length > 0;
         if (b.elementos && ba.elementos && b.elementos.length && b.elementos[0].clase === "char") {
           if (b.bytes !== ba.bytes) anota(quien, "el bloque " + (conPuntero ? "que señala " + cod(base) : cod(base)) + " guarda ahora el texto " + cod('"' + textoBloque(b) + '"'));
+        }
+        else if (b.elementos && ba.elementos && b.elementos.length === 1 && campos(b.elementos[0]) && ba.elementos[0] && ba.elementos[0].campos) {
+          const e = b.elementos[0], ea = ba.elementos[0];
+          e.campos.forEach((c, j) => {
+            if (!ea.campos[j] || ea.campos[j].bytes === c.bytes) return;
+            anota(quien, (conPuntero ? cod(base + "->" + c.nombre) : "el campo " + cod(c.nombre) + " del " + cod(base)) + " pasa a valer " + dice(c));
+          });
         }
         else if (b.elementos && ba.elementos) b.elementos.forEach((e, j) => {
           const nombre = !conPuntero ? base + "[" + j + "]" : b.elementos.length === 1 ? "*" + base : base + "[" + j + "]";

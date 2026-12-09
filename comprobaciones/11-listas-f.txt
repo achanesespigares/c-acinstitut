@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+16000000
+(código de salida 0)
+$ python3 -c 'exec("lista = [20, 30]\nlista.insert(0, 10)\nprint(lista)")'
+[10, 20, 30]
+$ printf 'use std::collections::LinkedList;\nfn main() { let mut l = LinkedList::new(); l.push_front(30); l.push_front(20); l.push_front(10); println!("{:?}", l); let mut v = vec![20, 30]; v.insert(0, 10); println!("{:?}", v); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+[10, 20, 30]
+[10, 20, 30]

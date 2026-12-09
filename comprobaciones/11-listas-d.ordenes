@@ -1,0 +1,1 @@
+gcc -fsanitize=address -g programa.c -o asan 2>/dev/null && ./asan mal 2>&1 | grep -oE "ERROR: AddressSanitizer: [a-z-]+|READ of size [0-9]+|in main [^ ]*programa.c:[0-9]+" | head -2
