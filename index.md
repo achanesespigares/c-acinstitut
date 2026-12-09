@@ -24,12 +24,12 @@ Elige aquí tu ruta. La elección se recuerda en todo el libro, y puedes cambiar
 
 ## Lo que hay ahora
 
-El libro acaba de empezar. Puedes leer [Cómo leer este libro](capitulos/00-como-leer.md) y la parte I entera, los primeros pasos: [Compilar y ejecutar](capitulos/01-compilar.md), [Variables y tipos](capitulos/02-variables.md), [Expresiones y conversiones](capitulos/03-expresiones.md), [Decidir y repetir](capitulos/04-decidir.md) y [Funciones y la pila](capitulos/05-funciones.md). El plan completo (en negrita, lo que ya está escrito):
+El libro acaba de empezar. Puedes leer [Cómo leer este libro](capitulos/00-como-leer.md) y la parte I entera, los primeros pasos: [Compilar y ejecutar](capitulos/01-compilar.md), [Variables y tipos](capitulos/02-variables.md), [Expresiones y conversiones](capitulos/03-expresiones.md), [Decidir y repetir](capitulos/04-decidir.md) y [Funciones y la pila](capitulos/05-funciones.md). De la parte II, la memoria, ya está [Direcciones y punteros](capitulos/06-punteros.md). El plan completo (en negrita, lo que ya está escrito):
 
 | Parte | Capítulos |
 |---|---|
 | I · Primeros pasos | **Compilar y ejecutar** · **Variables y tipos: cada valor ocupa bytes** · **Expresiones y conversiones** · **Decidir y repetir** · **Funciones y la pila** |
-| II · La memoria | Direcciones y punteros · Arrays y aritmética de punteros · Cadenas: un cero al final · `struct`, `union` y cómo se colocan · `malloc`, `realloc` y `free` |
+| II · La memoria | **Direcciones y punteros** · Arrays y aritmética de punteros · Cadenas: un cero al final · `struct`, `union` y cómo se colocan · `malloc`, `realloc` y `free` |
 | III · Estructuras de datos | Listas enlazadas · Pilas y colas · Árboles binarios · Tablas hash · Punteros a función: `qsort` y `bsearch` · Archivos |
 | IV · C por dentro | Del código al ejecutable · Bits y bytes · Comportamiento indefinido · La pila y el montón por dentro · Lo que hace el optimizador |
 | V · Trabajar como profesional | Depurar con gdb · Sanitizers y Valgrind · Probar un programa en C · Rendimiento: la caché y medir |

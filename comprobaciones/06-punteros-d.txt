@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'pon_a_cero':
+programa.c:3:22: warning: parameter 'p' set but not used [-Wunused-but-set-parameter]
+    3 | void pon_a_cero(int *p) {
+      |                 ~~~~~^
+$ ./programa
+7
+(código de salida 0)

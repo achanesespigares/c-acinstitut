@@ -1,0 +1,3 @@
+python3 -c "x, y = 3, 8; x, y = y, x; print(x, y)"
+printf 'fn main() { let mut x = 3; let mut y = 8; std::mem::swap(&mut x, &mut y); println!("{} {}", x, y); }\n' > r.rs && rustc r.rs -o r && ./r
+printf 'fn mala<'"'"'a>() -> &'"'"'a i32 { let local = 42; &local }\nfn main() { println!("{}", mala()); }\n' > r2.rs && rustc r2.rs -o r2 2>&1 | grep -E "^error\[E"

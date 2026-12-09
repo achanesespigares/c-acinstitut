@@ -216,10 +216,13 @@ function dibuja(el, C, D) {
     p.pila.forEach((m, n) => m.variables.forEach(v => {
       const clave = m.marco + "/" + m.funcion + "/" + v.nombre;
       if (v.argumento) { declaradas[k].add(clave); return; }
-      if (!prev || n < nuevosMarcos(k)) return;
+      // una declaración sin valor inicial no genera código, y gdb no para en su línea: queda
+      // declarada en cuanto la flecha la deja atrás
+      if (!prev) { if (v.linea < m.linea) declaradas[k].add(clave); return; }
+      if (n < nuevosMarcos(k)) { if (n === 0 && v.linea < m.linea) declaradas[k].add(clave); return; }
       const mp = prev.pila.find(f => f.marco === m.marco && f.funcion === m.funcion);
       if (!mp || !mp.variables.some(w => w.nombre === v.nombre)) return;
-      const ejecutada = mp.linea === v.linea && n === 0 && (prev.pila[0] === mp || p.vuelve);
+      const ejecutada = (mp.linea === v.linea || (mp.linea < v.linea && m.linea > v.linea)) && n === 0 && (prev.pila[0] === mp || p.vuelve);
       if (declaradas[k - 1].has(clave) || ejecutada) declaradas[k].add(clave);
     }));
   });
@@ -383,6 +386,20 @@ function dibuja(el, C, D) {
         }
       }
       // lo que cambia, agrupado por la línea que lo ha hecho
+      // la línea que se ha ejecutado en este paso: la de arriba de la pila, o, si una función acaba de
+      // volver, la de quien la llamó, que termina lo que estaba haciendo
+      const quien = p.vuelve ? (a.pila.find(f => f.marco === p.pila[0].marco && f.funcion === p.pila[0].funcion) || a.pila[0]).linea : a.linea;
+      // si la línea cambia una variable con *puntero = …, a través de qué puntero
+      const atraves = v => {
+        const fuente = lineas[quien - 1] || "";
+        for (const m of p.pila) for (const w of m.variables)
+          if (w.clase === "puntero" && w.valor === v.dir && new RegExp("\\*\\s*" + w.nombre + "\\b").test(fuente)) return " (a través de " + cod("*" + w.nombre) + ")";
+        for (const m of p.pila) for (const w of m.variables)
+          if (w.clase === "puntero" && new RegExp("\\*\\*\\s*" + w.nombre + "\\b").test(fuente))
+            for (const m2 of p.pila) for (const u of m2.variables)
+              if (u.clase === "puntero" && u.dir === w.valor && u.valor === v.dir) return " (a través de " + cod("**" + w.nombre) + ")";
+        return "";
+      };
       const porLinea = new Map();
       const anota = (linea, txt) => { if (!porLinea.has(linea)) porLinea.set(linea, []); porLinea.get(linea).push(txt); };
       const dice = v => {
@@ -410,8 +427,8 @@ function dibuja(el, C, D) {
           const w = viejas[v.nombre];
           if (!w) { if (m === p.pila[0]) aparecen.push(cod(v.nombre)); return; }
           const antes = sinDeclarar(i - 1, ma, w), ahora = sinDeclarar(i, m, v);
-          if (antes && !ahora) anota(ma.linea, cod(v.nombre) + " recibe su primer valor, " + dice(v));
-          else if (!ahora && w.bytes !== v.bytes) anota(ma.linea, cod(v.nombre) + " pasa a valer " + dice(v));
+          if (antes && !ahora) anota(quien, cod(v.nombre) + atraves(v) + " recibe su primer valor, " + dice(v));
+          else if (!ahora && w.bytes !== v.bytes) anota(quien, cod(v.nombre) + atraves(v) + " pasa a valer " + dice(v));
         });
         if (m === p.pila[0]) van = ma.variables.filter(v => !nuevas[v.nombre]).map(v => cod(v.nombre));
       });
@@ -422,16 +439,15 @@ function dibuja(el, C, D) {
         let base = "bloque " + (n + 1);
         p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === b.dir) base = v.nombre; }));
         if (b.elementos && ba.elementos) b.elementos.forEach((e, j) => {
-          if (ba.elementos[j] && ba.elementos[j].bytes !== e.bytes) anota(a.linea, cod(base + "[" + j + "]") + " pasa a valer " + dice(e));
+          if (ba.elementos[j] && ba.elementos[j].bytes !== e.bytes) anota(quien, cod(base + "[" + j + "]") + " pasa a valer " + dice(e));
         });
-        else if (b.bytes !== ba.bytes) anota(a.linea, "cambian bytes del " + cod("bloque " + (n + 1)));
+        else if (b.bytes !== ba.bytes) anota(quien, "cambian bytes del " + cod("bloque " + (n + 1)));
       });
       const ctl = control(a.linea, p.linea, nuevos > 0 || !!p.vuelve);
       if (ctl) anota(a.linea, ctl);
       for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
       if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea.");
       if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");
-      const quien = p.vuelve ? (a.pila.find(f => f.marco === p.pila[0].marco && f.funcion === p.pila[0].funcion) || a.pila[0]).linea : a.linea;
       if (p.escribe) partes.push("La línea " + quien + " escribe " + cod(p.escribe.replace(/\n/g, "↵")) + " en la terminal.");
       const cierra = (lineas[p.linea - 1] || "").trim() === "}";
       if (cierra && /\breturn\b/.test(lineas[a.linea - 1] || "")) {
