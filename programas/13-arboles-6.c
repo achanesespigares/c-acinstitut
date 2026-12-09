@@ -32,8 +32,7 @@ void libera(struct arbol *a) {
     free(a);
 }
 
-void por_niveles(const struct arbol *raiz) {
-    const struct arbol *cola[8] = {NULL};
+void por_niveles(const struct arbol *raiz, const struct arbol *cola[]) {
     int primero = 0, ultimo = 0;
     if (raiz != NULL)
         cola[ultimo++] = raiz;
@@ -50,10 +49,11 @@ void por_niveles(const struct arbol *raiz) {
 
 int main(void) {
     int valores[] = {50, 30, 70, 20, 40, 60};
+    const struct arbol *cola[8] = {NULL};
     struct arbol *raiz = NULL;
     for (int i = 0; i < 6; i++)
         raiz = inserta(raiz, valores[i]);
-    por_niveles(raiz);
+    por_niveles(raiz, cola);
     libera(raiz);
     return 0;
 }

@@ -425,8 +425,7 @@ void libera(struct arbol *a) {
     free(a);
 }
 
-void por_niveles(const struct arbol *raiz) {
-    const struct arbol *cola[8] = {NULL};
+void por_niveles(const struct arbol *raiz, const struct arbol *cola[]) {
     int primero = 0, ultimo = 0;
     if (raiz != NULL)
         cola[ultimo++] = raiz;
@@ -443,10 +442,11 @@ void por_niveles(const struct arbol *raiz) {
 
 int main(void) {
     int valores[] = {50, 30, 70, 20, 40, 60};
+    const struct arbol *cola[8] = {NULL};
     struct arbol *raiz = NULL;
     for (int i = 0; i < 6; i++)
         raiz = inserta(raiz, valores[i]);
-    por_niveles(raiz);
+    por_niveles(raiz, cola);
     libera(raiz);
     return 0;
 }
@@ -456,7 +456,7 @@ int main(void) {
 {"archivo":"datos/trazas/13-arboles-6.json","config":{"etiqueta":"por niveles","idea":"Una cola de nodos pendientes: se saca uno, se visita y se ponen sus hijos al final. Así se acaba cada nivel antes de empezar el siguiente.","titulo":"Nivel a nivel"}}
 ```
 
-Escribe `50 30 70 20 40 60`. La cola es un array de punteros a nodos: en el visualizador, cada casilla tiene una flecha al bloque que guarda. Empieza con la raíz. En cada vuelta se saca el primero que espera, se escribe, y sus hijos se ponen al final de la cola. Como los hijos del 30 se ponen detrás del 70, el 70 sale antes que ellos.
+Escribe `50 30 70 20 40 60`. La cola es un array de punteros a nodos que vive en `main` y se le pasa a `por_niveles`, como cualquier array del capítulo 7: en el visualizador, cada casilla tiene una flecha al bloque que guarda. Empieza con la raíz. En cada vuelta se saca el primero que espera, se escribe, y sus hijos se ponen al final de la cola. Como los hijos del 30 se ponen detrás del 70, el 70 sale antes que ellos.
 
 Aquí la cola no es circular: con 6 nodos y 8 casillas, no hace falta. `primero` avanza, `ultimo` también, y la cola está vacía cuando se alcanzan. Este recorrido, en anchura, es el que encuentra el camino más corto en un laberinto o en una red: mira primero todo lo que está a un paso, después a dos…
 ::::
