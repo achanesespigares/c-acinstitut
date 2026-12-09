@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+8.50 10.00
+(código de salida 0)
+$ python3 -c 'exec("from dataclasses import dataclass\n@dataclass\nclass Alumno:\n    nota: float\na = Alumno(8.5)\nb = a\nb.nota = 10\nprint(a.nota, Alumno(8.5) == Alumno(8.5))")'
+10 True
+$ printf 'use std::mem::size_of;\nstruct A { a: u8, b: f64, c: u8 }\n#[repr(C)]\nstruct B { a: u8, b: f64, c: u8 }\nfn main() { println!("{} {}", size_of::<A>(), size_of::<B>()); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+16 24
+$ printf 'struct A { n: i32 }\nfn main() { let a = A { n: 1 }; let b = a; println!("{} {}", a.n, b.n); }\n' > m.rs && rustc m.rs 2>&1 | grep -o 'error\[E0382\]: borrow of moved value: .a.'
+error[E0382]: borrow of moved value: `a`
+$ printf 'struct A { n: i32 }\nfn main() { let a = A { n: 1 }; let b = A { n: 1 }; println!("{}", a == b); }\n' > q.rs && rustc q.rs 2>&1 | grep -o 'error\[E0369\]: binary operation .==. cannot be applied to type .A.'
+error[E0369]: binary operation `==` cannot be applied to type `A`
+$ printf '#[derive(PartialEq)]\nstruct A { n: i32 }\nfn main() { let a = A { n: 1 }; let b = A { n: 1 }; println!("{}", a == b); }\n' > e.rs && rustc -A warnings e.rs -o e && ./e
+true

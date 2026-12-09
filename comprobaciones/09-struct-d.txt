@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Sol Col
+(código de salida 0)
+$ printf 'int main(void) { char a[4] = "Sol", b[4]; b = a; return b[0]; }\n' > d.c && gcc -c d.c -o /dev/null 2>&1 | grep -o 'error: assignment to expression with array type'
+error: assignment to expression with array type

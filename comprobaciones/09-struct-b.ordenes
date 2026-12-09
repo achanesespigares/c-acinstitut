@@ -1,0 +1,2 @@
+printf '#include <stdio.h>\n#include <math.h>\nstruct punto { double x; double y; };\ndouble distancia(struct punto a, struct punto b) { double dx = a.x - b.x, dy = a.y - b.y; return sqrt(dx * dx + dy * dy); }\nint main(void) { struct punto o = {0, 0}, p = {3, 4}; printf("%%g\\n", distancia(o, p)); return 0; }\n' > d.c && gcc -Wall -Wextra d.c -o d 2>&1 | grep -o 'undefined reference to .sqrt.'
+gcc -Wall -Wextra d.c -o d -lm && ./d

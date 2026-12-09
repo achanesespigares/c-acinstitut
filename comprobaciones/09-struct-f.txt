@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'sube':
+programa.c:10:6: error: 'p' is a pointer; did you mean to use '->'?
+   10 |     p.nota = p.nota + 1;
+      |      ^
+      |      ->
+programa.c:10:15: error: 'p' is a pointer; did you mean to use '->'?
+   10 |     p.nota = p.nota + 1;
+      |               ^
+      |               ->
+programa.c:9:26: warning: parameter 'p' set but not used [-Wunused-but-set-parameter]
+    9 | void sube(struct alumno *p) {
+      |           ~~~~~~~~~~~~~~~^
+(no compila)

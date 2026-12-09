@@ -56,6 +56,11 @@ pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ backgr
 .tc-el .ix{ color:var(--banda); min-width:3ch; }
 .tc-el .vl{ font-weight:700; min-width:3ch; }
 .tc-el .dir{ color:var(--banda); font-size:11.5px; }
+.tc-el .off{ color:var(--banda); font-size:11.5px; min-width:3.5ch; }
+.tc-campos .tc-el .ix{ min-width:7ch; }
+.tc-el.relleno{ color:var(--banda); font-style:italic; }
+.tc-el.relleno .vl{ font-weight:400; }
+.tc-el.relleno .bytes span{ border-style:dashed; color:var(--filete); }
 .tc-el.cambia{ background:var(--sisuave); }
 .tc-el.cambia .vl{ color:var(--si); }
 .tc-var.cambia{ background:var(--sisuave); }
@@ -188,17 +193,25 @@ function dibuja(el, C, D) {
     (paso.monton || []).forEach((b, i) => sitios.push({ nombre: "bloque " + (i + 1), v: b, dir: b.dir, tam: b.tam, monton: true, vivo: b.vivo, n: i + 1 }));
     return sitios;
   }
-  function destino(dir, sitios) {
+  // el nombre de lo que hay desp bytes dentro de v: un elemento (a[2]), un campo (a.nota), los dos
+  // (clase[2].nota)… hasta llegar a algo del tamaño que señala el puntero (tam), si se sabe
+  function nombreDentro(v, base, desp, tam) {
+    if (tam && desp === 0 && tam === v.tam) return base;
+    if (v.elementos && v.elementos.length) {
+      const t = v.elementos[0].tam || 1, i = Math.floor(desp / t), e = v.elementos[i];
+      return e ? nombreDentro(e, base + "[" + i + "]", desp - i * t, tam) : base + "[" + i + "]";
+    }
+    if (v.clase === "struct" && v.campos) {
+      const c = v.campos.find(c => desp >= c.desplazamiento && desp < c.desplazamiento + Math.max(c.tam, 1));
+      if (c) return nombreDentro(c, base + "." + c.nombre, desp - c.desplazamiento, tam);
+    }
+    return desp ? base + " + " + desp : base;
+  }
+  function destino(dir, sitios, tam) {
     if (!dir) return null;
     for (const s of sitios) {
       if (dir >= s.dir && dir < s.dir + Math.max(s.tam, 1)) {
-        const desp = dir - s.dir;
-        let nombre = s.nombre;
-        const elem = s.v.elementos;
-        if (elem && elem.length) {
-          const t = elem[0].tam || 1, i = Math.floor(desp / t);
-          nombre = (s.monton ? "bloque " + s.n : s.nombre) + "[" + i + "]";
-        } else if (desp) nombre += " + " + desp;
+        const nombre = nombreDentro(s.v, s.nombre, dir - s.dir, tam);
         return { nombre, monton: !!s.monton, libre: s.monton && !s.vivo };
       }
     }
@@ -206,7 +219,7 @@ function dibuja(el, C, D) {
   }
   function flecha(v, sitios) {
     if (v.clase !== "puntero" || !v.valor) return "";
-    const d = destino(v.valor, sitios);
+    const d = destino(v.valor, sitios, v.tam_destino);
     if (!d || d.fuera) {
       if (v.cadena !== undefined) return ' <span class="ptr">→ "' + esc(v.cadena) + '"' + (v.zona ? " (solo lectura)" : "") + "</span>";
       return ' <span class="ptr mal">→ ¿?</span>';
@@ -281,6 +294,26 @@ function dibuja(el, C, D) {
     return h + "</div>";
   }
 
+  // un struct o una union: una fila por campo, con su desplazamiento y sus bytes. En un struct, los
+  // huecos entre campos (y al final) son relleno: bytes que no son de ningún campo
+  const campos = v => (v.clase === "struct" || v.clase === "union") && v.campos && v.campos.length > 0 && v.campos.length <= 24;
+  function filasCampos(v, antesV, gris, sitios) {
+    const todos = (v.bytes || "").match(/../g) || [];
+    const relleno = (desde, n) => '<div class="tc-el relleno"><span class="ix">relleno</span><span class="vl">' + n + (n === 1 ? " byte" : " bytes") +
+      '</span><span class="off">+' + desde + '</span><span class="bytes">' + bytesHtml(todos.slice(desde, desde + n).join(""), 16) + "</span></div>";
+    let h = '<div class="tc-elems tc-campos">', fin = 0;
+    v.campos.forEach((c, j) => {
+      if (v.clase === "struct" && c.desplazamiento > fin) h += relleno(fin, c.desplazamiento - fin);
+      const ca = antesV && antesV.campos ? antesV.campos[j] : null;
+      const cl = gris ? "" : ca && ca.bytes !== c.bytes ? " cambia" : "";
+      h += '<div class="tc-el' + cl + '"><span class="ix">.' + esc(c.nombre) + '</span><span class="vl">' + (gris ? "" : esc(texto(c)) + flecha(c, sitios)) +
+        '</span><span class="off">+' + c.desplazamiento + '</span><span class="bytes">' + bytesHtml(c.bytes, 16) + "</span></div>";
+      fin = Math.max(fin, c.desplazamiento + c.tam);
+    });
+    if (v.clase === "struct" && v.tam > fin) h += relleno(fin, v.tam - fin);
+    return h + "</div>";
+  }
+
   function pintaMemoria(paso, antes, kPaso) {
     const mem = q(".tc-mem");
     if (!paso) { mem.innerHTML = '<p class="tc-vacio">Sin programa, no hay memoria que mirar.</p>'; return; }
@@ -296,14 +329,14 @@ function dibuja(el, C, D) {
         const noDeclarada = sinDeclarar(kPaso, m, v);
         const cambia = antesV && antesV.bytes !== v.bytes;
         const nueva = antes && !antesV;
-        const cl = noDeclarada ? " antes" : cambia ? " cambia" : nueva ? " nueva" : "";
+        const cl = noDeclarada ? " antes" : cambia ? (elementos(v) || campos(v) ? "" : " cambia") : nueva ? " nueva" : "";
         h += '<div class="tc-var' + cl + '"><div class="l1"><span class="ty">' + esc(nombreTipo(v.tipo)) + '</span><span class="nm">' + esc(v.nombre) + "</span>" +
-          '<span class="vl">' + (noDeclarada ? "" : "= " + esc(texto(v)) + flecha(v, sitios)) + "</span>" +
+          '<span class="vl">' + (noDeclarada || campos(v) || elementos(v) && campos(v.elementos[0]) ? "" : "= " + esc(texto(v)) + flecha(v, sitios)) + "</span>" +
           (noDeclarada ? '<span class="nota">aún no declarada</span>' : "") + "</div>" +
           '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span>' +
-          (elementos(v) ? "" : '<span class="bytes">' + bytesHtml(v.bytes) + "</span>") +
+          (elementos(v) || campos(v) ? "" : '<span class="bytes">' + bytesHtml(v.bytes) + "</span>") +
           (!noDeclarada && exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div>" +
-          (elementos(v) ? filasElementos(v, antesV, noDeclarada, sitios) : "") + "</div>";
+          (elementos(v) ? filasElementos(v, antesV, noDeclarada, sitios) : campos(v) ? filasCampos(v, antesV, noDeclarada, sitios) : "") + "</div>";
       });
       h += "</div>";
     });
@@ -434,7 +467,7 @@ function dibuja(el, C, D) {
       const anota = (linea, txt) => { if (!porLinea.has(linea)) porLinea.set(linea, []); porLinea.get(linea).push(txt); };
       const dice = v => {
         if (v.clase === "puntero" && v.valor) {
-          const d = destino(v.valor, sitios);
+          const d = destino(v.valor, sitios, v.tam_destino);
           if (!d || d.fuera) return cod(hex(v.valor)) + (v.cadena !== undefined ? ", la dirección del texto " + cod('"' + v.cadena + '"') + (v.zona ? ", en una zona de la memoria de solo lectura" : "") : "");
           const inicio = d.monton && /\[0\]$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
@@ -444,6 +477,27 @@ function dibuja(el, C, D) {
         if (ex) t += " (en realidad, " + cod(ex) + ")";
         if (["entero", "char", "real", "bool"].includes(v.clase) && v.bytes && v.tam <= 8)
           t += (v.tam === 1 ? ": su byte es " : ": sus " + v.tam + " bytes son ") + cod((v.bytes.match(/../g) || []).join(" "));
+        return t;
+      };
+      // los campos de un struct que cambian, uno a uno, y por qué puntero (p->nota); en una union,
+      // el campo que se escribe y los demás, que cambian con él porque comparten los bytes
+      const valorDe = c => { const ex = exacto(c); return cod(texto(c)) + (ex ? " (en realidad, " + cod(ex) + ")" : ""); };
+      const cambiosCampos = (v, w) => {
+        const fuente = lineas[quien - 1] || "";
+        const porFlecha = c => {
+          for (const m of p.pila) for (const u of m.variables)
+            if (u.clase === "puntero" && u.valor === v.dir && new RegExp("\\b" + u.nombre + "\\s*->\\s*" + c.nombre + "\\b").test(fuente))
+              return " (a través de " + cod(u.nombre + "->" + c.nombre) + ")";
+          return atraves(c);
+        };
+        const cambian = v.campos.filter((c, j) => w.campos[j].bytes !== c.bytes);
+        if (!cambian.length) return "cambian bytes del relleno de " + cod(v.nombre) + ", que no son de ningún campo";
+        if (v.clase === "struct") return lista(cambian.map(c => cod(v.nombre + "." + c.nombre) + porFlecha(c) + " pasa a valer " + dice(c)));
+        const escrito = fuente.match(new RegExp("\\b" + v.nombre + "\\s*(?:\\.|->)\\s*(\\w+)\\s*=(?!=)"));
+        const prim = cambian.find(c => escrito && c.nombre === escrito[1]) || cambian[0], otros = cambian.filter(c => c !== prim);
+        let t = cod(v.nombre + "." + prim.nombre) + porFlecha(prim) + " pasa a valer " + valorDe(prim);
+        if (otros.length) t += ". Los campos de una unión comparten los mismos " + v.tam + " bytes, ahora " + cod((v.bytes.match(/../g) || []).join(" ")) +
+          ", así que " + lista(otros.map(c => cod(v.nombre + "." + c.nombre))) + (otros.length === 1 ? " también cambia: vale " : " también cambian: valen ") + lista(otros.map(valorDe));
         return t;
       };
       let aparecen = [], van = [];
@@ -461,6 +515,7 @@ function dibuja(el, C, D) {
           else if (!ahora && w.bytes !== v.bytes) {
             if (elementos(v) && w.elementos && w.elementos.length === v.elementos.length && v.texto === undefined)
               v.elementos.forEach((e, j) => { if (w.elementos[j].bytes !== e.bytes) anota(quien, cod(v.nombre + "[" + j + "]") + atraves(e) + " pasa a valer " + dice(e)); });
+            else if (campos(v) && w.campos && w.campos.length === v.campos.length) anota(quien, cambiosCampos(v, w));
             else anota(quien, cod(v.nombre) + atraves(v) + " pasa a valer " + dice(v));
           }
         });
