@@ -9,6 +9,12 @@ por si una función de coma flotante da otras últimas cifras en otra máquina. 
 Las líneas de las comprobaciones que empiezan por «~» son medidas que cambian en cada ejecución
 (tiempos): se guardan como referencia, pero no se comparan.
 
+En las trazas, lo que guarda una variable antes de llegar a su declaración tampoco se compara: son
+restos que dejó en la pila el código que se ejecutó antes (el arranque del programa, malloc,
+printf…), y una parte depende de la máquina aunque la biblioteca de C sea la misma. Su dirección,
+su tipo y su tamaño sí se comparan. Una variable no ha llegado a su declaración si su marco aún no
+ha pasado de esa línea (los argumentos tienen valor desde el principio).
+
 Uso:  python3 herramientas/coincide.py        (sale con 1 si algo no coincide)
 """
 import json
@@ -50,6 +56,21 @@ def sin_medidas(t):
     return "".join(l for l in t.splitlines(keepends=True) if not l.startswith("~"))
 
 
+CONTENIDO = ("bytes", "valor", "exacto", "elementos", "campos", "texto", "cadena", "zona")
+
+
+def sin_restos(traza):
+    """La traza sin el contenido de las variables que aún no han llegado a su declaración."""
+    for paso in traza.get("pasos", []):
+        for marco in paso.get("pila", []):
+            for v in marco.get("variables", []):
+                if not v.get("argumento") and v.get("linea", 0) >= marco.get("linea", 0):
+                    for k in CONTENIDO:
+                        if k in v:
+                            v[k] = "(restos de antes)"
+    return traza
+
+
 def valores(a, b):
     if isinstance(a, dict) and isinstance(b, dict):
         return a.keys() == b.keys() and all(valores(a[k], b[k]) for k in a)
@@ -81,6 +102,11 @@ def main():
                 continue
             if ruta.endswith(".json"):
                 ok = valores(json.loads(viejo), json.loads(nuevo))
+                if not ok and ruta.startswith("datos/trazas/"):
+                    ok = valores(sin_restos(json.loads(viejo)), sin_restos(json.loads(nuevo)))
+                    if ok:
+                        print(f"{ruta}: cambian solo los restos de antes de alguna declaración")
+                        continue
             elif ruta.endswith(".txt"):
                 ok = textos(sin_medidas(viejo.decode("utf-8")), sin_medidas(nuevo.decode("utf-8")))
             else:
