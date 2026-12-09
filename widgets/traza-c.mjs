@@ -91,6 +91,13 @@ const PLANTILLA = `
 const PALABRAS = new Set(("auto break case const constexpr continue default do else enum extern for goto if inline register restrict " +
   "return sizeof static static_assert struct switch typedef typeof union volatile while alignas alignof nullptr true false").split(" "));
 const TIPOS = new Set("int char short long float double void bool signed unsigned size_t FILE".split(" "));
+// lo que quiere decir cada señal con la que el sistema para un programa
+const SENALES = {
+  SIGSEGV: " (violación de segmento): ha intentado usar una dirección de memoria que no es suya.",
+  SIGFPE: " (excepción aritmética): ha hecho una cuenta imposible, como dividir un entero entre cero.",
+  SIGABRT: " (abortar): el propio programa, o una comprobación de la biblioteca, ha pedido pararlo.",
+  SIGILL: " (instrucción ilegal): el procesador ha encontrado algo que no es una instrucción válida.",
+};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hex = n => "0x" + Number(n).toString(16);
 
@@ -126,7 +133,7 @@ const nombreTipo = t => String(t).replace(/\b_Bool\b/g, "bool");
 // el número que guardan de verdad los bytes de un float o un double, si no es el que se ve
 function exacto(v) {
   if (v.clase !== "real" || !v.exacto) return "";
-  const corto = String(v.valor), ex = v.exacto.replace(/\.?0+$/, "");
+  const corto = String(v.valor), ex = v.exacto.includes(".") ? v.exacto.replace(/0+$/, "").replace(/\.$/, "") : v.exacto;
   if (ex === corto || Number(ex) === Number(corto) && ex.length <= corto.length) return "";
   return ex.length > 26 ? ex.slice(0, 26) + "…" : ex;
 }
@@ -293,6 +300,45 @@ function dibuja(el, C, D) {
   // ── la narración: lo que ha cambiado desde el paso anterior ──
   const lista = xs => xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1];
   const cod = s => "<code>" + esc(s) + "</code>";
+  // lo que hace una línea de control (if, while, for, switch, break…): adónde lleva la flecha
+  function parentesis(t) {
+    const i = t.indexOf("(");
+    if (i < 0) return "";
+    let nivel = 0;
+    for (let k = i; k < t.length; k++) {
+      if (t[k] === "(") nivel++;
+      else if (t[k] === ")" && --nivel === 0) return t.slice(i + 1, k);
+    }
+    return "";
+  }
+  function control(desde, hasta, llamada) {
+    if (llamada) return "";
+    const t = (lineas[desde - 1] || "").trim();
+    const sigue = hasta === desde + 1, va = "la línea " + hasta;
+    let m;
+    if ((m = t.match(/^(?:\}\s*)?(?:else\s+)?if\s*\(/))) {
+      const c = cod(parentesis(t));
+      return "la condición " + c + (sigue ? " se cumple, y entra en su bloque." : " no se cumple: la flecha salta a " + va + ".");
+    }
+    if (/^(?:\}\s*)?while\s*\(.*\)\s*;\s*$/.test(t)) {
+      const c = cod(parentesis(t));
+      return "la condición " + c + (hasta < desde ? " se cumple, y el bucle vuelve a empezar en " + va + "." : " no se cumple: el bucle termina.");
+    }
+    if (/^while\s*\(/.test(t)) {
+      const c = cod(parentesis(t));
+      return "la condición " + c + (sigue ? " se cumple: una vuelta más." : " no se cumple: el bucle termina y la flecha salta a " + va + ".");
+    }
+    if (/^for\s*\(/.test(t)) {
+      const c = cod((parentesis(t).split(";")[1] || "").trim());
+      return "la condición " + c + (sigue ? " se cumple: una vuelta más." : " no se cumple: el bucle termina y la flecha salta a " + va + ".");
+    }
+    if (/^switch\s*\(/.test(t)) return cod("switch") + " mira cuánto vale " + cod(parentesis(t)) + " y salta a " + va + ".";
+    if (/^break\s*;/.test(t)) return cod("break") + " sale del bloque: la flecha salta a " + va + ".";
+    if (/^continue\s*;/.test(t)) return cod("continue") + " se salta el resto de la vuelta.";
+    if (/^(?:\}\s*)?else\b/.test(t) && sigue) return "";
+    return "";
+  }
+
   function narra(i) {
     if (!compila) {
       const errores = mensajes.filter(m => /: error/.test(m)).length;
@@ -301,7 +347,7 @@ function dibuja(el, C, D) {
     }
     if (i === pasos.length) {
       if (D.senal) return "El programa se para en la línea " + (D.senal.linea || "?") + ": el sistema le manda la señal " + cod(D.senal.senal) +
-        (D.senal.senal === "SIGSEGV" ? " (violación de segmento): ha intentado usar una dirección de memoria que no es suya." : ".") + " No llega al final de main.";
+        (SENALES[D.senal.senal] || ".") + " No llega al final de main.";
       const conVariables = pasos.length && pasos[pasos.length - 1].pila.some(m => m.variables.length);
       return "main ha terminado: devuelve " + cod(String(D.ejecucion.codigo_salida)) + ", y ese es el <b>código de salida</b> del programa. Su marco desaparece de la pila" + (conVariables ? ", y con él todas sus variables." : ".");
     }
@@ -372,7 +418,9 @@ function dibuja(el, C, D) {
         });
         else if (b.bytes !== ba.bytes) anota(a.linea, "cambian bytes del " + cod("bloque " + (n + 1)));
       });
-      for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs) + ".");
+      const ctl = control(a.linea, p.linea, p.pila.length !== a.pila.length);
+      if (ctl) anota(a.linea, ctl);
+      for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
       if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea.");
       if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");
       if (p.escribe) partes.push("La línea " + a.linea + " escribe " + cod(p.escribe.replace(/\n/g, "↵")) + " en la terminal.");
