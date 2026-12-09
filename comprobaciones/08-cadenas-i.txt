@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+4
+(código de salida 0)
+$ printf 'int longitud(const char *s) { *s = 118; return 0; }\n' > c.c && gcc -c c.c -o /dev/null 2>&1 | grep -o "error: assignment of read-only location '\*s'"
+error: assignment of read-only location '*s'
+$ python3 -c "print(len('año'))"
+3
+$ printf 'fn main() { println!("{} {}", "año".len(), "año".chars().count()); }\n' > r.rs && rustc r.rs -o r && ./r
+4 3

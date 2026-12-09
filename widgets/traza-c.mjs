@@ -100,7 +100,7 @@ const PALABRAS = new Set(("auto break case const constexpr continue default do e
 const TIPOS = new Set("int char short long float double void bool signed unsigned size_t FILE".split(" "));
 // lo que quiere decir cada señal con la que el sistema para un programa
 const SENALES = {
-  SIGSEGV: " (violación de segmento): ha intentado usar una dirección de memoria que no es suya.",
+  SIGSEGV: " (violación de segmento): ha intentado usar una dirección de memoria que no es suya, o escribir donde solo se puede leer.",
   SIGFPE: " (excepción aritmética): ha hecho una cuenta imposible, como dividir un entero entre cero.",
   SIGABRT: " (abortar): el propio programa, o una comprobación de la biblioteca, ha pedido pararlo.",
   SIGILL: " (instrucción ilegal): el procesador ha encontrado algo que no es una instrucción válida.",
@@ -207,7 +207,10 @@ function dibuja(el, C, D) {
   function flecha(v, sitios) {
     if (v.clase !== "puntero" || !v.valor) return "";
     const d = destino(v.valor, sitios);
-    if (!d || d.fuera) return ' <span class="ptr mal">→ ¿?</span>';
+    if (!d || d.fuera) {
+      if (v.cadena !== undefined) return ' <span class="ptr">→ "' + esc(v.cadena) + '"' + (v.zona ? " (solo lectura)" : "") + "</span>";
+      return ' <span class="ptr mal">→ ¿?</span>';
+    }
     return ' <span class="ptr' + (d.monton ? " mon" : "") + (d.libre ? " mal" : "") + '">→ ' + esc(d.nombre) + (d.libre ? " (liberado)" : "") + "</span>";
   }
 
@@ -432,7 +435,7 @@ function dibuja(el, C, D) {
       const dice = v => {
         if (v.clase === "puntero" && v.valor) {
           const d = destino(v.valor, sitios);
-          if (!d || d.fuera) return cod(hex(v.valor));
+          if (!d || d.fuera) return cod(hex(v.valor)) + (v.cadena !== undefined ? ", la dirección del texto " + cod('"' + v.cadena + '"') + (v.zona ? ", en una zona de la memoria de solo lectura" : "") : "");
           const inicio = d.monton && /\[0\]$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
         }

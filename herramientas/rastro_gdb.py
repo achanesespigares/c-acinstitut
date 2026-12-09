@@ -104,6 +104,31 @@ def funciones_del_programa():
     return nombres
 
 
+ZONAS = []   # (desde, hasta, permisos, nombre) de «info proc mappings», leídas al arrancar el programa
+
+
+def lee_zonas():
+    ZONAS.clear()
+    try:
+        texto = gdb.execute("info proc mappings", to_string=True)
+    except gdb.error:
+        return
+    for linea in texto.splitlines():
+        partes = linea.split()
+        if len(partes) >= 5 and partes[0].startswith("0x") and partes[1].startswith("0x"):
+            permisos = next((x for x in partes[2:] if len(x) == 4 and x[0] in "r-" and x[1] in "w-"), None)
+            if permisos:
+                ZONAS.append((int(partes[0], 16), int(partes[1], 16), permisos, partes[-1] if not partes[-1].startswith("0x") and not partes[-1].isdigit() else ""))
+
+
+def zona(direccion):
+    """«solo lectura» si la dirección cae en una zona del programa que no se puede escribir."""
+    for desde, hasta, permisos, nombre in ZONAS:
+        if desde <= direccion < hasta:
+            return "solo lectura" if permisos[1] == "-" else None
+    return None
+
+
 def vigila_el_monton():
     for f in funciones_del_programa():
         lineas = gdb.execute(f"disassemble {f}", to_string=True).splitlines()
@@ -154,7 +179,7 @@ def valor(v, profundidad=0):
         d["clase"] = "array"
         d["elementos"] = [valor(v[i], profundidad + 1) for i in range(min(n, 64))]
         if t.target().strip_typedefs().code == gdb.TYPE_CODE_INT and t.target().sizeof == 1:
-            d["texto"] = bytes.fromhex(d.get("bytes", "")).split(b"\0")[0].decode("latin-1")
+            d["texto"] = bytes.fromhex(d.get("bytes", "")).split(b"\0")[0].decode("utf-8", "replace")
     elif codigo in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
         d["clase"] = "struct" if codigo == gdb.TYPE_CODE_STRUCT else "union"
         d["campos"] = []
@@ -167,6 +192,18 @@ def valor(v, profundidad=0):
         d["valor"] = int(v)
         d["apunta_a"] = str(t.target())
         d["tam_destino"] = t.target().strip_typedefs().sizeof if t.target().strip_typedefs().code != gdb.TYPE_CODE_VOID else 0
+        destino = t.target().strip_typedefs()
+        if d["valor"] and destino.code == gdb.TYPE_CODE_INT and destino.sizeof == 1:
+            # un char *: el texto al que apunta, hasta su cero (como mucho, 64 bytes)
+            try:
+                crudo = bytes(gdb.selected_inferior().read_memory(d["valor"], 64))
+                d["cadena"] = crudo.split(b"\0")[0].decode("utf-8", "replace")
+            except gdb.MemoryError:
+                pass
+        if d["valor"]:
+            z = zona(d["valor"])
+            if z:
+                d["zona"] = z
     elif codigo == gdb.TYPE_CODE_FLT:
         d["clase"] = "real"
         crudo = bytes.fromhex(d["bytes"]) if "bytes" in d else None
@@ -262,6 +299,7 @@ gdb.execute("break main", to_string=True)
 redir = f" < {ENTRADA}" if ENTRADA else " < /dev/null"
 gdb.execute(f"run{redir} > {SALIDA} 2>&1", to_string=True)
 vigila_el_monton()
+lee_zonas()
 # lo que escribe el programa, sin esperar a que se llene el búfer: así se sabe qué escribe cada línea
 gdb.execute("call (int) setvbuf(*(void **) &stdout, (char *) 0, 2, 0)", to_string=True)
 

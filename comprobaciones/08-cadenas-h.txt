@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'main':
+programa.c:8:27: warning: comparison with string literal results in unspecified behavior [-Waddress]
+    8 |     printf("%d\n", "Hola" == "Hola");
+      |                           ^~
+$ ./programa
+1 1
+1
+(código de salida 0)
