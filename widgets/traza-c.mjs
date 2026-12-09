@@ -207,13 +207,16 @@ function dibuja(el, C, D) {
   // una variable aún no declarada: la línea de su declaración no se ha ejecutado todavía en
   // este marco. Sus bytes son restos de antes. Se calcula de una vez, recorriendo la traza:
   // queda declarada cuando su marco pasa de su línea a la siguiente (sin meterse en una llamada).
+  // cuántos marcos de arriba son llamadas nuevas en el paso k (una vuelta y una llamada a la vez
+  // dejan la pila del mismo tamaño, y el marco nuevo puede ocupar el sitio del que se fue)
+  const nuevosMarcos = k => k > 0 ? Math.max(0, pasos[k].pila.length - (pasos[k - 1].pila.length - (pasos[k].vuelve ? 1 : 0))) : 0;
   const declaradas = pasos.map(() => new Set());
   pasos.forEach((p, k) => {
     const prev = k > 0 ? pasos[k - 1] : null;
     p.pila.forEach((m, n) => m.variables.forEach(v => {
       const clave = m.marco + "/" + m.funcion + "/" + v.nombre;
       if (v.argumento) { declaradas[k].add(clave); return; }
-      if (!prev) return;
+      if (!prev || n < nuevosMarcos(k)) return;
       const mp = prev.pila.find(f => f.marco === m.marco && f.funcion === m.funcion);
       if (!mp || !mp.variables.some(w => w.nombre === v.nombre)) return;
       const ejecutada = mp.linea === v.linea && n === 0 && (prev.pila[0] === mp || p.vuelve);
@@ -263,7 +266,7 @@ function dibuja(el, C, D) {
       h += '<div class="tc-marco' + (i ? " viejo" : "") + '"><div class="tc-marco-cab"><span>' + esc(m.funcion) + "</span><span>" + (i ? "esperando en la línea " + m.linea : "línea " + m.linea) + "</span></div>";
       if (!m.variables.length) h += '<div class="tc-var"><span class="tc-vacio">sin variables</span></div>';
       m.variables.forEach(v => {
-        const antesV = previa[m.marco + "/" + v.nombre];
+        const antesV = i < nuevosMarcos(kPaso) ? undefined : previa[m.marco + "/" + v.nombre];
         const noDeclarada = sinDeclarar(kPaso, m, v);
         const cambia = antesV && antesV.bytes !== v.bytes;
         const nueva = antes && !antesV;
@@ -360,10 +363,14 @@ function dibuja(el, C, D) {
     } else {
       const sitios = mapa(p);
       if (p.vuelve) partes.push(cod(p.vuelve.funcion) + " termina" + (p.vuelve.valor ? " y devuelve " + cod(texto(p.vuelve.valor)) : "") + ": su marco desaparece de la pila.");
-      if (p.pila.length > a.pila.length) {
-        const m = p.pila[0];
+      const nuevos = nuevosMarcos(i);
+      for (let n = nuevos - 1; n >= 0; n--) {
+        const m = p.pila[n], abajo = p.pila[n + 1];
         const args = m.variables.filter(v => v.argumento).map(v => v.nombre + " = " + texto(v));
-        partes.push("Se llama a " + cod(m.funcion) + (args.length ? " con " + lista(args.map(cod)) : "") + ": encima del marco de " + cod(a.pila[0].funcion) + " aparece uno nuevo, el suyo.");
+        const otraVez = p.vuelve && p.vuelve.funcion === m.funcion;
+        partes.push("Se llama " + (otraVez ? "otra vez " : "") + "a " + cod(m.funcion) + (args.length ? " con " + lista(args.map(cod)) : "") +
+          (abajo ? ": encima del marco de " + cod(abajo.funcion) + " aparece uno nuevo, el suyo" : "") +
+          (otraVez && a.pila[0].marco === m.marco ? ", en el mismo sitio que ocupaba el anterior." : "."));
       }
       for (const e of p.eventos || []) {
         if (e.tipo === "malloc" || e.tipo === "calloc") partes.push(cod(e.tipo) + " reserva " + e.tam + " bytes en el <b>montón</b> y devuelve su dirección, " + cod(hex(e.dir)) + ".");
@@ -393,7 +400,8 @@ function dibuja(el, C, D) {
         return t;
       };
       let aparecen = [], van = [];
-      p.pila.forEach(m => {
+      p.pila.forEach((m, n) => {
+        if (n < nuevos) return;
         const ma = a.pila.find(f => f.marco === m.marco && f.funcion === m.funcion);
         if (!ma) return;
         const viejas = Object.fromEntries(ma.variables.map(v => [v.nombre, v]));
@@ -418,12 +426,13 @@ function dibuja(el, C, D) {
         });
         else if (b.bytes !== ba.bytes) anota(a.linea, "cambian bytes del " + cod("bloque " + (n + 1)));
       });
-      const ctl = control(a.linea, p.linea, p.pila.length !== a.pila.length);
+      const ctl = control(a.linea, p.linea, nuevos > 0 || !!p.vuelve);
       if (ctl) anota(a.linea, ctl);
       for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
       if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea.");
       if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");
-      if (p.escribe) partes.push("La línea " + a.linea + " escribe " + cod(p.escribe.replace(/\n/g, "↵")) + " en la terminal.");
+      const quien = p.vuelve ? (a.pila.find(f => f.marco === p.pila[0].marco && f.funcion === p.pila[0].funcion) || a.pila[0]).linea : a.linea;
+      if (p.escribe) partes.push("La línea " + quien + " escribe " + cod(p.escribe.replace(/\n/g, "↵")) + " en la terminal.");
       const cierra = (lineas[p.linea - 1] || "").trim() === "}";
       if (cierra && /\breturn\b/.test(lineas[a.linea - 1] || "")) {
         const fn = p.pila[0].funcion;

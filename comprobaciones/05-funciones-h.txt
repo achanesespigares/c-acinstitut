@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'sin_final':
+programa.c:3:5: warning: infinite recursion detected [-Winfinite-recursion]
+    3 | int sin_final(int n) {
+      |     ^~~~~~~~~
+programa.c:4:12: note: recursive call
+    4 |     return sin_final(n + 1) + 1;
+      |            ^~~~~~~~~~~~~~~~
+$ ./programa
+(señal SIGSEGV)

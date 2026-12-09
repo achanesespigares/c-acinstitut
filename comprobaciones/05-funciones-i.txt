@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+49
+(código de salida 0)
+$ sh -c 'ulimit -s'
+8192
+$ python3 -c "import sys; print(sys.getrecursionlimit())"
+1000
+$ python3 -c "exec('def f(n):\n    return f(n + 1)\nf(0)')" 2>&1 | tail -1
+RecursionError: maximum recursion depth exceeded
+$ printf 'fn f(n: u64) -> u64 { f(n + 1) + 1 }\nfn main() { println!("{}", f(0)); }\n' > r.rs && rustc r.rs -o r 2>/dev/null; sh -c './r' 2>&1 | grep -o "has overflowed its stack"
+has overflowed its stack
