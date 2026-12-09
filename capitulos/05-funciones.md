@@ -206,7 +206,7 @@ int sin_final(int n) {
 }
 ```
 
-Cada llamada apila un marco más, y la pila no es infinita: en Linux, cada programa tiene 8 MB por defecto (`ulimit -s` dice 8192, en kilobytes). Cuando se acaba, el siguiente marco cae en memoria que no es de la pila, y el programa se para con la señal `SIGSEGV`: un **desbordamiento de pila**, el *stack overflow* que da nombre a la web de preguntas de programación. GCC lo ve venir y avisa al compilar: `infinite recursion detected`.
+Cada llamada apila un marco más, y la pila no es infinita. En Linux, el tamaño máximo lo dice `ulimit -s`, en kilobytes: casi siempre 8192, es decir, 8 MB. No es fijo: en los servidores de GitHub donde se comprueba este libro es el doble. Cuando se acaba, el siguiente marco cae en memoria que no es de la pila, y el programa se para con la señal `SIGSEGV`: un **desbordamiento de pila**, el *stack overflow* que da nombre a la web de preguntas de programación. GCC lo ve venir y avisa al compilar: `infinite recursion detected`.
 ::::
 
 :::{admonition} La misma idea en tres lenguajes
@@ -276,5 +276,5 @@ Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. En Rust, el último valor de u
 ::::{div}
 :class: afondo
 7. `fib(20)` da 6765, y hacen falta 21 891 llamadas. Cada llamada hace otras dos, y las mismas cuentas se repiten una y otra vez: `fib(18)` se calcula dos veces, `fib(17)` tres… Para esto, un bucle o guardar lo ya calculado va muchísimo más rápido.
-8. Al compilar, GCC avisa: `infinite recursion detected`. Al ejecutar, la pila crece hasta agotar sus 8 MB y el programa se para con `SIGSEGV`; en la terminal, `Segmentation fault (core dumped)`.
+8. Al compilar, GCC avisa: `infinite recursion detected`. Al ejecutar, la pila crece hasta agotar su tamaño máximo (8 MB casi siempre) y el programa se para con `SIGSEGV`; en la terminal, `Segmentation fault (core dumped)`.
 ::::
