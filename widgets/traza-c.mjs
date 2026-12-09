@@ -255,6 +255,19 @@ function dibuja(el, C, D) {
     }));
   });
   const sinDeclarar = (k, m, v) => k >= 0 && !declaradas[k].has(m.marco + "/" + m.funcion + "/" + v.nombre);
+  // un bloque está perdido (una fuga) si en este paso no lo señala nadie y ya no lo vuelve a
+  // señalar nadie ni se libera hasta el final. Un bloque sin puntero durante un paso, porque su
+  // dirección viaja en un return, no está perdido: en el paso siguiente alguien la guarda
+  let alcPorPaso = null;
+  function perdidoEn(k, dir) {
+    if (!alcPorPaso) alcPorPaso = pasos.map((p, j) => alcanzables(p, j));
+    if (k < 0 || k >= pasos.length) return false;
+    for (let j = k; j < pasos.length; j++) {
+      const b = (pasos[j].monton || []).find(x => x.dir === dir);
+      if (!b || !b.vivo || alcPorPaso[j].has(dir)) return false;
+    }
+    return true;
+  }
 
   function pintaCodigo(linea, clase) {
     q(".tc-codigo").innerHTML = lineas.map((l, n) => {
@@ -394,9 +407,9 @@ function dibuja(el, C, D) {
     if (bloques.length || (antes && (antes.monton || []).length)) {
       h += '<p class="tc-sec">Montón</p>';
       const viejos = new Set((antes && antes.monton || []).map(b => b.dir));
-      const alc = alcanzables(paso, kPaso);
+
       bloques.forEach((b, i) => {
-        const perdido = b.vivo && !alc.has(b.dir);
+        const perdido = b.vivo && perdidoEn(kPaso, b.dir);
         // las variables de la pila (ya declaradas) que guardan la dirección del bloque
         const suyos = [];
         if (b.vivo) paso.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === b.dir && !sinDeclarar(kPaso, m, v) && !suyos.includes(v.nombre)) suyos.push(v.nombre); }));
@@ -644,13 +657,8 @@ function dibuja(el, C, D) {
         });
         else if (b.bytes !== ba.bytes) anota(quien, "cambian bytes del " + cod("bloque " + (n + 1)));
       });
-      const alcA = alcanzables(a, i - 1), alcP = alcanzables(p, i);
       const perdidos = [];
-      (p.monton || []).forEach((b, n) => {
-        if (!b.vivo || alcP.has(b.dir)) return;
-        const ba = (a.monton || []).find(x => x.dir === b.dir && x.vivo);
-        if (!ba || alcA.has(b.dir)) perdidos.push(n + 1);
-      });
+      (p.monton || []).forEach((b, n) => { if (b.vivo && perdidoEn(i, b.dir) && !perdidoEn(i - 1, b.dir)) perdidos.push(n + 1); });
       const ctl = control(a.linea, p.linea, nuevos > 0 || !!p.vuelve);
       if (ctl) anota(a.linea, ctl);
       for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
@@ -663,7 +671,9 @@ function dibuja(el, C, D) {
       const cierra = (lineas[p.linea - 1] || "").trim() === "}";
       if (cierra && /\breturn\b/.test(lineas[a.linea - 1] || "")) {
         const fn = p.pila[0].funcion;
-        partes.push("Línea " + a.linea + ": " + cod("return") + " deja preparado el valor que devuelve " + cod(fn) + ". Queda la llave que cierra la función: con ella se sale de " + cod(fn) + ".");
+        partes.push(/\breturn\s*;/.test(lineas[a.linea - 1] || "")
+          ? "Línea " + a.linea + ": " + cod("return;") + ", sin valor, termina " + cod(fn) + " ahí mismo. Queda la llave que cierra la función: con ella se sale de " + cod(fn) + "."
+          : "Línea " + a.linea + ": " + cod("return") + " deja preparado el valor que devuelve " + cod(fn) + ". Queda la llave que cierra la función: con ella se sale de " + cod(fn) + ".");
       } else if (cierra && !partes.length) partes.push("Línea " + a.linea + " hecha. Queda la llave que cierra la función: con ella se sale de " + cod(p.pila[0].funcion) + ".");
       if (!partes.length) {
         // un índice escrito a mano que se sale del array: lo que se pisa no se ve en la memoria

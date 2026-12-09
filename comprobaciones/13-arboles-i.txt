@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+1048576
+(código de salida 0)
+$ python3 -c 'exec("import bisect\nl = []\nfor x in [40, 20, 60, 10, 30]:\n    bisect.insort(l, x)\nprint(l, bisect.bisect_left(l, 30))")'
+[10, 20, 30, 40, 60] 2
+$ printf 'use std::collections::BTreeSet;\nfn main() { let mut s = BTreeSet::new(); for x in [40, 20, 60, 10, 30] { s.insert(x); } println!("{:?} {}", s, s.contains(&30)); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+{10, 20, 30, 40, 60} true
