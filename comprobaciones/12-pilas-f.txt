@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+aloH
+(código de salida 0)
+$ python3 -c 'exec("from collections import deque\np = [1, 2, 3]\nprint(p.pop(), p.pop(), p.pop())\ntry:\n    p.pop()\nexcept IndexError as e:\n    print(type(e).__name__, e)\nc = deque()\nc.append(1); c.append(2); c.append(3)\nprint(c.popleft(), c.popleft(), c.popleft())")'
+3 2 1
+IndexError pop from empty list
+1 2 3
+$ printf 'use std::collections::VecDeque;\nfn main() { let mut p = vec![1, 2, 3]; println!("{:?} {:?} {:?} {:?}", p.pop(), p.pop(), p.pop(), p.pop()); let mut c = VecDeque::new(); c.push_back(1); c.push_back(2); c.push_back(3); println!("{:?} {:?} {:?}", c.pop_front(), c.pop_front(), c.pop_front()); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+Some(3) Some(2) Some(1) None
+Some(1) Some(2) Some(3)

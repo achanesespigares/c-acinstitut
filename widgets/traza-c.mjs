@@ -434,6 +434,12 @@ function dibuja(el, C, D) {
     if (i < 0) return "";
     let nivel = 0;
     for (let k = i; k < t.length; k++) {
+      // lo que va entre comillas ('(' o ")") no abre ni cierra nada
+      if (t[k] === "'" || t[k] === '"') {
+        const q = t[k];
+        for (k++; k < t.length && t[k] !== q; k++) if (t[k] === "\\") k++;
+        continue;
+      }
       if (t[k] === "(") nivel++;
       else if (t[k] === ")" && --nivel === 0) return t.slice(i + 1, k);
     }
@@ -578,7 +584,13 @@ function dibuja(el, C, D) {
         };
         const cambian = v.campos.filter((c, j) => w.campos[j].bytes !== c.bytes);
         if (!cambian.length) return "cambian bytes del relleno de " + cod(v.nombre) + ", que no son de ningún campo";
-        if (v.clase === "struct") return lista(cambian.map(c => cod(v.nombre + "." + c.nombre) + porFlecha(c) + " pasa a valer " + dice(c)));
+        if (v.clase === "struct") return lista(cambian.flatMap(c => {
+          // un array dentro del struct: casilla a casilla, como los arrays sueltos
+          const ca = w.campos[v.campos.indexOf(c)];
+          if (elementos(c) && c.texto === undefined && ca.elementos && ca.elementos.length === c.elementos.length)
+            return c.elementos.map((e, j) => ca.elementos[j].bytes !== e.bytes ? cod(v.nombre + "." + c.nombre + "[" + j + "]") + porFlecha(c) + " pasa a valer " + dice(e) : null).filter(Boolean);
+          return [cod(v.nombre + "." + c.nombre) + porFlecha(c) + " pasa a valer " + dice(c)];
+        }));
         const escrito = fuente.match(new RegExp("\\b" + v.nombre + "\\s*(?:\\.|->)\\s*(\\w+)\\s*=(?!=)"));
         const prim = cambian.find(c => escrito && c.nombre === escrito[1]) || cambian[0], otros = cambian.filter(c => c !== prim);
         let t = cod(v.nombre + "." + prim.nombre) + porFlecha(prim) + " pasa a valer " + valorDe(prim);
@@ -642,7 +654,8 @@ function dibuja(el, C, D) {
       const ctl = control(a.linea, p.linea, nuevos > 0 || !!p.vuelve);
       if (ctl) anota(a.linea, ctl);
       for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
-      if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea.");
+      if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": " + (aparecen.length === 1 ? "aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea."
+        : "aparecen " + lista(aparecen) + ", que solo existen dentro de él. Aún no tienen valor; se lo darán sus líneas."));
       if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");
       if (perdidos.length) partes.push((perdidos.length === 1 ? "El " + cod("bloque " + perdidos[0]) + " ya no lo señala ningún puntero: queda <b>perdido</b>. Sigue reservado, y nadie podrá liberarlo"
         : "Los bloques " + lista(perdidos.map(x => cod("bloque " + x))) + " ya no los señala ningún puntero: quedan <b>perdidos</b>. Siguen reservados, y nadie podrá liberarlos") + ": es una <b>fuga de memoria</b>.");
