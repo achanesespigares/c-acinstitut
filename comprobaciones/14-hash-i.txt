@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+4
+(código de salida 0)
+$ python3 -c 'exec("cuenta = {}\nfor p in \"el sol y el mar y el cielo\".split():\n    cuenta[p] = cuenta.get(p, 0) + 1\nprint(cuenta)")'
+{'el': 3, 'sol': 1, 'y': 2, 'mar': 1, 'cielo': 1}
+$ a=$(python3 -c 'print(hash("sol"))'); b=$(python3 -c 'print(hash("sol"))'); test "$a" != "$b" && echo "dos ejecuciones, dos hash distintos"
+dos ejecuciones, dos hash distintos
+$ printf 'use std::collections::HashMap;\nfn main() { let mut c: HashMap<&str, i32> = HashMap::new(); for p in "el sol y el mar y el cielo".split_whitespace() { *c.entry(p).or_insert(0) += 1; } let mut v: Vec<_> = c.into_iter().collect(); v.sort(); println!("{:?}", v); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+[("cielo", 1), ("el", 3), ("mar", 1), ("sol", 1), ("y", 2)]

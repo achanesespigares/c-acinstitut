@@ -143,6 +143,14 @@ function texto(v, donde) {
   if (v.clase === "struct" || v.clase === "union") return "{" + v.campos.map(c => "." + c.nombre + " = " + texto(c, donde)).join(", ") + "}";
   return String(v.valor);
 }
+// en la narración, un puntero a un texto dice también qué texto es: 0x555555556004 ("sol");
+// y un array de punteros así, elemento a elemento
+function conTexto(v) {
+  if (v && v.clase === "puntero" && v.valor && v.cadena !== undefined) return hex(v.valor) + ' ("' + v.cadena + '")';
+  if (v && v.clase === "array" && v.elementos.some(e => e.clase === "puntero" && e.valor && e.cadena !== undefined))
+    return "{" + v.elementos.map(conTexto).join(", ") + "}";
+  return texto(v);
+}
 // gdb llama _Bool al tipo bool (su nombre antiguo); en C23 se escribe bool
 const nombreTipo = t => String(t).replace(/\b_Bool\b/g, "bool");
 // el número que guardan de verdad los bytes de un float o un double, si no es el que se ve
@@ -520,7 +528,7 @@ function dibuja(el, C, D) {
       const nuevos = nuevosMarcos(i);
       for (let n = nuevos - 1; n >= 0; n--) {
         const m = p.pila[n], abajo = p.pila[n + 1];
-        const args = m.variables.filter(v => v.argumento).map(v => v.nombre + " = " + texto(v));
+        const args = m.variables.filter(v => v.argumento).map(v => v.nombre + " = " + conTexto(v));
         const otraVez = p.vuelve && p.vuelve.funcion === m.funcion;
         partes.push("Se llama " + (otraVez ? "otra vez " : "") + "a " + cod(m.funcion) + (args.length ? " con " + lista(args.map(cod)) : "") +
           (abajo ? ": encima del marco de " + cod(abajo.funcion) + " aparece uno nuevo, el suyo" : "") +
@@ -577,7 +585,7 @@ function dibuja(el, C, D) {
           const inicio = d.monton && /^bloque \d+(\[0\])?$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
         }
-        let t = cod(texto(v));
+        let t = cod(conTexto(v));
         const ex = exacto(v);
         if (ex) t += " (en realidad, " + cod(ex) + ")";
         if (["entero", "char", "real", "bool"].includes(v.clase) && v.bytes && v.tam <= 8)

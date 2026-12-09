@@ -85,7 +85,9 @@ class Vuelta(gdb.Breakpoint):
         if funcion == "realloc" and args[0] in monton and dir_ != 0:
             monton[args[0]]["vivo"] = False if dir_ != args[0] else monton[args[0]]["vivo"]
         if dir_ != 0:
-            monton[dir_] = {"tam": tam, "vivo": True, "orden": len(monton)}
+            # si reutiliza la dirección de un bloque liberado, ocupa su puesto: los demás no se renumeran
+            orden = monton[dir_]["orden"] if dir_ in monton else len(monton)
+            monton[dir_] = {"tam": tam, "vivo": True, "orden": orden}
         eventos.append({"tipo": funcion, "dir": dir_, "tam": tam, "antes": args[0] if funcion == "realloc" else None})
         return False
 

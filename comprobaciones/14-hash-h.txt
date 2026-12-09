@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+cielo 1
+mar 1
+el 3
+sol 1
+y 2
+(código de salida 0)
+$ gcc -fsanitize=address -g programa.c -o asan && ./asan 2>&1 | grep -c "ERROR\|leak"
+0

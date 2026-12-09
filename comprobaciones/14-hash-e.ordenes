@@ -1,0 +1,1 @@
+gcc -fsanitize=address -g programa.c -o asan && ./asan 2>&1 | grep -oE "SUMMARY: AddressSanitizer: [0-9]+ byte\(s\) leaked in [0-9]+ allocation\(s\)"

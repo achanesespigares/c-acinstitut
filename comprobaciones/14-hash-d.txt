@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+roma 431 7 4 2
+amor 431 7 4 3
+mora 431 7 4 4
+ramo 431 7 4 2
+5 1
+(código de salida 0)
