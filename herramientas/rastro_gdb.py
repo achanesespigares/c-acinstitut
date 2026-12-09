@@ -1,0 +1,334 @@
+"""rastro_gdb.py · se ejecuta DENTRO de gdb (gdb -batch -x rastro_gdb.py) y traza un programa de C.
+
+Después de cada paso (cada línea del programa) guarda:
+  - la línea que se va a ejecutar,
+  - la pila: un marco por cada llamada del programa, y en cada marco sus variables, con su tipo,
+    su tamaño, su dirección, sus bytes tal como están en la memoria y su valor,
+  - el montón: los bloques que ha pedido el programa con malloc, calloc o realloc, y si se han liberado,
+  - lo que ha escrito el programa hasta ese momento.
+
+Lo lee todo de la memoria del programa de verdad: no calcula nada.
+
+Variables de entorno: RASTRO_FUENTE (nombre del .c), RASTRO_JSON (dónde guardar la traza),
+RASTRO_SALIDA (archivo para lo que escribe el programa), RASTRO_ENTRADA (opcional, su entrada),
+RASTRO_MAX (pasos como mucho, 2000 si no se dice).
+"""
+import json
+import os
+import re
+import struct
+
+import gdb
+
+FUENTE = os.path.realpath(os.environ["RASTRO_FUENTE"])   # la ruta entera del .c
+SALIDA = os.environ["RASTRO_SALIDA"]
+ENTRADA = os.environ.get("RASTRO_ENTRADA")
+MAX = int(os.environ.get("RASTRO_MAX", "2000"))
+FUNCIONES_MEMORIA = ("malloc", "calloc", "realloc", "free")
+
+for orden in ("set pagination off", "set confirm off", "set width 0", "set print pretty off",
+              "set disable-randomization on"):
+    gdb.execute(orden)
+# El entorno vacío: las direcciones de la pila dependen de las variables de entorno, y así salen iguales
+gdb.execute("unset environment")
+
+
+# ── el montón: se apuntan las llamadas a malloc, calloc, realloc y free del programa ────────────────
+monton = {}        # dirección → {"tam", "vivo", "orden"}
+pendiente = {}     # dirección de vuelta → (función, argumentos)
+eventos = []       # lo que ha pasado en el montón desde el último paso
+
+
+def es_del_programa(sal):
+    """¿Esta posición está en el programa (y no en la biblioteca de C)?"""
+    return sal.symtab is not None and sal.symtab.fullname() == FUENTE
+
+
+def registro(nombre):
+    return int(gdb.parse_and_eval(f"(unsigned long) ${nombre}"))
+
+
+class Llamada(gdb.Breakpoint):
+    """En la instrucción call: guarda los argumentos (System V: rdi, rsi)."""
+    def __init__(self, direccion, funcion, vuelta):
+        super().__init__(f"*{direccion}", internal=True)
+        self.funcion, self.vuelta = funcion, vuelta
+
+    def stop(self):
+        args = (registro("rdi"), registro("rsi"))
+        if self.funcion == "free":
+            if args[0] in monton:
+                monton[args[0]]["vivo"] = False
+            eventos.append({"tipo": "free", "dir": args[0]})
+        else:
+            pendiente[self.vuelta] = (self.funcion, args)
+        return False
+
+
+class Vuelta(gdb.Breakpoint):
+    """En la instrucción de después del call: rax tiene la dirección del bloque nuevo."""
+    def __init__(self, direccion):
+        super().__init__(f"*{direccion}", internal=True)
+        self.direccion = direccion
+
+    def stop(self):
+        funcion, args = pendiente.pop(self.direccion, (None, None))
+        if funcion is None:
+            return False
+        dir_ = registro("rax")
+        tam = {"malloc": args[0], "calloc": args[0] * args[1], "realloc": args[1]}[funcion]
+        if funcion == "realloc" and args[0] in monton and dir_ != 0:
+            monton[args[0]]["vivo"] = False if dir_ != args[0] else monton[args[0]]["vivo"]
+        if dir_ != 0:
+            monton[dir_] = {"tam": tam, "vivo": True, "orden": len(monton)}
+        eventos.append({"tipo": funcion, "dir": dir_, "tam": tam, "antes": args[0] if funcion == "realloc" else None})
+        return False
+
+
+def funciones_del_programa():
+    texto = gdb.execute("info functions -n", to_string=True)
+    nombres, dentro = [], False
+    for linea in texto.splitlines():
+        if linea.startswith("File "):
+            nombre = linea[5:].rstrip(":")
+            dentro = os.path.basename(nombre) == os.path.basename(FUENTE) and not nombre.startswith("..")
+            continue
+        m = re.match(r"\d+:\s+.*?\b(\w+)\s*\(", linea)
+        if dentro and m:
+            nombres.append(m.group(1))
+    return nombres
+
+
+def vigila_el_monton():
+    for f in funciones_del_programa():
+        lineas = gdb.execute(f"disassemble {f}", to_string=True).splitlines()
+        instr = [l for l in lineas if re.match(r"\s*(=>)?\s*0x", l)]
+        for i, l in enumerate(instr):
+            m = re.search(r"call\s+0x[0-9a-f]+ <(\w+)(@plt)?>", l)
+            if m and m.group(1) in FUNCIONES_MEMORIA and i + 1 < len(instr):
+                d = re.search(r"0x[0-9a-f]+", l).group(0)
+                v = re.search(r"0x[0-9a-f]+", instr[i + 1]).group(0)
+                Llamada(d, m.group(1), int(v, 16))
+                if m.group(1) != "free":
+                    Vuelta(int(v, 16))
+
+
+# ── las variables, leídas de la memoria ─────────────────────────────────────────────────────────────
+def bytes_de(direccion, tam):
+    return gdb.selected_inferior().read_memory(direccion, tam).tobytes().hex()
+
+
+def valor(v, profundidad=0):
+    """Un valor de gdb como un diccionario: tipo, tamaño, dirección, bytes, valor y sus partes."""
+    t = v.type.strip_typedefs()
+    d = {"tipo": str(v.type), "tam": t.sizeof}
+    try:
+        d["dir"] = int(v.address) if v.address is not None else None
+    except gdb.error:
+        d["dir"] = None
+    if d["dir"] is not None and t.sizeof:
+        d["bytes"] = bytes_de(d["dir"], t.sizeof)
+    codigo = t.code
+    if codigo == gdb.TYPE_CODE_ARRAY:
+        n = t.sizeof // t.target().sizeof if t.target().sizeof else 0
+        d["clase"] = "array"
+        d["elementos"] = [valor(v[i], profundidad + 1) for i in range(min(n, 64))]
+        if t.target().strip_typedefs().code == gdb.TYPE_CODE_INT and t.target().sizeof == 1:
+            d["texto"] = bytes.fromhex(d.get("bytes", "")).split(b"\0")[0].decode("latin-1")
+    elif codigo in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
+        d["clase"] = "struct" if codigo == gdb.TYPE_CODE_STRUCT else "union"
+        d["campos"] = []
+        for campo in t.fields():
+            c = valor(v[campo.name], profundidad + 1)
+            c["nombre"], c["desplazamiento"] = campo.name, campo.bitpos // 8
+            d["campos"].append(c)
+    elif codigo == gdb.TYPE_CODE_PTR:
+        d["clase"] = "puntero"
+        d["valor"] = int(v)
+        d["apunta_a"] = str(t.target())
+        d["tam_destino"] = t.target().strip_typedefs().sizeof if t.target().strip_typedefs().code != gdb.TYPE_CODE_VOID else 0
+    elif codigo == gdb.TYPE_CODE_FLT:
+        d["clase"] = "real"
+        crudo = bytes.fromhex(d["bytes"]) if "bytes" in d else None
+        if crudo and t.sizeof in (4, 8):
+            d["valor"] = repr(struct.unpack("<f" if t.sizeof == 4 else "<d", crudo)[0])
+        else:
+            d["valor"] = str(v)
+    elif codigo == gdb.TYPE_CODE_BOOL:
+        d["clase"] = "bool"
+        d["valor"] = "true" if int(v) else "false"
+    elif codigo in (gdb.TYPE_CODE_INT, gdb.TYPE_CODE_CHAR, gdb.TYPE_CODE_ENUM):
+        d["clase"] = "char" if t.sizeof == 1 and "char" in str(t) else "entero"
+        d["valor"] = int(v)
+    else:
+        d["clase"] = "otro"
+        d["valor"] = str(v)
+    return d
+
+
+def marcos():
+    """La pila del programa, de la llamada más reciente a main."""
+    out, f = [], gdb.newest_frame()
+    while f is not None:
+        sal = f.find_sal()
+        if not es_del_programa(sal):
+            f = f.older()
+            continue
+        try:
+            bloque = f.block()
+        except RuntimeError:
+            f = f.older()
+            continue
+        variables, vistos = [], set()
+        while bloque is not None:
+            for s in bloque:
+                if (s.is_variable or s.is_argument) and s.name not in vistos:
+                    vistos.add(s.name)
+                    var = valor(s.value(f))
+                    var["nombre"], var["linea"] = s.name, s.line
+                    var["argumento"] = s.is_argument
+                    variables.append(var)
+            if bloque.function is not None:
+                break
+            bloque = bloque.superblock
+        # los argumentos primero, y después las variables en el orden en que se declaran
+        variables.sort(key=lambda x: (not x["argumento"], x["linea"]))
+        out.append({"funcion": f.name(), "linea": sal.line, "variables": variables,
+                    "marco": int(f.read_register("rbp"))})
+        f = f.older()
+    return out
+
+
+def bloques_del_monton(pila):
+    """Los bloques del montón, con el tipo de lo que hay dentro si algún puntero los señala."""
+    tipos = {}
+
+    def busca(var):
+        if var.get("clase") == "puntero" and var["valor"] in monton and var["tam_destino"]:
+            tipos.setdefault(var["valor"], var["apunta_a"])
+        for parte in var.get("elementos", []) + var.get("campos", []):
+            busca(parte)
+
+    for m in pila:
+        for var in m["variables"]:
+            busca(var)
+    out = []
+    for d, b in sorted(monton.items(), key=lambda x: x[1]["orden"]):
+        bloque = {"dir": d, "tam": b["tam"], "vivo": b["vivo"]}
+        if b["vivo"]:
+            bloque["bytes"] = bytes_de(d, b["tam"])
+            if d in tipos:
+                tipo = gdb.lookup_type(tipos[d]) if " " not in tipos[d] or tipos[d].startswith(("struct", "union", "unsigned", "long", "short", "signed")) else None
+                try:
+                    tipo = gdb.parse_and_eval(f"({tipos[d]} *) {d}").type.target()
+                    n = b["tam"] // tipo.sizeof
+                    p = gdb.Value(d).cast(tipo.pointer())
+                    bloque["tipo"] = str(tipo)
+                    bloque["elementos"] = [valor(p[i]) for i in range(min(n, 64))]
+                except gdb.error:
+                    pass
+        out.append(bloque)
+        # los punteros dentro del montón (listas, árboles) también dicen qué hay en otros bloques
+        for e in bloque.get("elementos", []):
+            busca(e)
+    return out
+
+
+# ── el recorrido ────────────────────────────────────────────────────────────────────────────────────
+gdb.execute("break main", to_string=True)
+redir = f" < {ENTRADA}" if ENTRADA else " < /dev/null"
+gdb.execute(f"run{redir} > {SALIDA} 2>&1", to_string=True)
+vigila_el_monton()
+# lo que escribe el programa, sin esperar a que se llene el búfer: así se sabe qué escribe cada línea
+gdb.execute("call (int) setvbuf(*(FILE **) &stdout, 0, 2, 0)", to_string=True)
+
+def ultima_linea(f):
+    """La línea de la llave de cierre de la función del marco f."""
+    bloque = f.block()
+    while bloque.function is None:
+        bloque = bloque.superblock
+    return gdb.find_pc_line(bloque.end - 1).line
+
+
+def vivo():
+    return gdb.selected_inferior().pid != 0
+
+
+senales = []      # una señal que para el programa (SIGSEGV, SIGFPE, SIGABRT…)
+
+
+def al_parar(evento):
+    if isinstance(evento, gdb.SignalEvent):
+        senales.append(evento.stop_signal)
+
+
+gdb.events.stop.connect(al_parar)
+pasos, escrito_antes, vuelta, senal = [], "", None, None
+while len(pasos) < MAX and vivo():
+    f = gdb.selected_frame()
+    sal = f.find_sal()
+    funcion = f.function()
+    # la parada en la llave de apertura de main (antes de su primera línea) no es un paso del programa
+    if es_del_programa(sal) and not (funcion is not None and sal.line == funcion.line):
+        pila = marcos()
+        with open(SALIDA, "rb") as s:
+            escrito = s.read().decode("utf-8", "replace")
+        paso = {"linea": sal.line, "pila": pila, "monton": bloques_del_monton(pila),
+                "escribe": escrito[len(escrito_antes):], "eventos": eventos[:]}
+        if vuelta:
+            paso["vuelve"] = vuelta
+            vuelta = None
+        pasos.append(paso)
+        escrito_antes = escrito
+        eventos.clear()
+    try:
+        # en la llave de cierre de una función que no es main: finish, para saber qué devuelve
+        if es_del_programa(sal) and f.name() != "main" and sal.line == ultima_linea(f):
+            nombre, tipo = f.name(), f.function().type.target()
+            texto = gdb.execute("finish", to_string=True)
+            vuelta = {"funcion": nombre, "tipo": str(tipo)}
+            if tipo.code != gdb.TYPE_CODE_VOID:
+                vuelta["valor"] = valor(gdb.history(0))
+            if vivo() and gdb.selected_frame().pc() != gdb.selected_frame().find_sal().pc:
+                texto = gdb.execute("step", to_string=True)   # el resto de la línea que llamó
+        else:
+            texto = gdb.execute("step", to_string=True)
+    except gdb.error as e:
+        print("rastro: se para:", e)
+        break
+    if senales:
+        senal = {"senal": senales[0]}
+        if vivo():
+            sal = gdb.selected_frame().find_sal()
+            senal["linea"] = sal.line if es_del_programa(sal) else None
+        break
+    # fuera del programa (en la biblioteca de C): se sale hasta volver, y se termina la línea
+    fuera = False
+    while vivo():
+        sal = gdb.selected_frame().find_sal()
+        if es_del_programa(sal):
+            break
+        fuera = True
+        try:
+            gdb.execute("finish", to_string=True)
+        except gdb.error:
+            gdb.execute("continue", to_string=True)
+            break
+    if fuera and vivo() and gdb.selected_frame().pc() != gdb.selected_frame().find_sal().pc:
+        try:
+            gdb.execute("step", to_string=True)
+        except gdb.error:
+            break
+
+codigo_salida = None
+if senal and vivo():
+    gdb.execute("kill", to_string=True)
+try:
+    codigo_salida = int(gdb.parse_and_eval("$_exitcode"))
+except (gdb.error, TypeError):
+    pass
+with open(SALIDA, "rb") as s:
+    final = s.read().decode("utf-8", "replace")
+with open(os.environ["RASTRO_JSON"], "w", encoding="utf-8") as j:
+    json.dump({"pasos": pasos, "salida": final, "codigo_salida": codigo_salida, "senal": senal,
+               "cortado": len(pasos) >= MAX}, j, ensure_ascii=False)

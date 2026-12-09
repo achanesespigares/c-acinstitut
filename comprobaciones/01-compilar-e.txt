@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'main':
+programa.c:4:5: error: implicit declaration of function 'Printf'; did you mean 'printf'? [-Wimplicit-function-declaration]
+    4 |     Printf("Hola\n");
+      |     ^~~~~~
+      |     printf
+(no compila)

@@ -1,0 +1,40 @@
+---
+title: Mirar y ver · C
+subtitle: cómo piensa tu código
+---
+
+Un libro para aprender C viendo cómo piensa cada programa: línea a línea y con la memoria a la vista. Es el octavo de la colección, después de los de Python, R, Julia, SageMath, Lean 4, MATLAB y SQL, y está hecho con el mismo método. Cada idea parte de una situación cotidiana, se construye con código y se comprueba visualizando la ejecución.
+
+C es el lenguaje que está debajo de casi todo. Los intérpretes de Python y de R, PostgreSQL y el núcleo de Linux están escritos, en buena parte, en C. Y en C no hay nada que te esconda la memoria. Cada variable ocupa unos bytes en un sitio concreto, con una dirección. Un puntero es una dirección guardada en otra variable. Si pides memoria, tienes que devolverla. Por eso este libro enseña lo que los otros dejan detrás del telón: **la pila**, con un marco por cada llamada a una función, y **el montón**, con los bloques que pide el programa.
+
+Todo el libro usa **GCC 15**, el compilador de C del proyecto GNU, con el C estándar más reciente, C23.
+
+## Un libro, dos rutas
+
+Como los programas del IB con su nivel medio y su nivel superior, este libro tiene **dos rutas** que conviven en las mismas páginas.
+
+- La **ruta base** es la que sigue todo el mundo: la idea con un ejemplo hecho, el programa visualizado línea a línea y los ejercicios. Sirve para clase y para aprender solo.
+- Los apartados **A fondo** llevan una cápsula negra. Cuentan qué hacen el compilador y el sistema por dentro, y cómo se trabaja con C como profesional. Se pueden saltar sin perder el hilo.
+
+Elige aquí tu ruta. La elección se recuerda en todo el libro, y puedes cambiarla cuando quieras desde cualquier capítulo.
+
+```{anywidget} ./widgets/rutas.mjs
+{}
+```
+
+## Lo que hay ahora
+
+El libro acaba de empezar. Puedes leer [Cómo leer este libro](capitulos/00-como-leer.md) y el primer capítulo, [Compilar y ejecutar](capitulos/01-compilar.md). El plan completo (en negrita, lo que ya está escrito):
+
+| Parte | Capítulos |
+|---|---|
+| I · Primeros pasos | **Compilar y ejecutar** · Variables y tipos: cada valor ocupa bytes · Expresiones y conversiones · Decidir y repetir · Funciones y la pila |
+| II · La memoria | Direcciones y punteros · Arrays y aritmética de punteros · Cadenas: un cero al final · `struct`, `union` y cómo se colocan · `malloc`, `realloc` y `free` |
+| III · Estructuras de datos | Listas enlazadas · Pilas y colas · Árboles binarios · Tablas hash · Punteros a función: `qsort` y `bsearch` · Archivos |
+| IV · C por dentro | Del código al ejecutable · Bits y bytes · Comportamiento indefinido · La pila y el montón por dentro · Lo que hace el optimizador |
+| V · Trabajar como profesional | Depurar con gdb · Sanitizers y Valgrind · Probar un programa en C · Rendimiento: la caché y medir |
+| Proyectos | Contar las palabras de un libro de dominio público · Escribir tu propio `malloc` |
+
+:::{note} Licencia
+Texto, diagramas y diseño: [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es) © Antonio Chanes Espigares. Además, los programas de ejemplo del libro pueden copiarse, modificarse y compartirse libremente para aprender o enseñar.
+:::

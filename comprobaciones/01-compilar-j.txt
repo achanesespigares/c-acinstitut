@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+3 -3 -1 3.500000
+(código de salida 0)
+$ python3 -c "print(7 / 2, -7 / 2, -7 // 2, 7 // 2)"
+3.5 -3.5 -4 3
+$ printf 'fn main() { println!("{} {} {} {}", 7 / 2, -7 / 2, -7 %% 2, 7.0 / 2.0); }\n' > r.rs && rustc r.rs -o r && ./r
+3 -3 -1 3.5

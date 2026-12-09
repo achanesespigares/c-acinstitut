@@ -1,0 +1,400 @@
+// traza-c.mjs · el visualizador de C (AC Institut · anywidget)
+// Enseña un programa de C línea a línea, con la memoria a la vista: la pila (un marco por llamada,
+// cada variable con su dirección y sus bytes) y el montón (los bloques de malloc). Arriba, lo que
+// dice el compilador y lo que escribe el programa.
+// Todo sale de datos/trazas/NOMBRE.json, que escribe herramientas/trazar.py con GCC y gdb:
+// el visualizador no calcula nada, solo lo cuenta.
+const ESTILOS = `
+.tc{ --acento:#7A1F36; --suave:#F6F0EE; --oscuro:#5A1628; --banda:#6B6B6B; --filete:#9A9A9A; --fila:#D4D4D4;
+  --fondo:#F4F4F4; --sub:#333; --tinta:#111; --si:#2D5A48; --sisuave:#E6EFEA; --monton:#1E4A6B; --montonsuave:#E8EFF5;
+  --titulo:"Montserrat","Helvetica Neue",Arial,sans-serif; --texto:"Arimo","Liberation Sans",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  font:400 15px/1.55 var(--texto); color:var(--tinta); background:#fff; display:flex; flex-direction:column; gap:16px;
+  padding:16px; border:1px solid var(--fila); border-radius:10px; margin:1.25rem 0; }
+.tc *{ box-sizing:border-box; min-width:0; }
+.tc p{ margin:0; }
+.tc-cab{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.tc-tit{ font:700 18px/1.2 var(--titulo); }
+.tc-etq{ font:600 10.5px/1 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--acento);
+  border:1.5px solid var(--acento); border-radius:6px; padding:5px 8px; }
+.tc-idea{ border-left:4px solid var(--acento); padding:2px 0 2px 12px; color:var(--sub); }
+.tc-caja{ border:2px solid var(--tinta); background:#fff; }
+.tc-barra{ background:var(--acento); color:#fff; padding:6px 12px; font:600 10.5px/1.2 var(--titulo); letter-spacing:.12em;
+  text-transform:uppercase; display:flex; justify-content:space-between; gap:2px 8px; flex-wrap:wrap; }
+.tc-barra.negro{ background:var(--tinta); }
+.tc-barra.azul{ background:var(--monton); }
+pre.tc-codigo{ margin:0; font:400 14px/1.85 var(--mono); overflow-x:auto; background:var(--fondo); padding:6px 0; border:0; }
+.tc .ln{ display:flex; align-items:center; white-space:pre; padding-right:12px; border-left:4px solid transparent; min-width:max-content; }
+.tc .ln .fl{ width:20px; flex:none; text-align:center; font-size:11px; color:transparent; }
+.tc .ln .no{ width:2.4ch; flex:none; text-align:right; color:var(--filete); margin-right:12px; }
+.tc .ln.activa{ border-left-color:var(--acento); background:#F2DDE2; }
+.tc .ln.activa .fl{ color:var(--acento); }
+.tc .ln.error{ background:#F3E3E6; border-left-color:var(--acento); }
+.tc .ln.aviso{ background:#FBF0D5; border-left-color:#B8862B; }
+.tc .kw{ color:var(--acento); font-weight:600; } .tc .ty{ color:var(--oscuro); } .tc .str{ color:#4A5A2A; }
+.tc .num{ color:#1E4A6B; } .tc .com{ color:var(--filete); font-style:italic; } .tc .pp{ color:#7A5A1F; }
+pre.tc-term{ margin:0; padding:10px 12px; font:400 13px/1.4 var(--mono); background:#1B1B1B; color:#EDEDED; overflow-x:auto; min-height:3em; white-space:pre; }
+pre.tc-term .prompt{ color:#9A9A9A; } pre.tc-term .err{ color:#F2A7B6; } pre.tc-term .avi{ color:#F2D38A; }
+pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ background:#3A4A40; }
+.tc-mem{ display:flex; flex-direction:column; gap:12px; padding:12px; }
+.tc-sec{ font:700 11px/1 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--banda); }
+.tc-marco{ border:2px solid var(--acento); border-radius:6px; overflow:hidden; }
+.tc-marco.viejo{ border-color:var(--fila); }
+.tc-marco-cab{ background:var(--acento); color:#fff; font:600 12.5px/1.2 var(--mono); padding:5px 10px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.tc-marco.viejo .tc-marco-cab{ background:var(--fondo); color:var(--banda); }
+.tc-var{ padding:7px 10px; border-top:1px solid var(--fila); display:flex; flex-direction:column; gap:2px; }
+.tc-var:first-of-type{ border-top:0; }
+.tc-var .l1{ display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; font:500 14px/1.35 var(--mono); }
+.tc-var .ty{ color:var(--banda); font-weight:400; }
+.tc-var .nm{ font-weight:700; }
+.tc-var .vl{ font-weight:700; color:var(--tinta); }
+.tc-var .l2{ font:400 12px/1.4 var(--mono); color:var(--banda); display:flex; flex-wrap:wrap; gap:2px 10px; }
+.tc-var .bytes span{ display:inline-block; padding:0 2px; border:1px solid var(--fila); border-radius:2px; margin-right:2px; background:#fff; }
+.tc-var.cambia{ background:var(--sisuave); }
+.tc-var.cambia .vl{ color:var(--si); }
+.tc-var.nueva{ background:var(--sisuave); }
+.tc-var.sinvalor .vl{ color:var(--banda); font-weight:400; }
+.tc-var.antes{ opacity:.45; }
+.tc-var .nota{ font:600 10px/1 var(--titulo); letter-spacing:.06em; text-transform:uppercase; color:var(--banda); border:1px dashed var(--filete); border-radius:3px; padding:2px 4px; }
+.tc .ptr{ color:var(--acento); font-weight:700; }
+.tc .ptr.mon{ color:var(--monton); }
+.tc .ptr.mal{ color:#8A5A00; }
+.tc-bloque{ border:2px solid var(--monton); border-radius:6px; overflow:hidden; }
+.tc-bloque.libre{ border-style:dashed; border-color:var(--filete); }
+.tc-bloque-cab{ background:var(--monton); color:#fff; font:600 12.5px/1.2 var(--mono); padding:5px 10px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.tc-bloque.libre .tc-bloque-cab{ background:var(--fondo); color:var(--banda); text-decoration:line-through; }
+.tc-bloque.nuevo{ box-shadow:0 0 0 3px var(--montonsuave); }
+.tc-vacio{ font-size:14px; color:var(--banda); font-style:italic; }
+.tc-narr{ min-height:4.4em; padding:10px 12px; background:var(--suave); border-left:4px solid var(--acento); }
+.tc-narr code{ font:500 13px/1 var(--mono); background:#fff; padding:2px 5px; border-radius:4px; }
+.tc-narr.error{ background:#F3E3E6; }
+.tc-mandos{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.tc-mandos button{ font:600 14px/1 var(--titulo); min-height:40px; padding:0 14px; border:2px solid var(--tinta); background:#fff; color:var(--tinta); border-radius:6px; cursor:pointer; }
+.tc-mandos button.pri{ background:var(--acento); border-color:var(--acento); color:#fff; }
+.tc-mandos button:disabled{ opacity:.4; cursor:default; }
+.tc-mandos button:focus-visible{ outline:3px solid var(--acento); outline-offset:2px; }
+.tc-cuenta{ font:500 12.5px/1 var(--mono); color:var(--banda); margin-left:auto; }
+`;
+
+const PLANTILLA = `
+<div class="tc-cab"><p class="tc-tit"></p><span class="tc-etq"></span></div>
+<p class="tc-idea"></p>
+<div class="tc-caja"><div class="tc-barra"><span>Programa</span><span class="tc-donde"></span></div><pre class="tc-codigo"></pre></div>
+<div class="tc-caja tc-caja-mem"><div class="tc-barra negro"><span>Memoria</span><span class="tc-mem-tam"></span></div><div class="tc-mem"></div></div>
+<p class="tc-narr" aria-live="polite"></p>
+<div class="tc-caja"><div class="tc-barra negro"><span>Terminal</span><span>GCC y el programa</span></div><pre class="tc-term"></pre></div>
+<div class="tc-mandos"><button class="atras" aria-label="Paso atrás">◀</button><button class="pri paso">Paso ▶</button>
+  <button class="repro">Reproducir</button><button class="reini">Reiniciar</button><span class="tc-cuenta"></span></div>
+`;
+
+const PALABRAS = new Set(("auto break case const constexpr continue default do else enum extern for goto if inline register restrict " +
+  "return sizeof static static_assert struct switch typedef typeof union volatile while alignas alignof nullptr true false").split(" "));
+const TIPOS = new Set("int char short long float double void bool signed unsigned size_t FILE".split(" "));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hex = n => "0x" + Number(n).toString(16);
+
+function colorea(linea) {
+  if (/^\s*#/.test(linea)) return '<span class="pp">' + esc(linea) + "</span>";
+  const re = /(\/\/.*$|\/\*.*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?(?:[eE][-+]?\d+)?[uUlLfF]*\b)|([A-Za-z_]\w*)/g;
+  let out = "", ult = 0, m;
+  while ((m = re.exec(linea))) {
+    out += esc(linea.slice(ult, m.index));
+    const t = m[0];
+    const c = m[1] ? "com" : m[2] ? "str" : m[3] ? "num" : PALABRAS.has(t) ? "kw" : TIPOS.has(t) ? "ty" : "";
+    out += c ? '<span class="' + c + '">' + esc(t) + "</span>" : esc(t);
+    ult = m.index + t.length;
+  }
+  return out + esc(linea.slice(ult));
+}
+
+// ── los valores, en palabras y en bytes ─────────────────────────────────────────────────────────────
+function texto(v, donde) {
+  if (!v) return "?";
+  if (v.clase === "puntero") return v.valor === 0 ? "NULL" : hex(v.valor);
+  if (v.clase === "char") return v.valor + (v.valor >= 32 && v.valor < 127 ? " '" + String.fromCharCode(v.valor) + "'" : v.valor === 0 ? " '\\0'" : "");
+  if (v.clase === "array") {
+    if (v.texto !== undefined && v.elementos.length && v.elementos[0].clase === "char") return '"' + v.texto + '"';
+    return "{" + v.elementos.map(e => texto(e, donde)).join(", ") + "}";
+  }
+  if (v.clase === "struct" || v.clase === "union") return "{" + v.campos.map(c => "." + c.nombre + " = " + texto(c, donde)).join(", ") + "}";
+  return String(v.valor);
+}
+function bytesHtml(b, max = 16) {
+  if (!b) return "";
+  const pares = b.match(/../g) || [];
+  return pares.slice(0, max).map(p => "<span>" + p + "</span>").join("") + (pares.length > max ? "…" : "");
+}
+
+function render({ model, el }) {
+  const C = model.get("config") || {};
+  const archivo = model.get("archivo");
+  if (!archivo) { el.textContent = "Falta la traza: ejecuta herramientas/trazar.py sobre este programa."; return; }
+  el.innerHTML = '<p style="font:500 13px/1.4 sans-serif;color:#6B6B6B;margin:0;padding:12px 0">Cargando el visualizador…</p>';
+  return fetch(new URL("../" + archivo, import.meta.url))
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(t => { el.innerHTML = ""; dibuja(el, C, t); })
+    .catch(() => { el.textContent = "No se ha podido cargar el visualizador (" + archivo + ")."; });
+}
+
+function dibuja(el, C, D) {
+  el.innerHTML = "<style>" + ESTILOS + '</style><div class="tc">' + PLANTILLA + "</div>";
+  const q = s => el.querySelector(s);
+  const lineas = D.codigo.replace(/\n$/, "").split("\n");
+  q(".tc-tit").textContent = C.titulo || "";
+  q(".tc-etq").textContent = C.etiqueta || "";
+  q(".tc-idea").textContent = C.idea || "";
+  if (!C.idea) q(".tc-idea").style.display = "none";
+  const notas = C.notas || {};
+
+  // los mensajes del compilador: «programa.c:5:3: warning: …», con la línea a la que se refieren
+  const mensajes = (D.compilacion.mensajes || "").split("\n").filter(Boolean);
+  const lineasMensaje = {};
+  mensajes.forEach(m => { const r = m.match(/^programa\.c:(\d+):\d+: (warning|error)/); if (r && lineasMensaje[r[1]] !== "error") lineasMensaje[r[1]] = r[2]; });
+  const compila = D.compilacion.ok;
+  const pasos = compila ? D.pasos.slice() : [];
+  // el último paso: el programa ha terminado (o se ha roto)
+  const total = compila ? pasos.length + 1 : 1;
+  let k = 0, timer = null;
+
+  // ── quién es quién en la memoria: para decir a dónde apunta cada puntero ──
+  function mapa(paso) {
+    const sitios = [];
+    paso.pila.forEach((m, i) => m.variables.forEach(v => sitios.push({ nombre: v.nombre, v, dir: v.dir, tam: v.tam, marco: i, f: m.funcion })));
+    (paso.monton || []).forEach((b, i) => sitios.push({ nombre: "bloque " + (i + 1), v: b, dir: b.dir, tam: b.tam, monton: true, vivo: b.vivo, n: i + 1 }));
+    return sitios;
+  }
+  function destino(dir, sitios) {
+    if (!dir) return null;
+    for (const s of sitios) {
+      if (dir >= s.dir && dir < s.dir + Math.max(s.tam, 1)) {
+        const desp = dir - s.dir;
+        let nombre = s.nombre;
+        const elem = s.v.elementos;
+        if (elem && elem.length) {
+          const t = elem[0].tam || 1, i = Math.floor(desp / t);
+          nombre = (s.monton ? "bloque " + s.n : s.nombre) + "[" + i + "]";
+        } else if (desp) nombre += " + " + desp;
+        return { nombre, monton: !!s.monton, libre: s.monton && !s.vivo };
+      }
+    }
+    return { nombre: "fuera", fuera: true };
+  }
+  function flecha(v, sitios) {
+    if (v.clase !== "puntero" || !v.valor) return "";
+    const d = destino(v.valor, sitios);
+    if (!d || d.fuera) return ' <span class="ptr mal">→ ¿?</span>';
+    return ' <span class="ptr' + (d.monton ? " mon" : "") + (d.libre ? " mal" : "") + '">→ ' + esc(d.nombre) + (d.libre ? " (liberado)" : "") + "</span>";
+  }
+
+  // una variable aún no declarada: la línea de su declaración no se ha ejecutado todavía en
+  // este marco. Sus bytes son restos de antes. Se calcula de una vez, recorriendo la traza:
+  // queda declarada cuando su marco pasa de su línea a la siguiente (sin meterse en una llamada).
+  const declaradas = pasos.map(() => new Set());
+  pasos.forEach((p, k) => {
+    const prev = k > 0 ? pasos[k - 1] : null;
+    p.pila.forEach((m, n) => m.variables.forEach(v => {
+      const clave = m.marco + "/" + m.funcion + "/" + v.nombre;
+      if (v.argumento) { declaradas[k].add(clave); return; }
+      if (!prev) return;
+      const mp = prev.pila.find(f => f.marco === m.marco && f.funcion === m.funcion);
+      if (!mp || !mp.variables.some(w => w.nombre === v.nombre)) return;
+      const ejecutada = mp.linea === v.linea && n === 0 && (prev.pila[0] === mp || p.vuelve);
+      if (declaradas[k - 1].has(clave) || ejecutada) declaradas[k].add(clave);
+    }));
+  });
+  const sinDeclarar = (k, m, v) => k >= 0 && !declaradas[k].has(m.marco + "/" + m.funcion + "/" + v.nombre);
+
+  function pintaCodigo(linea, clase) {
+    q(".tc-codigo").innerHTML = lineas.map((l, n) => {
+      const act = n + 1 === linea;
+      const msj = lineasMensaje[n + 1];
+      const cl = act ? " " + (clase || "activa") : msj ? (msj === "error" ? " error" : " aviso") : "";
+      return '<span class="ln' + cl + '"><span class="fl">' + (act ? "▶" : msj ? "!" : "") + '</span><span class="no">' + (n + 1) + "</span><span>" + (colorea(l) || " ") + "</span></span>";
+    }).join("");
+    const a = q(".tc-codigo .ln.activa, .tc-codigo .ln.error");
+    if (a) { const c = q(".tc-codigo"); c.scrollLeft = 0; }
+  }
+
+  function pintaTerminal(hasta, fin) {
+    let h = '<span class="prompt">$ </span>' + esc(D.compilacion.orden) + "\n";
+    mensajes.forEach(m => { h += '<span class="' + (/: error/.test(m) ? "err" : /: warning|: note/.test(m) ? "avi" : "") + '">' + esc(m) + "</span>\n"; });
+    if (!compila) { q(".tc-term").innerHTML = h + '<span class="fin">(no se ha creado el programa)</span>'; return; }
+    h += '<span class="prompt">$ </span>./programa\n';
+    let escrito = "";
+    for (let i = 0; i < hasta; i++) escrito += pasos[i].escribe || "";
+    const nuevo = hasta > 0 && pasos[hasta - 1].escribe ? pasos[hasta - 1].escribe : "";
+    const viejo = escrito.slice(0, escrito.length - nuevo.length);
+    h += esc(viejo) + (nuevo ? '<span class="nuevo">' + esc(nuevo) + "</span>" : "");
+    if (fin) {
+      const resto = D.ejecucion.salida.slice(escrito.length);
+      h += esc(resto);
+      if (!h.endsWith("\n")) h += "\n";
+      h += '<span class="fin">' + (D.senal ? "(el programa se para: " + esc(D.senal.senal) + ")" : "(el programa termina con el código " + D.ejecucion.codigo_salida + ")") + "</span>";
+    }
+    q(".tc-term").innerHTML = h;
+  }
+
+  function pintaMemoria(paso, antes, kPaso) {
+    const mem = q(".tc-mem");
+    if (!paso) { mem.innerHTML = '<p class="tc-vacio">Sin programa, no hay memoria que mirar.</p>'; return; }
+    const sitios = mapa(paso);
+    const previa = {};
+    if (antes) antes.pila.forEach(m => m.variables.forEach(v => { previa[m.marco + "/" + v.nombre] = v; }));
+    let h = '<p class="tc-sec">Pila</p>';
+    paso.pila.forEach((m, i) => {
+      h += '<div class="tc-marco' + (i ? " viejo" : "") + '"><div class="tc-marco-cab"><span>' + esc(m.funcion) + "</span><span>" + (i ? "esperando en la línea " + m.linea : "línea " + m.linea) + "</span></div>";
+      if (!m.variables.length) h += '<div class="tc-var"><span class="tc-vacio">sin variables</span></div>';
+      m.variables.forEach(v => {
+        const antesV = previa[m.marco + "/" + v.nombre];
+        const noDeclarada = sinDeclarar(kPaso, m, v);
+        const cambia = antesV && antesV.bytes !== v.bytes;
+        const nueva = antes && !antesV;
+        const cl = noDeclarada ? " antes" : cambia ? " cambia" : nueva ? " nueva" : "";
+        h += '<div class="tc-var' + cl + '"><div class="l1"><span class="ty">' + esc(v.tipo) + '</span><span class="nm">' + esc(v.nombre) + "</span>" +
+          '<span class="vl">' + (noDeclarada ? "" : "= " + esc(texto(v)) + flecha(v, sitios)) + "</span>" +
+          (noDeclarada ? '<span class="nota">aún no declarada</span>' : "") + "</div>" +
+          '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span><span class="bytes">' + bytesHtml(v.bytes) + "</span></div></div>";
+      });
+      h += "</div>";
+    });
+    const bloques = paso.monton || [];
+    if (bloques.length || (antes && (antes.monton || []).length)) {
+      h += '<p class="tc-sec">Montón</p>';
+      const viejos = new Set((antes && antes.monton || []).map(b => b.dir));
+      bloques.forEach((b, i) => {
+        h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (!viejos.has(b.dir) ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" +
+          b.tam + " bytes" + (b.vivo ? "" : " · liberado") + "</span></div>";
+        if (b.vivo) {
+          if (b.elementos) b.elementos.forEach((e, j) => {
+            h += '<div class="tc-var"><div class="l1"><span class="ty">' + esc(b.tipo) + '</span><span class="nm">[' + j + "]</span>" +
+              '<span class="vl">= ' + esc(texto(e)) + flecha(e, sitios) + '</span></div><div class="l2"><span>' + hex(e.dir) + '</span><span class="bytes">' + bytesHtml(e.bytes) + "</span></div></div>";
+          });
+          else h += '<div class="tc-var"><div class="l2"><span class="bytes">' + bytesHtml(b.bytes, 24) + "</span></div></div>";
+        }
+        h += "</div>";
+      });
+    }
+    mem.innerHTML = h;
+    q(".tc-mem-tam").textContent = paso.pila.length + (paso.pila.length === 1 ? " marco" : " marcos") + (bloques.filter(b => b.vivo).length ? " · " + bloques.filter(b => b.vivo).length + " en el montón" : "");
+  }
+
+  // ── la narración: lo que ha cambiado desde el paso anterior ──
+  const lista = xs => xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1];
+  const cod = s => "<code>" + esc(s) + "</code>";
+  function narra(i) {
+    if (!compila) {
+      const errores = mensajes.filter(m => /: error/.test(m)).length;
+      return "GCC no ha podido traducir el programa: " + (errores === 1 ? "hay un error" : "hay " + errores + " errores") +
+        ". Sin traducción no hay programa que ejecutar: la terminal enseña qué ha encontrado y en qué línea.";
+    }
+    if (i === pasos.length) {
+      if (D.senal) return "El programa se para en la línea " + (D.senal.linea || "?") + ": el sistema le manda la señal " + cod(D.senal.senal) +
+        (D.senal.senal === "SIGSEGV" ? " (violación de segmento): ha intentado usar una dirección de memoria que no es suya." : ".") + " No llega al final de main.";
+      const conVariables = pasos.length && pasos[pasos.length - 1].pila.some(m => m.variables.length);
+      return "main ha terminado: devuelve " + cod(String(D.ejecucion.codigo_salida)) + ", y ese es el <b>código de salida</b> del programa. Su marco desaparece de la pila" + (conVariables ? ", y con él todas sus variables." : ".");
+    }
+    const p = pasos[i], a = i ? pasos[i - 1] : null;
+    const partes = [];
+    if (!a) {
+      const vs = p.pila[0].variables.map(v => cod(v.nombre));
+      partes.push("El programa empieza por " + cod("main") + ". Su <b>marco</b> ya está en la pila" +
+        (vs.length ? ", con sitio para " + lista(vs) + ". Lo que hay ahora en esos bytes es lo que había antes en la memoria: todavía no son valores del programa." : ", sin variables."));
+    } else {
+      const sitios = mapa(p);
+      if (p.vuelve) partes.push(cod(p.vuelve.funcion) + " termina" + (p.vuelve.valor ? " y devuelve " + cod(texto(p.vuelve.valor)) : "") + ": su marco desaparece de la pila.");
+      if (p.pila.length > a.pila.length) {
+        const m = p.pila[0];
+        const args = m.variables.filter(v => v.argumento).map(v => v.nombre + " = " + texto(v));
+        partes.push("Se llama a " + cod(m.funcion) + (args.length ? " con " + lista(args.map(cod)) : "") + ": encima del marco de " + cod(a.pila[0].funcion) + " aparece uno nuevo, el suyo.");
+      }
+      for (const e of p.eventos || []) {
+        if (e.tipo === "malloc" || e.tipo === "calloc") partes.push(cod(e.tipo) + " reserva " + e.tam + " bytes en el <b>montón</b> y devuelve su dirección, " + cod(hex(e.dir)) + ".");
+        if (e.tipo === "realloc") partes.push(cod("realloc") + " cambia el bloque a " + e.tam + " bytes" + (e.antes && e.antes !== e.dir ? ": no cabía donde estaba, y lo copia a " + cod(hex(e.dir)) : "") + ".");
+        if (e.tipo === "free") {
+          const quien = [];
+          p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.dir) quien.push(cod(v.nombre)); }));
+          partes.push(cod("free") + " devuelve el bloque de " + cod(hex(e.dir)) + " al montón." +
+            (quien.length ? " " + lista(quien) + " sigue guardando esa dirección, pero lo que señala ya no es del programa." : ""));
+        }
+      }
+      // lo que cambia, agrupado por la línea que lo ha hecho
+      const porLinea = new Map();
+      const anota = (linea, txt) => { if (!porLinea.has(linea)) porLinea.set(linea, []); porLinea.get(linea).push(txt); };
+      const dice = v => {
+        if (v.clase === "puntero" && v.valor) {
+          const d = destino(v.valor, sitios);
+          if (!d || d.fuera) return cod(hex(v.valor));
+          const inicio = d.monton && /\[0\]$/.test(d.nombre);
+          return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
+        }
+        return cod(texto(v));
+      };
+      let aparecen = [], van = [];
+      p.pila.forEach(m => {
+        const ma = a.pila.find(f => f.marco === m.marco && f.funcion === m.funcion);
+        if (!ma) return;
+        const viejas = Object.fromEntries(ma.variables.map(v => [v.nombre, v]));
+        const nuevas = Object.fromEntries(m.variables.map(v => [v.nombre, v]));
+        m.variables.forEach(v => {
+          const w = viejas[v.nombre];
+          if (!w) { if (m === p.pila[0]) aparecen.push(cod(v.nombre)); return; }
+          const antes = sinDeclarar(i - 1, ma, w), ahora = sinDeclarar(i, m, v);
+          if (antes && !ahora) anota(ma.linea, cod(v.nombre) + " recibe su primer valor, " + dice(v));
+          else if (!ahora && w.bytes !== v.bytes) anota(ma.linea, cod(v.nombre) + " pasa a valer " + dice(v));
+        });
+        if (m === p.pila[0]) van = ma.variables.filter(v => !nuevas[v.nombre]).map(v => cod(v.nombre));
+      });
+      // el montón: los elementos que cambian, con el nombre del puntero que los señala
+      (p.monton || []).forEach((b, n) => {
+        const ba = (a.monton || []).find(x => x.dir === b.dir);
+        if (!ba || !b.vivo || !ba.vivo) return;
+        let base = "bloque " + (n + 1);
+        p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === b.dir) base = v.nombre; }));
+        if (b.elementos && ba.elementos) b.elementos.forEach((e, j) => {
+          if (ba.elementos[j] && ba.elementos[j].bytes !== e.bytes) anota(a.linea, cod(base + "[" + j + "]") + " pasa a valer " + dice(e));
+        });
+        else if (b.bytes !== ba.bytes) anota(a.linea, "cambian bytes del " + cod("bloque " + (n + 1)));
+      });
+      for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs) + ".");
+      if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea.");
+      if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");
+      if (p.escribe) partes.push("La línea " + a.linea + " escribe " + cod(p.escribe.replace(/\n/g, "↵")) + " en la terminal.");
+      const cierra = (lineas[p.linea - 1] || "").trim() === "}";
+      if (cierra && /\breturn\b/.test(lineas[a.linea - 1] || "")) {
+        const fn = p.pila[0].funcion;
+        partes.push("Línea " + a.linea + ": " + cod("return") + " deja preparado el valor que devuelve " + cod(fn) + ". Queda la llave que cierra la función: con ella se sale de " + cod(fn) + ".");
+      } else if (cierra && !partes.length) partes.push("Línea " + a.linea + " hecha. Queda la llave que cierra la función: con ella se sale de " + cod(p.pila[0].funcion) + ".");
+      if (!partes.length) partes.push("Línea " + a.linea + ": no cambia ningún byte de la memoria. Si escribe algo, es lo mismo que ya había.");
+    }
+    return partes.join(" ");
+  }
+
+  function pinta() {
+    const fin = compila && k === pasos.length;
+    const paso = compila ? pasos[Math.min(k, pasos.length - 1)] : null;
+    pintaCodigo(!compila ? null : fin ? (D.senal ? D.senal.linea : null) : paso.linea, fin && D.senal ? "error" : null);
+    q(".tc-donde").textContent = !compila ? "no compila" : fin ? (D.senal ? "se para" : "ha terminado") : "va a ejecutar la línea " + paso.linea;
+    pintaTerminal(compila ? (fin ? pasos.length : k + 1) : 0, fin);
+    if (fin && !D.senal) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La pila está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
+    else pintaMemoria(paso, compila && k > 0 && !fin ? pasos[k - 1] : null, fin ? pasos.length - 1 : k);
+    const n = q(".tc-narr");
+    n.innerHTML = narra(k) + (notas[k + 1] ? " " + notas[k + 1] : "");
+    n.classList.toggle("error", !compila || (fin && !!D.senal));
+    q(".tc-cuenta").textContent = "paso " + (k + 1) + " de " + total;
+    q(".atras").disabled = k === 0;
+    q(".paso").disabled = k === total - 1;
+  }
+  const para = () => { clearInterval(timer); timer = null; q(".repro").textContent = "Reproducir"; };
+  q(".paso").onclick = () => { para(); if (k < total - 1) { k++; pinta(); } };
+  q(".atras").onclick = () => { para(); if (k > 0) { k--; pinta(); } };
+  q(".reini").onclick = () => { para(); k = 0; pinta(); };
+  q(".repro").onclick = () => {
+    if (timer) return para();
+    if (k === total - 1) k = 0;
+    q(".repro").textContent = "Pausa";
+    timer = setInterval(() => { if (k >= total - 1) return para(); k++; pinta(); }, 1400);
+  };
+  pinta();
+}
+
+export default { render };

@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""trazar.py · compila cada programa del libro con GCC y lo traza con gdb, paso a paso.
+
+Para cada programas/NN-nombre-k.c:
+  1. lo copia a una carpeta fija (RUTA) y lo compila con GCC 15 (ORDEN). Lo que diga el compilador
+     (avisos o errores) se guarda tal cual. Si no compila, la traza se queda ahí.
+  2. lo ejecuta sin gdb, para guardar lo que escribe y cómo termina (el código de salida o la señal);
+  3. lo ejecuta dentro de gdb con herramientas/rastro_gdb.py, que guarda, después de cada línea,
+     la pila, el montón y lo que ha escrito el programa;
+  4. comprueba que dentro y fuera de gdb escribe lo mismo, y guarda todo en datos/trazas/NOMBRE.json.
+
+Las direcciones dependen de dónde está el programa y de su entorno: por eso se compila y se ejecuta
+siempre en la misma carpeta, con el entorno vacío. Si un programa lee de la entrada, lo que lee va en
+programas/NOMBRE.entrada.
+
+Uso:  python3 herramientas/trazar.py [programas/NOMBRE.c ...]
+"""
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+RUTA = pathlib.Path("/tmp/mirar-y-ver-c")
+GCC = os.environ.get("GCC", "gcc-15")
+ORDEN = [GCC, "-Wall", "-Wextra", "-g", "-O0", "programa.c", "-o", "programa"]
+
+
+def compila(fuente):
+    if RUTA.exists():
+        shutil.rmtree(RUTA)
+    RUTA.mkdir(parents=True)
+    shutil.copy(fuente, RUTA / "programa.c")
+    r = subprocess.run(ORDEN, cwd=RUTA, capture_output=True, text=True, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
+    return r.returncode == 0, r.stderr
+
+
+def ejecuta(entrada):
+    """El programa solo, como lo ejecutarías tú en una terminal: lo que escribe y cómo termina.
+    La salida va a una pseudoterminal, no a una tubería: así stdout va por líneas, como en la
+    terminal del lector, y lo que se escribe antes de que el programa se rompa no se pierde."""
+    import pty, signal
+    maestro, esclavo = pty.openpty()
+    with open(entrada or os.devnull, "rb") as e:
+        p = subprocess.Popen(["./programa"], cwd=RUTA, stdin=e, stdout=esclavo, stderr=esclavo, env={})
+    os.close(esclavo)
+    trozos = []
+    while True:
+        try:
+            b = os.read(maestro, 4096)
+        except OSError:
+            break
+        if not b:
+            break
+        trozos.append(b)
+    os.close(maestro)
+    rc = p.wait(timeout=20)
+    salida = b"".join(trozos).decode("utf-8", "replace").replace("\r\n", "\n")
+    out = {"salida": salida, "codigo_salida": rc}
+    if rc < 0:   # terminado por una señal
+        out["senal"] = signal.Signals(-rc).name
+        out["codigo_salida"] = None
+    return out
+
+
+def traza(ruta):
+    ruta = pathlib.Path(ruta)
+    entrada = ruta.with_suffix(".entrada")
+    entrada = entrada if entrada.exists() else None
+    codigo = ruta.read_text(encoding="utf-8")
+    ok, avisos = compila(ruta)
+    t = {"codigo": codigo, "compilacion": {"orden": "gcc " + " ".join(ORDEN[1:]), "mensajes": avisos, "ok": ok}}
+    if ok:
+        t["ejecucion"] = ejecuta(entrada)
+        env = {"PATH": os.environ["PATH"], "RASTRO_FUENTE": str(RUTA / "programa.c"),
+               "RASTRO_SALIDA": str(RUTA / "salida.txt"), "RASTRO_JSON": str(RUTA / "traza.json")}
+        if entrada:
+            env["RASTRO_ENTRADA"] = str(entrada.resolve())
+        r = subprocess.run(["gdb", "-q", "-nx", "-batch", "-x", str(RAIZ / "herramientas" / "rastro_gdb.py"), "./programa"],
+                           cwd=RUTA, capture_output=True, text=True, env=env, timeout=600)
+        if not (RUTA / "traza.json").exists():
+            sys.exit(f"{ruta.name}: gdb no ha escrito la traza\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
+        dentro = json.loads((RUTA / "traza.json").read_text(encoding="utf-8"))
+        t.update({k: dentro[k] for k in ("pasos", "cortado")})
+        # dentro de gdb tiene que hacer lo mismo que fuera
+        if dentro["salida"] != t["ejecucion"]["salida"] and not dentro.get("senal"):
+            sys.exit(f"{ruta.name}: dentro de gdb escribe otra cosa:\n{dentro['salida']!r}\n{t['ejecucion']['salida']!r}")
+        if dentro.get("senal"):
+            t["senal"] = dentro["senal"]
+    destino = RAIZ / "datos" / "trazas" / (ruta.stem + ".json")
+    destino.write_text(json.dumps(t, ensure_ascii=False, indent=None, separators=(",", ":")) + "\n", encoding="utf-8")
+    print("Traza:", ruta.stem, "" if ok else "(no compila)")
+
+
+if __name__ == "__main__":
+    for r in sys.argv[1:] or sorted(str(p) for p in (RAIZ / "programas").glob("*.c")):
+        traza(r)

@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'main':
+programa.c:5:13: error: expected ';' before '}' token
+    5 |     return 0
+      |             ^
+      |             ;
+    6 | }
+      | ~            
+(no compila)

@@ -1,0 +1,2 @@
+python3 -c "print(7 / 2, -7 / 2, -7 // 2, 7 // 2)"
+printf 'fn main() { println!("{} {} {} {}", 7 / 2, -7 / 2, -7 %% 2, 7.0 / 2.0); }\n' > r.rs && rustc r.rs -o r && ./r

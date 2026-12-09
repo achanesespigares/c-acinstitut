@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Algo ha ido mal
+(código de salida 3)
+$ ./programa; echo $?
+Algo ha ido mal
+3
+$ ./programa && echo listo
+Algo ha ido mal

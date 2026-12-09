@@ -1,0 +1,2 @@
+./programa; echo $?
+./programa && echo listo
