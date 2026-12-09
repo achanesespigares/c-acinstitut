@@ -49,6 +49,7 @@ pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ backgr
 .tc-var .nm{ font-weight:700; }
 .tc-var .vl{ font-weight:700; color:var(--tinta); }
 .tc-var .l2{ font:400 12px/1.4 var(--mono); color:var(--banda); display:flex; flex-wrap:wrap; gap:2px 10px; }
+.tc-var .exacto{ flex-basis:100%; color:var(--oscuro); }
 .tc-var .bytes span{ display:inline-block; padding:0 2px; border:1px solid var(--fila); border-radius:2px; margin-right:2px; background:#fff; }
 .tc-var.cambia{ background:var(--sisuave); }
 .tc-var.cambia .vl{ color:var(--si); }
@@ -111,6 +112,7 @@ function colorea(linea) {
 function texto(v, donde) {
   if (!v) return "?";
   if (v.clase === "puntero") return v.valor === 0 ? "NULL" : hex(v.valor);
+  if (v.clase === "char" && /unsigned/.test(v.tipo)) return String(v.valor);
   if (v.clase === "char") return v.valor + (v.valor >= 32 && v.valor < 127 ? " '" + String.fromCharCode(v.valor) + "'" : v.valor === 0 ? " '\\0'" : "");
   if (v.clase === "array") {
     if (v.texto !== undefined && v.elementos.length && v.elementos[0].clase === "char") return '"' + v.texto + '"';
@@ -118,6 +120,15 @@ function texto(v, donde) {
   }
   if (v.clase === "struct" || v.clase === "union") return "{" + v.campos.map(c => "." + c.nombre + " = " + texto(c, donde)).join(", ") + "}";
   return String(v.valor);
+}
+// gdb llama _Bool al tipo bool (su nombre antiguo); en C23 se escribe bool
+const nombreTipo = t => String(t).replace(/\b_Bool\b/g, "bool");
+// el número que guardan de verdad los bytes de un float o un double, si no es el que se ve
+function exacto(v) {
+  if (v.clase !== "real" || !v.exacto) return "";
+  const corto = String(v.valor), ex = v.exacto.replace(/\.?0+$/, "");
+  if (ex === corto || Number(ex) === Number(corto) && ex.length <= corto.length) return "";
+  return ex.length > 26 ? ex.slice(0, 26) + "…" : ex;
 }
 function bytesHtml(b, max = 16) {
   if (!b) return "";
@@ -250,10 +261,11 @@ function dibuja(el, C, D) {
         const cambia = antesV && antesV.bytes !== v.bytes;
         const nueva = antes && !antesV;
         const cl = noDeclarada ? " antes" : cambia ? " cambia" : nueva ? " nueva" : "";
-        h += '<div class="tc-var' + cl + '"><div class="l1"><span class="ty">' + esc(v.tipo) + '</span><span class="nm">' + esc(v.nombre) + "</span>" +
+        h += '<div class="tc-var' + cl + '"><div class="l1"><span class="ty">' + esc(nombreTipo(v.tipo)) + '</span><span class="nm">' + esc(v.nombre) + "</span>" +
           '<span class="vl">' + (noDeclarada ? "" : "= " + esc(texto(v)) + flecha(v, sitios)) + "</span>" +
           (noDeclarada ? '<span class="nota">aún no declarada</span>' : "") + "</div>" +
-          '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span><span class="bytes">' + bytesHtml(v.bytes) + "</span></div></div>";
+          '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span><span class="bytes">' + bytesHtml(v.bytes) + "</span>" +
+          (!noDeclarada && exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div></div>";
       });
       h += "</div>";
     });
@@ -266,7 +278,7 @@ function dibuja(el, C, D) {
           b.tam + " bytes" + (b.vivo ? "" : " · liberado") + "</span></div>";
         if (b.vivo) {
           if (b.elementos) b.elementos.forEach((e, j) => {
-            h += '<div class="tc-var"><div class="l1"><span class="ty">' + esc(b.tipo) + '</span><span class="nm">[' + j + "]</span>" +
+            h += '<div class="tc-var"><div class="l1"><span class="ty">' + esc(nombreTipo(b.tipo)) + '</span><span class="nm">[' + j + "]</span>" +
               '<span class="vl">= ' + esc(texto(e)) + flecha(e, sitios) + '</span></div><div class="l2"><span>' + hex(e.dir) + '</span><span class="bytes">' + bytesHtml(e.bytes) + "</span></div></div>";
           });
           else h += '<div class="tc-var"><div class="l2"><span class="bytes">' + bytesHtml(b.bytes, 24) + "</span></div></div>";
@@ -327,7 +339,12 @@ function dibuja(el, C, D) {
           const inicio = d.monton && /\[0\]$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
         }
-        return cod(texto(v));
+        let t = cod(texto(v));
+        const ex = exacto(v);
+        if (ex) t += " (en realidad, " + cod(ex) + ")";
+        if (["entero", "char", "real", "bool"].includes(v.clase) && v.bytes && v.tam <= 8)
+          t += ": sus " + (v.tam === 1 ? "byte es " : v.tam + " bytes son ") + cod((v.bytes.match(/../g) || []).join(" "));
+        return t;
       };
       let aparecen = [], van = [];
       p.pila.forEach(m => {

@@ -1,0 +1,2 @@
+python3 -c "import sys; print(sys.getsizeof(17), 255 + 1)"
+printf 'fn suma(c: u8) -> u8 { c + 1 }\nfn main() { println!("{}", std::mem::size_of::<i32>()); println!("{}", suma(255)); }\n' > r.rs && rustc r.rs -o r && ./r 2>&1 | grep -v "^thread\|^note\|^stack\|^ *[0-9]*:\|^ *at "

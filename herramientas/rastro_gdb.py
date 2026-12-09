@@ -13,7 +13,9 @@ Variables de entorno: RASTRO_FUENTE (nombre del .c), RASTRO_JSON (dónde guardar
 RASTRO_SALIDA (archivo para lo que escribe el programa), RASTRO_ENTRADA (opcional, su entrada),
 RASTRO_MAX (pasos como mucho, 2000 si no se dice).
 """
+import decimal
 import json
+import math
 import os
 import re
 import struct
@@ -113,6 +115,21 @@ def vigila_el_monton():
                     Vuelta(int(v, 16))
 
 
+def corto(x, tam):
+    """El número más corto que, escrito así, vuelve a dar los mismos bytes en su tipo (float o double)."""
+    if not math.isfinite(x):
+        return repr(x)
+    if tam == 8:
+        return repr(x)
+    formato = "<f"
+    objetivo = struct.pack(formato, x)
+    for cifras in range(1, 18):
+        texto = f"{x:.{cifras}g}"
+        if struct.pack(formato, float(texto)) == objetivo:
+            return repr(float(texto))
+    return repr(x)
+
+
 # ── las variables, leídas de la memoria ─────────────────────────────────────────────────────────────
 def bytes_de(direccion, tam):
     return gdb.selected_inferior().read_memory(direccion, tam).tobytes().hex()
@@ -151,7 +168,10 @@ def valor(v, profundidad=0):
         d["clase"] = "real"
         crudo = bytes.fromhex(d["bytes"]) if "bytes" in d else None
         if crudo and t.sizeof in (4, 8):
-            d["valor"] = repr(struct.unpack("<f" if t.sizeof == 4 else "<d", crudo)[0])
+            x = struct.unpack("<f" if t.sizeof == 4 else "<d", crudo)[0]
+            d["valor"] = corto(x, t.sizeof)
+            if math.isfinite(x):
+                d["exacto"] = format(decimal.Decimal(x), "f")   # el número que guardan de verdad esos bytes
         else:
             d["valor"] = str(v)
     elif codigo == gdb.TYPE_CODE_BOOL:
