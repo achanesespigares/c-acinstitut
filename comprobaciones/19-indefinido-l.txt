@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Python y Rust, en las órdenes
+(código de salida 0)
+$ python3 -c 'exec("print(2**31)\ntry:\n    [1, 2, 3][3]\nexcept IndexError as e:\n    print(\"IndexError:\", e)")'
+2147483648
+IndexError: list index out of range
+$ printf 'fn main() {\n    let v = [1, 2, 3];\n    let i = std::hint::black_box(3);\n    println!("{:?}", i32::MAX.checked_add(1));\n    println!("{}", v[i]);\n}\n' > r.rs && rustc -A warnings r.rs -o r && sh -c './r' 2>&1 | grep -oE '^None|index out of bounds: the len is 3 but the index is 3'
+None
+index out of bounds: the len is 3 but the index is 3
+$ printf 'fn main() {\n    let x: i32;\n    println!("{}", x);\n}\n' > s.rs && rustc -A warnings s.rs -o s 2>&1 | grep -oE '^error\[E0381\]'
+error[E0381]
+$ python3 -c 'exec("try:\n    print(nada)\nexcept NameError as e:\n    print(\"NameError:\", e)")'
+NameError: name 'nada' is not defined

@@ -1,0 +1,3 @@
+gcc -O1 programa.c -o o1 && ./o1
+gcc -O2 programa.c -o o2 && ./o2
+printf '#include <stdio.h>\n#include <limits.h>\n\nint se_pasa(int x) {\n    return x + 1 < x;\n}\n\nint main(void) {\n    printf("%%d\\n", se_pasa(INT_MAX));\n    return 0;\n}\n' > junto.c && gcc -O0 junto.c -o junto && ./junto

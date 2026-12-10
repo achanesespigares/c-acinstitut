@@ -1,0 +1,15 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'lee':
+programa.c:10:5: warning: 'x' is used uninitialized [-Wuninitialized]
+   10 |     printf("lee %d\n", x);
+      |     ^~~~~~~~~~~~~~~~~~~~~
+programa.c:9:9: note: 'x' was declared here
+    9 |     int x;
+      |         ^
+$ ./programa
+guarda 42
+lee 42
+(código de salida 0)
+$ gcc -O2 programa.c -o o2 2>/dev/null && ./o2
+guarda 42
+lee 0

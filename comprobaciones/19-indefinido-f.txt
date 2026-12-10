@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'main':
+programa.c:5:20: warning: operation on 'i' may be undefined [-Wsequence-point]
+    5 |     int k = i++ + i++;
+      |                   ~^~
+$ ./programa
+2 1
+(código de salida 0)

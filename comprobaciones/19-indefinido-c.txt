@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+1 2147483648
+(código de salida 0)
+$ gcc -fsanitize=undefined -g programa.c -o u && ./u 2>&1 | grep -oE 'programa.c:[0-9]+:[0-9]+: runtime error: .*'
+programa.c:5:25: runtime error: shift exponent 32 is too large for 32-bit type 'unsigned int'
+$ gcc -O2 programa.c -o o2 && ./o2
+0 2147483648

@@ -1,0 +1,2 @@
+gcc -fsanitize=undefined -g programa.c -o u && ./u 2>&1 | grep -oE 'programa.c:[0-9]+:[0-9]+: runtime error: .*'
+gcc -O2 programa.c -o o2 && ./o2
