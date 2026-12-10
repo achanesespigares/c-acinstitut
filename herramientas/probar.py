@@ -4,7 +4,8 @@
 Para cada programas/NOMBRE.c cuyo visualizador es el de pruebas (programas/NOMBRE.opciones con
 "probar": [{"nombre": …, "opciones": [...]}, …], que escribe extraer.py con config.ejecuciones):
   1. lo compila con las opciones de trazar.py, más --coverage y las opciones de cada ejecución
-     (por ejemplo -DNDEBUG o -fsanitize=address,undefined);
+     (por ejemplo -DNDEBUG o -fsanitize=address,undefined); con un sanitizer, sin --coverage: los
+     contadores no servirían, y --coverage cambia el BuildId que ASan escribe en cada compilación;
   2. lo ejecuta como vigilar.py (en una pseudoterminal, con setarch -R y el entorno vacío) y guarda lo
      que escribe y cómo termina;
   3. si el programa ha terminado bien o mal, pero sin morir de una señal, el contador de cada línea lo
@@ -45,7 +46,8 @@ def prueba(ruta):
     ejecuciones = json.loads(ruta.with_suffix(".opciones").read_text(encoding="utf-8"))["probar"]
     t = {"codigo": ruta.read_text(encoding="utf-8"), "ejecuciones": []}
     for ej in ejecuciones:
-        orden = ORDEN[:1] + ["--coverage"] + ej.get("opciones", []) + ORDEN[1:]
+        vigilado = any(o.startswith("-fsanitize") for o in ej.get("opciones", []))
+        orden = ORDEN[:1] + ([] if vigilado else ["--coverage"]) + ej.get("opciones", []) + ORDEN[1:]
         ok, mensajes = compila(ruta, orden)
         if not ok:
             sys.exit(f"{ruta.name}: no compila ({ej['nombre']})\n{mensajes}")
@@ -53,7 +55,7 @@ def prueba(ruta):
         e.update(ejecuta(["./programa"]))
         # con un sanitizer, GCC añade a cada línea código que no se ejecuta (el que avisa de un error), y la
         # cobertura se llena de líneas a medias: solo se mide sin sanitizers
-        e["cobertura"] = None if any(o.startswith("-fsanitize") for o in ej.get("opciones", [])) else cobertura()
+        e["cobertura"] = None if vigilado else cobertura()
         t["ejecuciones"].append(e)
     destino = RAIZ / "datos" / "pruebas" / (ruta.stem + ".json")
     destino.parent.mkdir(parents=True, exist_ok=True)

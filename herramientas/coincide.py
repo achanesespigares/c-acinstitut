@@ -86,7 +86,9 @@ def sin_procesos(t):
     if isinstance(t, str):
         t = PROCESO.sub(lambda m: "(process N)" if m.group(0).startswith("(") else "==N==", t)
         # Valgrind coloca los bloques del montón donde puede, y no siempre en el mismo sitio en el CI
-        return VALGRIND.sub(r"\1 0x…", t)
+        t = VALGRIND.sub(r"\1 0x…", t)
+        # el BuildId del ejecutable, que ASan escribe en la pila, depende de cómo se ha compilado
+        return re.sub(r"\(BuildId: [0-9a-f]+\)", "(BuildId: …)", t)
     if isinstance(t, dict):
         return {k: sin_procesos(v) for k, v in t.items()}
     if isinstance(t, list):
