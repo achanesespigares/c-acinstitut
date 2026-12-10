@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+16
+(código de salida 0)
+$ wc -c notas.txt notas.bin
+17 notas.txt
+32 notas.bin
+49 total
+$ od -An -tx1 notas.bin
+ 41 6e 61 00 00 00 00 00 00 00 00 00 00 00 21 40
+ 42 69 65 6c 00 00 00 00 00 00 00 00 00 00 1c 40

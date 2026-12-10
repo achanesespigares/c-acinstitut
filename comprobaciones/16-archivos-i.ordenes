@@ -1,0 +1,2 @@
+python3 -c 'open("notas.txt")' 2>&1 | grep -o "FileNotFoundError.*"
+printf 'use std::fs::File;\nfn main() { match File::open("notas.txt") { Ok(_) => println!("abierto"), Err(e) => println!("{}", e) } }\n' > r.rs && rustc -A warnings r.rs -o r && ./r

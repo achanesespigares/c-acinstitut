@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Guardado
+(código de salida 0)
+$ cat notas.txt
+Ana 8.5
+Biel 7

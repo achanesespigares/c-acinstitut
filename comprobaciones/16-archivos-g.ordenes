@@ -1,0 +1,2 @@
+wc -c notas.txt notas.bin
+od -An -tx1 notas.bin

@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+(código de salida 0)
+$ wc -c notas.txt copia.txt
+26 notas.txt
+26 copia.txt
+52 total
+$ cmp notas.txt copia.txt && echo iguales
+iguales

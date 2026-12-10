@@ -27,6 +27,8 @@ SALIDA = os.environ["RASTRO_SALIDA"]
 ENTRADA = os.environ.get("RASTRO_ENTRADA")
 MAX = int(os.environ.get("RASTRO_MAX", "2000"))
 FUNCIONES_MEMORIA = ("malloc", "calloc", "realloc", "free")
+FUNCIONES_ARCHIVO = ("fopen", "fclose")
+NO_SON_DEL_PROGRAMA = ("programa", "programa.c", "salida.txt", "traza.json")
 
 # Sin la información de depuración de la biblioteca de C, también en local: así gdb ve lo mismo
 # aquí que en GitHub, donde no está instalada (ni FILE, ni el tipo de stdout, ni las líneas de libc).
@@ -40,6 +42,8 @@ gdb.execute("unset environment")
 
 # ── el montón: se apuntan las llamadas a malloc, calloc, realloc y free del programa ────────────────
 monton = {}        # dirección → {"tam", "vivo", "orden"}
+abiertos = {}      # dirección de un FILE abierto con fopen → el nombre con que se abrió
+cerrados = {}      # dirección de un FILE ya cerrado con fclose → el nombre que tenía
 pendiente = {}     # dirección de vuelta → (función, argumentos)
 eventos = []       # lo que ha pasado en el montón desde el último paso
 
@@ -61,6 +65,15 @@ class Llamada(gdb.Breakpoint):
 
     def stop(self):
         args = (registro("rdi"), registro("rsi"))
+        if self.funcion == "fclose":
+            nombre = abiertos.pop(args[0], None)
+            if nombre is not None:
+                cerrados[args[0]] = nombre
+            eventos.append({"tipo": "fclose", "dir": args[0], "nombre": nombre})
+            return False
+        if self.funcion == "fopen":
+            pendiente[self.vuelta] = ("fopen", (cadena_en(args[0]), cadena_en(args[1])))
+            return False
         if self.funcion == "free":
             if args[0] in monton:
                 monton[args[0]]["vivo"] = False
@@ -81,6 +94,18 @@ class Vuelta(gdb.Breakpoint):
         if funcion is None:
             return False
         dir_ = registro("rax")
+        if funcion == "fopen":
+            ev = {"tipo": "fopen", "dir": dir_, "nombre": args[0], "modo": args[1]}
+            if dir_:
+                abiertos[dir_] = args[0]
+                cerrados.pop(dir_, None)
+            else:
+                try:
+                    ev["error"] = os.strerror(int(gdb.parse_and_eval("*((int *(*)(void)) __errno_location)()")))
+                except gdb.error:
+                    pass
+            eventos.append(ev)
+            return False
         tam = {"malloc": args[0], "calloc": args[0] * args[1], "realloc": args[1]}[funcion]
         if funcion == "realloc" and args[0] in monton and dir_ != 0:
             monton[args[0]]["vivo"] = False if dir_ != args[0] else monton[args[0]]["vivo"]
@@ -137,11 +162,11 @@ def vigila_el_monton():
         instr = [l for l in lineas if re.match(r"\s*(=>)?\s*0x", l)]
         for i, l in enumerate(instr):
             m = re.search(r"call\s+0x[0-9a-f]+ <(\w+)(@plt)?>", l)
-            if m and m.group(1) in FUNCIONES_MEMORIA and i + 1 < len(instr):
+            if m and m.group(1) in FUNCIONES_MEMORIA + FUNCIONES_ARCHIVO and i + 1 < len(instr):
                 d = re.search(r"0x[0-9a-f]+", l).group(0)
                 v = re.search(r"0x[0-9a-f]+", instr[i + 1]).group(0)
                 Llamada(d, m.group(1), int(v, 16))
-                if m.group(1) != "free":
+                if m.group(1) not in ("free", "fclose"):
                     Vuelta(int(v, 16))
 
 
@@ -163,6 +188,76 @@ def corto(x, tam):
 # ── las variables, leídas de la memoria ─────────────────────────────────────────────────────────────
 def bytes_de(direccion, tam):
     return gdb.selected_inferior().read_memory(direccion, tam).tobytes().hex()
+
+
+def cadena_en(direccion):
+    """El texto (char *) que hay en una dirección del programa, hasta su cero."""
+    if not direccion:
+        return None
+    try:
+        crudo = bytes(gdb.selected_inferior().read_memory(direccion, 256))
+        return crudo.split(b"\0")[0].decode("utf-8", "replace")
+    except gdb.MemoryError:
+        return None
+
+
+def trozo(desde, hasta):
+    """Los bytes entre dos punteros del FILE (lo que espera en el búfer), como texto."""
+    desde, hasta = int(desde), int(hasta)
+    if not desde or hasta <= desde:
+        return ""
+    n = min(hasta - desde, 512)
+    crudo = bytes(gdb.selected_inferior().read_memory(desde, n))
+    try:
+        texto = crudo.decode("utf-8")
+        if not any(ord(c) < 32 and c not in "\n\t" for c in texto):
+            return texto
+    except UnicodeDecodeError:
+        pass
+    return {"bytes": crudo.hex()}   # no es texto (un fwrite de un struct): sus bytes
+
+
+def estado_archivo(v, direccion):
+    """Un FILE * abierto con fopen: a qué archivo va, por dónde va en él y qué espera en su búfer.
+    Lo lee del propio FILE (struct _IO_FILE, que el programa trae en su información de depuración)
+    y de /proc: el nombre del archivo detrás del descriptor y su posición."""
+    if direccion in cerrados:
+        return {"nombre": os.path.basename(cerrados[direccion] or "?"), "cerrado": True}
+    out = {"nombre": os.path.basename(abiertos[direccion] or "?")}
+    try:
+        f = v.dereference()
+        fd = int(f["_fileno"])
+        flags = int(f["_flags"])
+        out["fd"] = fd
+        out["escribir"] = trozo(f["_IO_write_base"], f["_IO_write_ptr"])
+        out["leer"] = trozo(f["_IO_read_ptr"], f["_IO_read_end"])
+        out["fin"] = bool(flags & 0x10)      # _IO_EOF_SEEN: una lectura ya llegó al final
+        pid = gdb.selected_inferior().pid
+        with open(f"/proc/{pid}/fdinfo/{fd}") as info:
+            out["posicion"] = int(info.read().split("pos:")[1].split()[0])
+    except (gdb.error, gdb.MemoryError, OSError, IndexError, ValueError):
+        pass
+    return out
+
+
+def archivos_de_la_carpeta():
+    """Los archivos que hay en la carpeta del programa (los que crea o lee), con lo que tienen dentro."""
+    out = []
+    for nombre in sorted(os.listdir(".")):
+        if nombre in NO_SON_DEL_PROGRAMA or not os.path.isfile(nombre):
+            continue
+        with open(nombre, "rb") as a:
+            datos = a.read(4097)
+        x = {"nombre": nombre, "tam": os.path.getsize(nombre)}
+        try:
+            texto = datos[:4096].decode("utf-8")
+            if "\0" in texto:
+                raise UnicodeDecodeError("utf-8", b"", 0, 1, "nulo")
+            x["texto"] = texto
+        except UnicodeDecodeError:
+            x["bytes"] = datos[:256].hex()
+        out.append(x)
+    return out
 
 
 def valor(v, profundidad=0):
@@ -202,6 +297,8 @@ def valor(v, profundidad=0):
                 d["cadena"] = crudo.split(b"\0")[0].decode("utf-8", "replace")
             except gdb.MemoryError:
                 pass
+        if d["valor"] and (d["valor"] in abiertos or d["valor"] in cerrados):
+            d["archivo"] = estado_archivo(v, d["valor"])
         if d["valor"] and destino.code == gdb.TYPE_CODE_FUNC:
             # un puntero a función: el nombre de la función a la que apunta
             d["tam_destino"] = 0
@@ -364,6 +461,9 @@ while len(pasos) < MAX and vivo():
             escrito = s.read().decode("utf-8", "replace")
         paso = {"linea": sal.line, "pila": pila, "monton": bloques_del_monton(pila),
                 "escribe": escrito[len(escrito_antes):], "eventos": eventos[:]}
+        archivos = archivos_de_la_carpeta()
+        if archivos:
+            paso["archivos"] = archivos
         if vuelta:
             paso["vuelve"] = vuelta
             vuelta = None
@@ -420,4 +520,4 @@ with open(SALIDA, "rb") as s:
     final = s.read().decode("utf-8", "replace")
 with open(os.environ["RASTRO_JSON"], "w", encoding="utf-8") as j:
     json.dump({"pasos": pasos, "salida": final, "codigo_salida": codigo_salida, "senal": senal,
-               "cortado": len(pasos) >= MAX}, j, ensure_ascii=False)
+               "cortado": len(pasos) >= MAX, "archivos": archivos_de_la_carpeta()}, j, ensure_ascii=False)

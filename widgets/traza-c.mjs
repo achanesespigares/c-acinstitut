@@ -38,6 +38,15 @@ pre.tc-term .prompt{ color:#9A9A9A; } pre.tc-term .err{ color:#F2A7B6; } pre.tc-
 pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ background:#3A4A40; }
 pre.tc-term .lee{ color:#F2D38A; }
 .tc-mem{ display:flex; flex-direction:column; gap:12px; padding:12px; }
+.tc-arch{ margin-top:4px; border-left:2px solid var(--acento); padding-left:8px; display:flex; flex-direction:column; gap:1px; font:400 12.5px/1.5 var(--mono); }
+.tc-arch .et{ color:var(--banda); margin-right:6px; } .tc-arch .cambia{ background:var(--suave); }
+.tc-arch .tx{ font-weight:700; white-space:pre-wrap; word-break:break-all; }
+.tc-disco{ display:flex; flex-direction:column; gap:10px; padding:10px 12px; }
+.tc-disco .arch-cab{ font:600 12.5px/1.3 var(--mono); display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.tc-disco .arch-cab .tam{ color:var(--banda); font-weight:400; }
+.tc-disco pre{ margin:4px 0 0; padding:6px 8px; font:400 13px/1.4 var(--mono); background:var(--fondo); border:1px solid var(--fila); border-radius:4px; white-space:pre-wrap; word-break:break-all; min-height:1.4em; }
+.tc-disco pre .nuevo{ background:var(--suave); }
+.tc-disco .vacio{ color:var(--banda); font-style:italic; }
 .tc-sec{ font:700 11px/1 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--banda); }
 .tc-marco{ border:2px solid var(--acento); border-radius:6px; overflow:hidden; }
 .tc-marco.viejo{ border-color:var(--fila); }
@@ -99,6 +108,7 @@ const PLANTILLA = `
 <div class="tc-caja tc-caja-mem"><div class="tc-barra negro"><span>Memoria</span><span class="tc-mem-tam"></span></div><div class="tc-mem"></div></div>
 <p class="tc-narr" aria-live="polite"></p>
 <div class="tc-caja"><div class="tc-barra negro"><span>Terminal</span><span>GCC y el programa</span></div><pre class="tc-term"></pre></div>
+<div class="tc-caja tc-caja-disco" hidden><div class="tc-barra negro"><span>Archivos</span><span>en el disco</span></div><div class="tc-disco"></div></div>
 <div class="tc-mandos"><button class="atras" aria-label="Paso atrás">◀</button><button class="pri paso">Paso ▶</button>
   <button class="repro">Reproducir</button><button class="reini">Reiniciar</button><span class="tc-cuenta"></span></div>
 `;
@@ -137,7 +147,7 @@ function texto(v, donde) {
   if (v.clase === "char" && /unsigned/.test(v.tipo)) return String(v.valor);
   if (v.clase === "char") return v.valor + (v.valor >= 32 && v.valor < 127 ? " '" + String.fromCharCode(v.valor) + "'" : v.valor === 0 ? " '\\0'" : "");
   if (v.clase === "array") {
-    if (v.texto !== undefined && v.elementos.length && v.elementos[0].clase === "char") return '"' + v.texto + '"';
+    if (v.texto !== undefined && v.elementos.length && v.elementos[0].clase === "char") return '"' + v.texto.replace(/\n/g, "↵") + '"';
     return "{" + v.elementos.map(e => texto(e, donde)).join(", ") + "}";
   }
   if (v.clase === "struct" || v.clase === "union") return "{" + v.campos.map(c => "." + c.nombre + " = " + texto(c, donde)).join(", ") + "}";
@@ -250,6 +260,7 @@ function dibuja(el, C, D) {
     if (v.clase !== "puntero" || !v.valor) return "";
     const d = destino(v.valor, sitios, v.tam_destino);
     if (!d || d.fuera) {
+      if (v.archivo) return ' <span class="ptr' + (v.archivo.cerrado ? " mal" : "") + '">→ el archivo ' + esc(v.archivo.nombre) + (v.archivo.cerrado ? " (cerrado)" : "") + "</span>";
       if (v.funcion !== undefined) return ' <span class="ptr">→ la función ' + esc(v.funcion) + "</span>";
       if (v.cadena !== undefined) return ' <span class="ptr">→ "' + esc(v.cadena) + '"' + (v.zona ? " (solo lectura)" : "") + "</span>";
       return ' <span class="ptr mal">→ ¿?</span>';
@@ -336,6 +347,45 @@ function dibuja(el, C, D) {
       h += '<span class="fin">' + (D.senal ? "(el programa se para: " + esc(D.senal.senal) + ")" : "(el programa termina con el código " + D.ejecucion.codigo_salida + ")") + "</span>";
     }
     q(".tc-term").innerHTML = h;
+  }
+
+  // un FILE * abierto: por dónde va en el archivo y lo que espera en su búfer, para escribir o para leer
+  const visible = t => t.replace(/\n/g, "↵\n").replace(/\n$/, "");
+  const bufer = b => typeof b === "object" ? (b.bytes.length / 2) + " bytes: " + (b.bytes.match(/../g) || []).join(" ") : '"' + visible(b) + '"';
+  const largo = b => !b ? 0 : typeof b === "object" ? b.bytes.length / 2 : new TextEncoder().encode(b).length;
+  function filasArchivo(f, fa) {
+    const fila = (et, tx, cambia) => '<div' + (cambia ? ' class="cambia"' : "") + '><span class="et">' + et + '</span><span class="tx">' + tx + "</span></div>";
+    const iguales = fa && !fa.cerrado && fa.nombre === f.nombre;
+    let h = '<div class="tc-arch">';
+    if (f.fd !== undefined) h += fila("descriptor", String(f.fd), false);
+    if (f.posicion !== undefined) h += fila("posición en el disco", f.posicion + (f.posicion === 1 ? " byte" : " bytes"), iguales && fa.posicion !== f.posicion);
+    const igual = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    h += fila("búfer, por escribir", f.escribir ? esc(bufer(f.escribir)) : "vacío", iguales && !igual(fa.escribir, f.escribir));
+    if (f.leer) h += fila("búfer, por leer", esc(bufer(f.leer)), iguales && !igual(fa.leer, f.leer));
+    else if (iguales && fa.leer) h += fila("búfer, por leer", "vacío", true);
+    if (f.fin) h += fila("final", "ya ha llegado al final del archivo", iguales && !fa.fin);
+    return h + "</div>";
+  }
+
+  // los archivos de la carpeta del programa: lo que hay de verdad en el disco
+  const conArchivos = compila && (pasos.some(p => p.archivos) || (D.archivos_al_final || []).length);
+  function pintaDisco(paso, antes, fin) {
+    const caja = q(".tc-caja-disco");
+    caja.hidden = !conArchivos;
+    if (!conArchivos) return;
+    const lista = fin ? (D.archivos_al_final || []) : (paso.archivos || []);
+    const previos = {};
+    ((fin ? pasos[pasos.length - 1].archivos : antes && antes.archivos) || []).forEach(a => { previos[a.nombre] = a; });
+    if (!lista.length) { q(".tc-disco").innerHTML = '<p class="vacio">La carpeta del programa no tiene ningún archivo.</p>'; return; }
+    q(".tc-disco").innerHTML = lista.map(a => {
+      const ant = previos[a.nombre];
+      let cuerpo;
+      if (a.texto === undefined) cuerpo = esc((a.bytes.match(/.{1,16}/g) || []).map(f => f.match(/../g).join(" ")).join("\n")) + (a.tam > 256 ? "\n…" : "");
+      else if (ant && ant.texto !== undefined && a.texto.startsWith(ant.texto) && a.texto !== ant.texto) cuerpo = esc(ant.texto) + '<span class="nuevo">' + esc(a.texto.slice(ant.texto.length)) + "</span>";
+      else if (ant && ant.texto !== a.texto || !ant && antes) cuerpo = '<span class="nuevo">' + esc(a.texto) + "</span>";
+      else cuerpo = esc(a.texto);
+      return '<div><div class="arch-cab"><span>' + esc(a.nombre) + '</span><span class="tam">' + a.tam + (a.tam === 1 ? " byte" : " bytes") + (a.texto === undefined ? " · binario" : "") + "</span></div><pre>" + (a.tam ? cuerpo : '<span class="vacio">(vacío)</span>') + "</pre></div>";
+    }).join("");
   }
 
   // un array: una fila por elemento, con su índice, su valor, su dirección y sus bytes
@@ -426,7 +476,8 @@ function dibuja(el, C, D) {
           '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span>' +
           (elementos(v) || campos(v) ? "" : '<span class="bytes">' + bytesHtml(v.bytes) + "</span>") +
           (!noDeclarada && exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div>" +
-          (elementos(v) ? filasElementos(v, antesV, noDeclarada, sitios) : campos(v) ? filasCampos(v, antesV, noDeclarada, sitios) : "") + "</div>";
+          (elementos(v) ? filasElementos(v, antesV, noDeclarada, sitios) : campos(v) ? filasCampos(v, antesV, noDeclarada, sitios) : "") +
+          (v.archivo && !v.archivo.cerrado && !noDeclarada ? filasArchivo(v.archivo, antesV && antesV.archivo) : "") + "</div>";
       });
       h += "</div>";
     });
@@ -583,6 +634,18 @@ function dibuja(el, C, D) {
               (viejos.length ? " " + lista(viejos) + (viejos.length === 1 ? " todavía guarda" : " todavía guardan") + " la dirección vieja: apunta" + (viejos.length === 1 ? "" : "n") + " a un bloque liberado." : "")
               : ": cabe donde estaba, y el bloque no se mueve."));
         }
+        if (e.tipo === "fopen") {
+          const modo = e.modo || "";
+          const para = /^r/.test(modo) ? "para leer" : /^w/.test(modo) ? "para escribir: si no existía, lo crea, y si existía, lo deja vacío" : /^a/.test(modo) ? "para añadir al final de lo que ya tenga" : "";
+          partes.push(e.dir
+            ? cod("fopen") + " abre " + cod(e.nombre) + " " + (para ? para : "") + (/b/.test(modo) ? ", en modo binario" : "") + ". Devuelve la dirección de un " + cod("FILE") + ", la ficha con la que el programa usa el archivo."
+            : cod("fopen") + " no puede abrir " + cod(e.nombre) + (e.error ? ": " + esc(e.error) : "") + ". Devuelve " + cod("NULL") + ".");
+        }
+        if (e.tipo === "fclose") {
+          let pendiente = null;
+          a.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.dir && v.archivo && !v.archivo.cerrado && v.archivo.escribir) pendiente = v.archivo.escribir; }));
+          partes.push(cod("fclose") + " cierra " + cod(e.nombre || "el archivo") + (pendiente ? ": antes escribe en el disco lo que quedaba en su búfer, y después" : " y") + " libera su " + cod("FILE") + ".");
+        }
         if (e.tipo === "free") {
           const quien = [];
           p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.dir) quien.push(cod(v.nombre)); }));
@@ -612,6 +675,7 @@ function dibuja(el, C, D) {
         if (v.clase === "puntero" && v.valor) {
           const d = destino(v.valor, sitios, v.tam_destino);
           if ((!d || d.fuera) && v.funcion !== undefined) return cod(hex(v.valor)) + ", la dirección de la función " + cod(v.funcion);
+          if ((!d || d.fuera) && v.archivo) return cod(hex(v.valor)) + ", la dirección del " + cod("FILE") + " con el que el programa usa " + cod(v.archivo.nombre);
           if (!d || d.fuera) return cod(hex(v.valor)) + (v.cadena !== undefined ? ", la dirección del texto " + cod('"' + v.cadena + '"') + (v.zona ? ", en una zona de la memoria de solo lectura" : "") : "");
           const inicio = d.monton && /^bloque \d+(\[0\])?$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
@@ -708,11 +772,68 @@ function dibuja(el, C, D) {
         const usadas = debajo ? (lineas[debajo.linea - 1] || "").match(/\b\w+(?=\s*\()/g) || [] : [];
         return usadas.find(u => m.desde === u || m.desde.startsWith(u + "_") || m.desde.endsWith("_" + u)) || m.desde;
       };
+      // los archivos: lo que cambia en el búfer de cada FILE * y lo que cambia en el disco
+      const fichas = paso => {
+        const m = new Map();
+        paso.pila.forEach(fr => fr.variables.forEach(v => {
+          if (v.clase === "puntero" && v.archivo && !v.archivo.cerrado && !sinDeclarar(pasos.indexOf(paso), fr, v)) {
+            if (!m.has(v.valor)) m.set(v.valor, { f: v.archivo, nombres: [] });
+            if (!m.get(v.valor).nombres.includes(v.nombre)) m.get(v.valor).nombres.push(v.nombre);
+          }
+        }));
+        return m;
+      };
+      const corta = t => { const x = t.length > 60 ? t.slice(0, 60) + "…" : t; return cod('"' + x.replace(/\n/g, "↵") + '"'); };
+      const archivoAntes = fichas(a), archivoAhora = fichas(p);
+      const notasBufer = [];
+      const anotaBufer = txt => notasBufer.push(txt);
+      const notasArchivo = [];
+      for (const [dir, { f, nombres }] of archivoAhora) {
+        const ant = archivoAntes.get(dir);
+        if (!ant || ant.f.nombre !== f.nombre) continue;
+        const fa = ant.f, quien_ = lista(nombres.map(cod));
+        const mismo = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+        const fuenteLinea = lineas[quien - 1] || "";
+        const avanza = (f.posicion || 0) - (fa.posicion || 0);
+        if (!mismo(fa.escribir, f.escribir)) {
+          if (typeof f.escribir === "object") anotaBufer("el búfer de " + quien_ + " pasa a guardar " + largo(f.escribir) + " bytes que no son texto: todavía no están en el disco");
+          else if (f.escribir && typeof fa.escribir === "string" && f.escribir.startsWith(fa.escribir))
+            anotaBufer("el búfer de " + quien_ + " guarda " + corta(f.escribir.slice(fa.escribir.length)) + (fa.escribir ? ", detrás de lo que ya tenía" : "") + ": todavía no está en el disco");
+          else if (!f.escribir) anotaBufer("el búfer de " + quien_ + " se vacía: sus " + largo(fa.escribir) + " bytes pasan al disco");
+          else anotaBufer("el búfer de " + quien_ + " pasa a tener " + corta(f.escribir));
+        } else if (avanza && /\b(fseek|rewind|fsetpos)\s*\(/.test(fuenteLinea)) {
+          anotaBufer("la posición de " + quien_ + " salta al byte " + f.posicion + ", sin leer nada de lo que hay antes");
+        } else if (avanza > 0) {
+          anotaBufer(quien_ + " lee del disco " + avanza + (avanza === 1 ? " byte" : " bytes") + " de una vez y los guarda en su búfer" +
+            (f.leer ? ": quedan por entregar " + (typeof f.leer === "object" ? largo(f.leer) + " bytes" : corta(f.leer)) : ", que lo entrega todo enseguida"));
+        } else if (!mismo(fa.leer, f.leer)) {
+          if (f.leer) anotaBufer("en el búfer de " + quien_ + " quedan por entregar " + (typeof f.leer === "object" ? largo(f.leer) + " bytes" : corta(f.leer)));
+          else anotaBufer("el búfer de " + quien_ + " ya lo ha entregado todo");
+        }
+        if (f.fin && !fa.fin) anotaBufer(quien_ + " ha llegado al final del archivo: ya no queda nada que leer");
+      }
+      const enDisco = {};
+      (a.archivos || []).forEach(x => { enDisco[x.nombre] = x; });
+      for (const x of p.archivos || []) {
+        const ant = enDisco[x.nombre];
+        delete enDisco[x.nombre];
+        const contenido = x.texto !== undefined ? (x.tam ? ": " + corta(x.texto) : "") : ", que no son texto";
+        if (!ant) notasArchivo.push("Aparece en el disco el archivo " + cod(x.nombre) + (x.tam ? ", con " + x.tam + (x.tam === 1 ? " byte" : " bytes") : ", vacío") + ".");
+        else if (ant.tam !== x.tam || ant.texto !== x.texto || ant.bytes !== x.bytes)
+          notasArchivo.push("En el disco, " + cod(x.nombre) + " pasa a tener " + x.tam + (x.tam === 1 ? " byte" : " bytes") + contenido + ".");
+      }
+      for (const nombre in enDisco) notasArchivo.push(cod(nombre) + " desaparece del disco.");
       for (const [linea, xs] of porLinea) {
         if (marcoQueVuelve && marcoQueVuelve.desde && linea === marcoQueVuelve.linea)
           partes.push("Mientras tanto, " + cod(libDe(marcoQueVuelve)) + " cambia cosas de sitio: " + lista(xs).replace(/\.$/, "") + ".");
         else partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
       }
+      // lo del búfer: con la línea que lo hace; si esa línea ya ha dicho algo, en frases aparte
+      if (notasBufer.length) {
+        if (porLinea.has(quien)) notasBufer.forEach(t => partes.push(t.charAt(0).toUpperCase() + t.slice(1) + "."));
+        else partes.push("Línea " + quien + ": " + lista(notasBufer) + ".");
+      }
+      partes.push(...notasArchivo);
       if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": " + (aparecen.length === 1 ? "aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea."
         : "aparecen " + lista(aparecen) + ", que solo existen dentro de él. Aún no tienen valor; se lo darán sus líneas."));
       if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");
@@ -753,6 +874,7 @@ function dibuja(el, C, D) {
     pintaTerminal(compila ? (fin ? pasos.length : k + 1) : 0, fin);
     if (fin && !D.senal) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La pila está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
     else pintaMemoria(paso, compila && k > 0 && !fin ? pasos[k - 1] : null, fin ? pasos.length - 1 : k);
+    if (compila) pintaDisco(paso, k > 0 && !fin ? pasos[k - 1] : null, fin);
     const n = q(".tc-narr");
     n.innerHTML = narra(k) + (notas[k + 1] ? " " + notas[k + 1] : "");
     n.classList.toggle("error", !compila || (fin && !!D.senal));

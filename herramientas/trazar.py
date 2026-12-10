@@ -37,6 +37,23 @@ def compila(fuente):
     return r.returncode == 0, r.stderr
 
 
+def prepara_carpeta(datos):
+    """Antes de cada ejecución: la carpeta solo con el programa, y con los archivos que lee si los hay
+    (programas/NOMBRE/, guardados a mano en el repositorio). Así las dos ejecuciones empiezan igual."""
+    for p in RUTA.iterdir():
+        if p.name not in ("programa.c", "programa"):
+            shutil.rmtree(p) if p.is_dir() else p.unlink()
+    if datos:
+        for p in sorted(datos.iterdir()):
+            shutil.copy(p, RUTA / p.name)
+
+
+def archivos_finales():
+    """Lo que hay en la carpeta al acabar, aparte del programa: los archivos que ha escrito."""
+    return {p.name: p.read_bytes().hex() for p in sorted(RUTA.iterdir())
+            if p.is_file() and p.name not in ("programa.c", "programa", "salida.txt", "traza.json")}
+
+
 def ejecuta(entrada):
     """El programa solo, como lo ejecutarías tú en una terminal: lo que escribe y cómo termina.
     La salida va a una pseudoterminal, no a una tubería: así stdout va por líneas, como en la
@@ -69,13 +86,18 @@ def traza(ruta):
     ruta = pathlib.Path(ruta)
     entrada = ruta.with_suffix(".entrada")
     entrada = entrada if entrada.exists() else None
+    datos = ruta.with_suffix("")
+    datos = datos if datos.is_dir() else None
     codigo = ruta.read_text(encoding="utf-8")
     ok, avisos = compila(ruta)
     t = {"codigo": codigo, "compilacion": {"orden": "gcc " + " ".join(ORDEN[1:]), "mensajes": avisos, "ok": ok}}
     if entrada:
         t["entrada"] = entrada.read_text(encoding="utf-8")   # lo que «escribe el usuario»: el visualizador lo enseña
     if ok:
+        prepara_carpeta(datos)
         t["ejecucion"] = ejecuta(entrada)
+        fuera = archivos_finales()
+        prepara_carpeta(datos)
         env = {"PATH": os.environ["PATH"], "RASTRO_FUENTE": str(RUTA / "programa.c"),
                "RASTRO_SALIDA": str(RUTA / "salida.txt"), "RASTRO_JSON": str(RUTA / "traza.json")}
         if entrada:
@@ -91,6 +113,11 @@ def traza(ruta):
             sys.exit(f"{ruta.name}: dentro de gdb escribe otra cosa:\n{dentro['salida']!r}\n{t['ejecucion']['salida']!r}")
         if dentro.get("senal"):
             t["senal"] = dentro["senal"]
+        if dentro.get("archivos"):
+            t["archivos_al_final"] = dentro["archivos"]   # el visualizador los enseña al terminar
+        # y tiene que dejar los mismos archivos
+        if {a["nombre"] for a in dentro.get("archivos", [])} != set(fuera):
+            sys.exit(f"{ruta.name}: dentro de gdb deja otros archivos: {dentro.get('archivos')} {list(fuera)}")
     destino = RAIZ / "datos" / "trazas" / (ruta.stem + ".json")
     destino.write_text(json.dumps(t, ensure_ascii=False, indent=None, separators=(",", ":")) + "\n", encoding="utf-8")
     print("Traza:", ruta.stem, "" if ok else "(no compila)")

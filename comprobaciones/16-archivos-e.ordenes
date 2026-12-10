@@ -1,0 +1,2 @@
+wc -c notas.txt copia.txt
+cmp notas.txt copia.txt && echo iguales

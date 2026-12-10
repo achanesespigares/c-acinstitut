@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+NULL
+(código de salida 0)
+$ python3 -c 'open("notas.txt")' 2>&1 | grep -o "FileNotFoundError.*"
+FileNotFoundError: [Errno 2] No such file or directory: 'notas.txt'
+$ printf 'use std::fs::File;\nfn main() { match File::open("notas.txt") { Ok(_) => println!("abierto"), Err(e) => println!("{}", e) } }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+No such file or directory (os error 2)

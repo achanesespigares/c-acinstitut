@@ -1,0 +1,5 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+notas.txt: No such file or directory
+errno 2, ENOENT 2: No such file or directory
+(código de salida 1)
