@@ -126,10 +126,27 @@ function dibuja(el, C, D) {
   function narra(e) {
     const cg = e.cachegrind, T = cg.total, partes = [];
     const l1 = T.D1mr + T.D1mw, ll = T.DLmr + T.DLmw;
+    const ns = Object.keys(cg.lineas).map(Number);
+    // con config.todo, también lo que cuenta Cachegrind en todo el programa, con la biblioteca de C (capítulo 27)
+    const resumen = campo => { const m = cg.resumen.join("\n").match(new RegExp("^" + campo + ":\\s+([\\d,]+)", "m")); return m ? +m[1].replace(/,/g, "") : null; };
+    const todo = () => {
+      const ir = resumen("I refs"), f = resumen("D1  misses");
+      if (C.todo && ir !== null) partes.push("En todo el programa, con la biblioteca de C, son " + miles(ir) + " instrucciones" +
+        (f !== null ? " y " + miles(f) + (f === 1 ? " fallo" : " fallos") + " en la L1" : "") + " (el resumen de Cachegrind, abajo).");
+    };
+    if (!ns.length) {
+      partes.push("Las líneas de este programa no ejecutan ninguna instrucción.");
+      todo();
+      const medidas0 = [...e.salida.matchAll(/^~ (.+?): ([\d.]+) ms$/gm)];
+      if (medidas0.length) partes.push("Medido de verdad, sin Cachegrind, en el ordenador que ha hecho el libro: " +
+        lista(medidas0.map(m => cod(m[1]) + ": " + ms(m[2]))) + ".");
+      if (notas[k + 1]) partes.push(notas[k + 1]);
+      return partes.join(" ");
+    }
     partes.push("En las líneas de este programa, Cachegrind cuenta " + miles(T.Ir) + " instrucciones, " + miles(T.Dr + T.Dw) +
       " accesos a datos y " + miles(l1) + (l1 === 1 ? " fallo" : " fallos") + " en la caché L1 de datos" +
       (ultima ? ", y " + miles(ll) + " en la última" : "") + ".");
-    const ns = Object.keys(cg.lineas).map(Number);
+    todo();
     const caro = ns.reduce((a, n) => (de(cg, n).ir > de(cg, a).ir ? n : a), ns[0]);
     const p = Math.round(100 * de(cg, caro).ir / T.Ir);
     if (p >= 30 && (!C.lineas || C.lineas.includes(caro))) partes.push("La línea " + caro + " (" + codigo(caro) + ") se lleva el " + p + " % de las instrucciones.");

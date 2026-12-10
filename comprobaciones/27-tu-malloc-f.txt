@@ -1,0 +1,19 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     a != NULL && b != NULL
+ok     (uintptr_t) a % alignof(max_align_t) == 0
+ok     b - a >= 10
+ok     (uintptr_t) c == donde
+ok     mi_malloc(300) == NULL
+ok     d != NULL && strcmp(d, "hola") == 0
+ok     mi_realloc(d, 8) == d
+ok     cuenta_libres() == UNIDADES
+ok     cuenta_libres() == UNIDADES
+ok     e != NULL
+ok     cuenta_libres() == UNIDADES
+0 fallos
+(código de salida 0)
+$ gcc -g -O0 --coverage -c programa.c && gcc-15 --coverage programa.o -o cob && ./cob > /dev/null && gcov-15 programa.c | grep Lines && grep -E '^ +#####' programa.c.gcov | sed -E 's/ +/ /g'
+Lines executed:98.84% of 86
+Lines executed:98.84% of 86
+ #####: 87: fallos++;

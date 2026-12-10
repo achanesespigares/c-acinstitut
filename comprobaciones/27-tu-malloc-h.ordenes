@@ -1,0 +1,2 @@
+sed '/struct unidad \*ant = NULL/,/^        libres = b;$/c\    b->sig = libres;\n    libres = b;' 27-tu-malloc-6.c > lifo.c && sed -n '/^void free/,/^}/p' lifo.c
+gcc -g -O0 lifo.c palabras.c -o lifo && gcc-15 -g -O0 palabras.c -o glibc && ./lifo > l.txt && ./glibc > g.txt && grep -v '^~' l.txt > l2.txt && grep -v '^~' g.txt > g2.txt && diff l2.txt g2.txt && echo 'Escriben lo mismo' && grep '^~' l.txt g.txt

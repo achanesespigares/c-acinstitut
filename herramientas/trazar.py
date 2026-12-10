@@ -29,11 +29,15 @@ GCC = os.environ.get("GCC", "gcc-15")
 ORDEN = [GCC, "-Wall", "-Wextra", "-g", "-O0", "programa.c", "-o", "programa"]
 
 
-def compila(fuente, orden=ORDEN):
+def compila(fuente, orden=ORDEN, antes=None):
+    """antes, si se da, se llama con la carpeta ya creada y programa.c dentro, antes de compilar: medir.py
+    lo usa para copiar los otros archivos que se compilan junto al programa (capítulo 27)."""
     if RUTA.exists():
         shutil.rmtree(RUTA)
     RUTA.mkdir(parents=True)
     shutil.copy(fuente, RUTA / "programa.c")
+    if antes:
+        antes()
     r = subprocess.run(orden, cwd=RUTA, capture_output=True, text=True, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
     return r.returncode == 0, r.stderr
 

@@ -67,9 +67,13 @@ def mide(ruta):
         # una -O sustituye a la -O0 de siempre; las demás opciones van delante
         opciones = ej.get("opciones", [])
         nivel = [o for o in opciones if re.fullmatch(r"-O[0-3sg]?", o)]
-        resto = [o for o in opciones if o not in nivel]
+        resto = [o for o in opciones if o not in nivel and not o.endswith(".c")]
+        otros = [o for o in opciones if o.endswith(".c")]   # otro .c que se compila junto al programa
         orden = ORDEN[:1] + resto + [nivel[-1] if nivel and o == "-O0" else o for o in ORDEN[1:]]
-        ok, mensajes = compila(ruta, orden)
+        orden = orden[:orden.index("programa.c") + 1] + otros + orden[orden.index("programa.c") + 1:]
+        # los archivos de programas/NOMBRE/ (y los de .archivos) se copian antes de compilar: si la
+        # ejecución compila otro .c junto al programa (capítulo 27), tiene que estar ya en la carpeta
+        ok, mensajes = compila(ruta, orden, antes=lambda: prepara(ruta, limpia=False))
         if not ok:
             sys.exit(f"{ruta.name}: no compila ({ej['nombre']})\n{mensajes}")
         e = {"nombre": ej["nombre"], "compilacion": {"orden": "gcc " + " ".join(orden[1:]), "mensajes": mensajes}, "orden": "./programa"}

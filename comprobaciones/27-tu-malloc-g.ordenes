@@ -1,0 +1,1 @@
+gcc -g -O0 -fsanitize=address programa.c -o v && ./v 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+|WRITE of size [0-9]+|in (main|mi_malloc) [^ ]*programa.c:[0-9]+|located [0-9]+ bytes inside of global variable .monton.' | sed -E 's#in (main|mi_malloc) [^ ]*programa.c#in \1 programa.c#'

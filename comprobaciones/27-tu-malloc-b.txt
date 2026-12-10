@@ -1,0 +1,16 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+hola 2.5, y 32 bytes más: sí
+d está en el byte 18 del montón
+(código de salida 0)
+$ gcc -g -O0 -fsanitize=undefined programa.c -o u && ./u 2>&1 | sed -E 's/0x[0-9a-f]+/0x…/g'
+programa.c:31:8: runtime error: store to misaligned address 0x… for type 'double', which requires 8 byte alignment
+0x…: note: pointer points here
+ 6c 61  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00
+              ^ 
+programa.c:34:5: runtime error: load of misaligned address 0x… for type 'double', which requires 8 byte alignment
+0x…: note: pointer points here
+ 6c 61  00 00 00 00 00 00 00 00  04 40 00 00 00 00 00 00  00 00 00 00 00 00 00 00  00 00 00 00 00 00
+              ^ 
+hola 2.5, y 32 bytes más: sí
+d está en el byte 18 del montón

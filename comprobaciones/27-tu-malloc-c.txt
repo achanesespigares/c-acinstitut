@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+mi_malloc(1): 2 unidades, en la unidad 1
+mi_malloc(16): 2 unidades, en la unidad 1
+mi_malloc(17): 3 unidades, en la unidad 1
+mi_malloc(100): 8 unidades, en la unidad 1
+mi_malloc(112): 8 unidades, en la unidad 1
+mi_malloc(113): NULL
+mi_malloc(0): 1 unidades, en la unidad 1
+(código de salida 0)

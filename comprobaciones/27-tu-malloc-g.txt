@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Maximiliano de la Fuentes: 7 y 9
+libres: 121 unidades de 8
+mi_malloc(100): concedido
+(código de salida 0)
+$ gcc -g -O0 -fsanitize=address programa.c -o v && ./v 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+|WRITE of size [0-9]+|in (main|mi_malloc) [^ ]*programa.c:[0-9]+|located [0-9]+ bytes inside of global variable .monton.' | sed -E 's#in (main|mi_malloc) [^ ]*programa.c#in \1 programa.c#'
+ERROR: AddressSanitizer: use-after-poison
+WRITE of size 26
+in main programa.c:74
+located 32 bytes inside of global variable 'monton'

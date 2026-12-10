@@ -1,0 +1,18 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+4 unidades libres
+40 bytes: NULL
+40 bytes: NULL
+(código de salida 0)
+$ sed '/struct unidad \*ant = NULL/,/^        libres = b;$/c\    b->sig = libres;\n    libres = b;' 27-tu-malloc-6.c > lifo.c && sed -n '/^void free/,/^}/p' lifo.c
+void free(void *p) {
+    if (p == NULL)
+        return;
+    struct unidad *b = (struct unidad *) p - 1;
+    b->sig = libres;
+    libres = b;
+}
+$ gcc -g -O0 lifo.c palabras.c -o lifo && gcc-15 -g -O0 palabras.c -o glibc && ./lifo > l.txt && ./glibc > g.txt && grep -v '^~' l.txt > l2.txt && grep -v '^~' g.txt > g2.txt && diff l2.txt g2.txt && echo 'Escriben lo mismo' && grep '^~' l.txt g.txt
+Escriben lo mismo
+l.txt:~ todo: 52 ms
+g.txt:~ todo: 49 ms

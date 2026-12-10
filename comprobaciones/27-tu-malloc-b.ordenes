@@ -1,0 +1,1 @@
+gcc -g -O0 -fsanitize=undefined programa.c -o u && ./u 2>&1 | sed -E 's/0x[0-9a-f]+/0x…/g'

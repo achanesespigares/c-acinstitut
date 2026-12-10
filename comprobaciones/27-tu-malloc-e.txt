@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+en el sitio de a: sí; 0 0 0 0
+mi_calloc(SIZE_MAX / 2, 4): NULL
+(SIZE_MAX / 2) * 4 sin comprobar: 18446744073709551612
+(código de salida 0)

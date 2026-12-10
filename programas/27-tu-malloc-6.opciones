@@ -1,0 +1,1 @@
+{"medir": [{"nombre": "Tu malloc", "opciones": ["palabras.c"]}, {"nombre": "El de glibc", "opciones": ["palabras.c", "-DGLIBC"]}]}
