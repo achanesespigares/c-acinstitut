@@ -40,7 +40,7 @@ function variable(real, mia) {
 function normaliza(real, mio) {
   const r = [], m = [];
   for (const [x, y] of [[real, r], [mio, m]]) y.push({ linea: x.linea, escribe: x.escribe, vuelve: x.vuelve ?? null, nmarcos: x.pila.length,
-    eventos: (x.eventos || []).filter(e => !["fopen", "fclose"].includes(e.tipo)), nbloques: (x.monton || []).length });
+    eventos: x.eventos || [], archivos: x.archivos || null, nbloques: (x.monton || []).length });
   // el montón: cada bloque; los bytes que el intérprete no sabe (??) no cuentan
   (real.monton || []).forEach((br, i) => {
     const bm = (mio.monton || [])[i];
@@ -97,7 +97,8 @@ for (const nombre of nombres) {
   const id = nombre.replace(/\.json$/, "");
   let mia;
   try {
-    mia = ejecuta(real.codigo);
+    // con la misma entrada y los mismos archivos en la carpeta (los del primer paso)
+    mia = ejecuta(real.codigo, { entrada: real.entrada, archivos: real.pasos?.[0]?.archivos });
   } catch (e) {
     if (e instanceof NoSoportado) { resumen.noSoportado.push(`${id}: ${e.message}${e.linea ? " (línea " + e.linea + ")" : ""}`); continue; }
     resumen.falla.push(`${id}: error del intérprete: ${e.stack.split("\n").slice(0, 3).join(" | ")}`);

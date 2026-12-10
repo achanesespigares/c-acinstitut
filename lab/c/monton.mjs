@@ -13,7 +13,9 @@
 //   · un trozo libre en la tcache guarda en sus primeros 8 bytes el siguiente libre, cifrado con
 //     Safe-Linking ((dirección >> 12) ^ siguiente), y en los 8 siguientes una clave al azar
 //     (tcache_key): esos 8 bytes quedan «sin valor». Al sacarlo, glibc pone la clave a cero.
-// Lo que no imita (bins grandes, consolidación, mmap, varios hilos) lanza el error que le pasan.
+//   · un trozo grande (más de 0x410) que se libera pegado al top se junta con él; si no, va a la
+//     «unsorted bin» (el búfer de un FILE al cerrarlo, por ejemplo), y se junta con sus vecinos libres.
+// Lo que no imita (sacar de los bins grandes, mmap, varios hilos) lanza el error que le pasan.
 
 export const INICIO = 0x555555559000;
 const PRIMERO = INICIO + 0x290;           // el primer trozo, después de la tcache_perthread_struct
@@ -22,6 +24,8 @@ const MAX_FAST = 0x80;                    // global_max_fast
 const POR_BIN = 7;                        // mp_.tcache_count
 const MMAP = 128 * 1024;                  // mp_.mmap_threshold
 export const TAM_REGION = 4 * 1024 * 1024;
+const PRIMER_BRK = 0x21000;               // el primer sbrk de malloc: 132 KiB (lo que mide el top al empezar)
+const TOP_PAD = 0x20000;                  // mp_.top_pad: lo que pide de más cada vez que crece
 
 const tamTrozo = n => Math.max(32, (n + 8 + 15) & ~15);
 const cifra = (pos, sig) => (BigInt(pos) >> 12n) ^ BigInt(sig);
@@ -33,11 +37,12 @@ export class Monton {
     this.NoSoportado = noSoportado;
     this.aborta = aborta;               // glibc detecta un error: escribe el mensaje y manda SIGABRT
     this.top = PRIMERO;                 // dónde empieza el trozo top
+    this.fin = INICIO + PRIMER_BRK;     // el final del montón (brk); el tamaño del top es lo que queda
     this.trozos = new Map();            // dirección del trozo → { tam, uso: "vivo" | "tcache" | "fast" }
     this.tcache = new Map();            // tamaño de trozo → [direcciones de trozo], la primera es la cabeza
     this.fast = new Map();
     this.cabecera(INICIO, 0x290);
-    this.cabecera(this.top, TAM_REGION - (this.top - INICIO));
+    this.cabecera(this.top, this.fin - this.top);
   }
 
   cabecera(trozo, tam) {   // el campo size, con PREV_INUSE (todo lo de antes de un trozo está «en uso»)
@@ -76,6 +81,7 @@ export class Monton {
     if (!t) throw new this.NoSoportado("free de una dirección que no devolvió malloc");
     if (t.uso === "tcache") this.aborta("free(): double free detected in tcache 2");
     if (t.uso === "fast" && this.fast.get(t.tam)?.[0] === trozo) this.aborta("double free or corruption (fasttop)");
+    if (t.uso === "unsorted") this.aborta("double free or corruption (!prev)");
     if (t.uso !== "vivo") throw new this.NoSoportado("liberar dos veces un bloque que no está en la tcache");
     this.intFree(trozo);
   }
@@ -96,11 +102,12 @@ export class Monton {
       }
       return p;
     }
+    if (this.trozos.get(trozo + t.tam)?.uso === "unsorted") throw new this.NoSoportado("realloc con un trozo libre grande detrás");
     if (trozo + t.tam === this.top) {           // detrás está el top: crece en el sitio
       this.compruebaTop(trozo + tam);
       this.top = trozo + tam;
       t.tam = tam; this.cabecera(trozo, tam);
-      this.cabecera(this.top, TAM_REGION - (this.top - INICIO));
+      this.cabecera(this.top, this.fin - this.top);
       return p;
     }
     const nuevo = this.intMalloc(tam);          // otro trozo (sin la tcache), copia y libera el viejo
@@ -117,7 +124,9 @@ export class Monton {
   }
 
   compruebaTop(fin) {
-    if (fin > INICIO + TAM_REGION - 32) throw new this.NoSoportado("un montón de más de " + (TAM_REGION >> 20) + " MiB");
+    if (fin > INICIO + TAM_REGION - TOP_PAD - 0x1000) throw new this.NoSoportado("un montón de más de " + (TAM_REGION >> 20) + " MiB");
+    // si el top no llega, malloc pide más al sistema (sysmalloc: lo que falta, más top_pad, en páginas)
+    if (fin + 32 > this.fin) this.fin += Math.ceil((fin - this.top + TOP_PAD + 32 - (this.fin - this.top)) / 0x1000) * 0x1000;
   }
 
   deTcache(tam) {   // tcache_get
@@ -147,11 +156,13 @@ export class Monton {
     }
     if (tam > MAX_TCACHE && [...this.fast.values()].some(f => f.length))
       throw new this.NoSoportado("un bloque grande con trozos en las fastbins (glibc los junta antes)");
+    if ([...this.trozos.values()].some(t => t.uso === "unsorted"))
+      throw new this.NoSoportado("pedir memoria con trozos grandes libres en medio del montón (glibc los reparte antes)");
     const trozo = this.top;
     this.compruebaTop(trozo + tam);
     this.top = trozo + tam;
     this.cabecera(trozo, tam);
-    this.cabecera(this.top, TAM_REGION - (this.top - INICIO));
+    this.cabecera(this.top, this.fin - this.top);
     this.trozos.set(trozo, { tam, uso: "vivo" });
     return trozo + 16;
   }
@@ -179,12 +190,19 @@ export class Monton {
       t.uso = "fast";
       return;
     }
-    if (trozo + tam === this.top) {   // pegado al top: se junta con él
-      this.trozos.delete(trozo);
-      this.top = trozo;
-      this.cabecera(this.top, TAM_REGION - (this.top - INICIO));
+    // un trozo grande: se junta con el libre de antes y con el de después (o con el top)
+    let ini = trozo, fin = trozo + tam;
+    this.trozos.delete(trozo);
+    const antes = [...this.trozos.entries()].find(([d, x]) => d + x.tam === ini && x.uso === "unsorted");
+    if (antes) { ini = antes[0]; this.trozos.delete(antes[0]); }
+    const despues = this.trozos.get(fin);
+    if (despues && despues.uso === "unsorted") { this.trozos.delete(fin); fin += despues.tam; }
+    if (fin === this.top) {   // pegado al top: se junta con él
+      this.top = ini;
+      this.cabecera(this.top, this.fin - this.top);
       return;
     }
-    throw new this.NoSoportado("liberar un bloque grande que no está al final del montón (glibc lo mete en sus bins)");
+    this.trozos.set(ini, { tam: fin - ini, uso: "unsorted" });
+    this.cabecera(ini, fin - ini);
   }
 }

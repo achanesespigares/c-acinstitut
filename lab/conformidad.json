@@ -52,6 +52,7 @@
   "09-struct-5",
   "09-struct-6",
   "10-malloc-1",
+  "10-malloc-2",
   "10-malloc-3",
   "10-malloc-4",
   "10-malloc-5",
@@ -86,6 +87,12 @@
   "15-qsort-4",
   "15-qsort-5",
   "15-qsort-6",
+  "16-archivos-1",
+  "16-archivos-2",
+  "16-archivos-3",
+  "16-archivos-4",
+  "16-archivos-5",
+  "16-archivos-6",
   "17-ejecutable-1",
   "17-ejecutable-2",
   "17-ejecutable-3",
@@ -110,23 +117,14 @@
   "20-pila-4",
   "20-pila-5",
   "20-pila-6",
+  "26-palabras-1",
+  "26-palabras-2",
+  "26-palabras-3",
   "27-tu-malloc-1",
   "27-tu-malloc-2",
   "27-tu-malloc-3"
  ],
  "falla": [],
- "noSoportado": [
-  "10-malloc-2: la función scanf (línea 16, tras 2 pasos)",
-  "16-archivos-1: el tipo FILE (línea 4, tras 0 pasos)",
-  "16-archivos-2: el tipo FILE (línea 4, tras 0 pasos)",
-  "16-archivos-3: el tipo FILE (línea 4, tras 0 pasos)",
-  "16-archivos-4: el tipo FILE (línea 4, tras 0 pasos)",
-  "16-archivos-5: el tipo FILE (línea 4, tras 0 pasos)",
-  "16-archivos-6: el tipo FILE (línea 10, tras 0 pasos)",
-  "26-palabras-1: el tipo FILE (línea 7, tras 1 pasos)",
-  "26-palabras-3: la función strdup (línea 56, tras 19 pasos)"
- ],
- "conocidas": [
-  "26-palabras-2: una condición repartida en dos líneas: gdb se para en las dos, alternando, mientras la comprueba (avisosLab) (paso 19.0.linea: gdb 10 · intérprete 11)"
- ]
+ "noSoportado": [],
+ "conocidas": []
 }

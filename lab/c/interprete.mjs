@@ -11,6 +11,7 @@ import { T, TYPEDEFS, tipoDePalabras, puntero, array, funcion, esEntero, esAritm
 import { preprocesa } from "./preproceso.mjs";
 import * as N from "./numeros.mjs";
 import { Monton } from "./monton.mjs";
+import { Archivos } from "./archivos.mjs";
 
 export class NoSoportado extends Error { constructor(que, linea) { super(que); this.linea = linea; } }
 class Senal extends Error { constructor(senal, extra) { super(senal); this.senal = senal; this.extra = extra; } }
@@ -37,7 +38,13 @@ const MARCO_MAIN = 0x7fffffffecd0;
 const PILA_BASE = 0x7ffffff00000, PILA_FIN = 0x7ffffffff000;
 const RODATA = 0x555555556000;
 const TEXTO = 0x555555555100;
-const DATOS = 0x555555558000;       // .data (con data_start y __dso_handle de crt delante) y, detrás, .bss       // direcciones internas de las funciones (las de verdad no se saben)
+const DATOS = 0x555555558000;
+// FILE de <stdio.h>: gdb lo ve como un struct de 216 bytes (struct _IO_FILE); el programa no mira dentro
+const TIPO_FILE = { k: "struct", union: false, nombre: "FILE", tam: 216, align: 8, completo: true, campos: [] };
+// stdin, stdout y stderr: viven en la biblioteca de C; direcciones internas (no se guardan en variables)
+const STD = { stdin: 0x7ffff7f00000, stdout: 0x7ffff7f00100, stderr: 0x7ffff7f00200 };
+const STD_DE = new Map(Object.entries(STD).map(([k, v]) => [v, k]));
+const ERRORES = { 2: "No such file or directory", 13: "Permission denied", 22: "Invalid argument", 0: "Success" };       // .data (con data_start y __dso_handle de crt delante) y, detrás, .bss       // direcciones internas de las funciones (las de verdad no se saben)
 const MAX_PASOS = 2000;
 const CANARIO = Uint8Array.from([0x00, 0x5c, 0x3a, 0x91, 0x27, 0xe4, 0x6b, 0xd8]);   // el de verdad es aleatorio; su primer byte, siempre 0
 
@@ -61,21 +68,23 @@ const DECLARADAS = {
 };
 for (const [h, fs] of Object.entries(DECLARADAS)) for (const f of fs.split(" ")) if (!BIBLIOTECA[f]) BIBLIOTECA[f] = h;
 const HECHAS = new Set(("malloc calloc realloc free printf puts putchar abs labs exit sqrt pow fabs floor ceil round strlen strcpy strcat strncpy strcmp strncmp strchr strrchr " +
-  "memcpy memmove memset qsort bsearch sprintf snprintf isdigit isalpha isalnum isspace isupper islower ispunct isxdigit isprint iscntrl isgraph toupper tolower atoi atol").split(" "));
+  "memcpy memmove memset qsort bsearch strdup strndup fopen fclose fprintf fputs fputc putc fgets fgetc getc getchar ungetc fscanf scanf sscanf fwrite fread fseek ftell rewind feof ferror fflush perror sprintf snprintf isdigit isalpha isalnum isspace isupper islower ispunct isxdigit isprint iscntrl isgraph toupper tolower atoi atol").split(" "));
 
 const TIPO_DEVUELTO = {
   labs: T.long, atol: T.long, strlen: TYPEDEFS.size_t, sqrt: T.double, pow: T.double, fabs: T.double, floor: T.double, ceil: T.double, round: T.double,
   strcpy: puntero(T.char), strcat: puntero(T.char), strncpy: puntero(T.char), strchr: puntero(T.char), strrchr: puntero(T.char),
   memcpy: puntero(T.void), memmove: puntero(T.void), memset: puntero(T.void), bsearch: puntero(T.void), qsort: T.void,
+  strdup: puntero(T.char), strndup: puntero(T.char), fgets: puntero(T.char), fopen: puntero(TIPO_FILE),
+  fread: TYPEDEFS.size_t, fwrite: TYPEDEFS.size_t, ftell: T.long, rewind: T.void, perror: T.void,
   malloc: puntero(T.void), calloc: puntero(T.void), realloc: puntero(T.void), free: T.void,
 };
 
 const CABECERAS = {
-  "stdio.h": ["NULL", "EOF"], "stdlib.h": ["NULL", "EXIT_SUCCESS", "EXIT_FAILURE"], "stddef.h": ["NULL"],
+  "stdio.h": ["NULL", "EOF", "SEEK_SET", "SEEK_CUR", "SEEK_END", "BUFSIZ"], "stdlib.h": ["NULL", "EXIT_SUCCESS", "EXIT_FAILURE"], "stddef.h": ["NULL"],
   "string.h": ["NULL"], "limits.h": [], "stdbool.h": [], "math.h": [], "stdint.h": [], "stdckdint.h": [],
 };
 const MACROS_DE = {
-  NULL: "((void *)0)", EOF: "(-1)", EXIT_SUCCESS: "0", EXIT_FAILURE: "1",
+  NULL: "((void *)0)", EOF: "(-1)", SEEK_SET: "0", SEEK_CUR: "1", SEEK_END: "2", BUFSIZ: "8192", EXIT_SUCCESS: "0", EXIT_FAILURE: "1",
   INT_MAX: "2147483647", INT_MIN: "(-2147483647 - 1)", UINT_MAX: "4294967295U", CHAR_MAX: "127", CHAR_MIN: "(-128)",
   SCHAR_MAX: "127", SCHAR_MIN: "(-128)", UCHAR_MAX: "255", SHRT_MAX: "32767", SHRT_MIN: "(-32767 - 1)", USHRT_MAX: "65535",
   LONG_MAX: "9223372036854775807L", LONG_MIN: "(-9223372036854775807L - 1L)", ULONG_MAX: "18446744073709551615UL",
@@ -181,6 +190,9 @@ const esAgregado = t => ["arr", "struct"].includes(sinConst(t).k);
 const sinConst = t => (t.constante ? t.sinConst : t);
 // el tipo de los elementos de un array, quitando todas sus dimensiones (char m[2][4] → char)
 const elementoFinal = t => (sinConst(t).k === "arr" ? elementoFinal(sinConst(t).de) : sinConst(t));
+// ¿está dentro de otra && o || (quizá entre paréntesis)? entonces no es el principio de la cadena
+const enLogica = n => { let p = n.parent; while (p && p.type === "parenthesized_expression") p = p.parent;
+  return !!p && p.type === "binary_expression" && ["&&", "||"].includes(p.childForFieldName("operator").type); };
 const esStatic = d => d.children.some(c => c.type === "storage_class_specifier" && c.text === "static");
 const esCharDe1 = t => t.k === "ent" && t.tam === 1;
 const verdad = x => (typeof x.v === "bigint" ? x.v !== 0n : x.v !== 0);
@@ -191,6 +203,7 @@ export function ejecuta(codigo, opciones = {}) {
     codigo,
     compilacion: { orden: "gcc -Wall -Wextra -g -O0 programa.c -o programa", mensajes: "", ok: true },
   };
+  if (opciones.entrada) traza.entrada = opciones.entrada;   // lo que «escribe el usuario»: el visualizador lo enseña
   const pre = preprocesa(codigo, {});
   for (const h of pre.incluidos) for (const m of [...(CABECERAS[h.nombre] || []), ...(MACROS_CABECERA[h.nombre] || [])])
     if (!pre.macros.has(m)) pre.macros.set(m, { cuerpo: MACROS_DE[m] });
@@ -254,6 +267,15 @@ class Programa {
     this.heap = null;                 // el montón, en cuanto se pide memoria
     this.bloques = new Map();         // dirección → { tam, vivo, orden }, como rastro_gdb.py
     this.eventosMonton = [];
+    this.archivos = new Archivos({
+      malloc: n => this.monton().malloc(n), free: p => this.monton().free(p),
+      salida: b => this.escribe(b), NoSoportado, Senal,
+    }, opciones.archivos || [], opciones.entrada || "");
+  }
+
+  monton() {
+    if (!this.heap) this.heap = new Monton(this.mem, NoSoportado, msg => { this.escribe(utf8.encode(msg + "\n")); throw new Senal("SIGABRT", { sinLinea: true }); });
+    return this.heap;
   }
 
   // ── antes de ejecutar: errores de compilación, funciones, literales ──
@@ -570,7 +592,7 @@ class Programa {
         return cst ? conConst(t) : t;
       }
       case "type_identifier": {
-        const t = this.typedefs.get(nodoTipo.text) || TYPEDEFS[nodoTipo.text];
+        const t = this.typedefs.get(nodoTipo.text) || TYPEDEFS[nodoTipo.text] || (nodoTipo.text === "FILE" && this.incluidos.has("stdio.h") ? TIPO_FILE : null);
         if (t) return cst ? conConst(t) : t;
         throw new NoSoportado("el tipo " + nodoTipo.text, linea(nodoTipo));
       }
@@ -753,9 +775,31 @@ class Programa {
       const bloque = v.ambito || cuerpo;
       // una redefinición en un bucle o en una rama necesita un PHI; en línea recta, no. La parte de
       // actualizar de un for (p = p->sig) es un bucle aunque la variable se declare en el mismo for
-      const enBucle = d => ancestros(d, bloque).some(x => ["for_statement", "while_statement", "do_statement", "if_statement", "switch_statement", "conditional_expression"].includes(x.type)) ||
-        (bloque.type === "for_statement" && bloque.childForFieldName("update") && dentro(d, bloque.childForFieldName("update")));
-      v.redefinida = defs.some(enBucle);
+      // GCC construye el SSA «podado»: solo hay PHI donde el valor de antes sigue vivo. En un bucle, si
+      // se usa en el bucle antes de redefinirse (o después del bucle); en una rama, si se usa después
+      const usos = this.usos(cuerpo, v, locales);
+      const rangoEn = (x, L) => {   // el orden en que se ejecuta dentro de una vuelta del bucle
+        if (L.type !== "for_statement") return [0, x.startIndex];
+        const parte = ["condition", "body", "update"].findIndex(c => L.childForFieldName(c) && dentro(x, L.childForFieldName(c)));
+        return [parte, x.startIndex];
+      };
+      const antesQue = (a, b, L) => { const [p, i] = rangoEn(a, L), [q, j] = rangoEn(b, L); return p < q || (p === q && i < j); };
+      const usaAntes = d => d.type === "update_expression" || (d.type === "assignment_expression" && d.childForFieldName("operator").type !== "=");
+      const conPhi = d => {
+        for (const L of ancestros(d, bloque)) {
+          if (["for_statement", "while_statement", "do_statement"].includes(L.type)) {
+            if (usos.some(u => u.startIndex >= L.endIndex)) return true;
+            const dentroDeL = defs.filter(x => dentro(x, L) && !(L.type === "for_statement" && L.childForFieldName("initializer") && dentro(x, L.childForFieldName("initializer"))));
+            const primera = dentroDeL.reduce((m, x) => (!m || antesQue(x, m, L) ? x : m), null);
+            if (usaAntes(primera) || usos.some(u => dentro(u, L) && antesQue(u, primera, L))) return true;
+          } else if (["if_statement", "switch_statement", "conditional_expression"].includes(L.type)) {
+            if (usos.some(u => u.startIndex >= L.endIndex)) return true;
+          }
+        }
+        // la parte de actualizar de un for (p = p->sig), con la variable declarada en el mismo for
+        return bloque.type === "for_statement" && !!bloque.childForFieldName("update") && dentro(d, bloque.childForFieldName("update"));
+      };
+      v.redefinida = defs.some(conPhi);
     }
     const rango = v => (!v.ssa ? 0 : v.redefinida ? 1 : 2);
     const orden = lista => [...lista].sort((a, b) => b.tipo.tam - a.tipo.tam || rango(b) - rango(a) ||
@@ -791,10 +835,27 @@ class Programa {
     const out = [];
     for (const n of descendientes(this.arbol.rootNode, "if_statement", "while_statement", "do_statement", "for_statement")) {
       const c = n.type === "for_statement" ? n.childForFieldName("condition") : n.childForFieldName("condition");
-      if (c && c.startPosition.row !== c.endPosition.row)
+      if (c && c.startPosition.row !== c.endPosition.row && descendientes(c, "call_expression").length)
         out.push(`La condición de la línea ${linea(c)} ocupa varias líneas. gdb se para en ellas, una tras otra, mientras la comprueba; el laboratorio la comprueba de una vez.`);
     }
     return out;
+  }
+
+  // Los sitios donde se lee una variable local (no los que solo le dan valor con =)
+  usos(cuerpo, v, locales) {
+    const resuelve = (nodo) => {
+      let mejor = null;
+      for (const w of locales) if (w.nombre === v.nombre && (!w.ambito || dentro(nodo, w.ambito)) && w.indice < nodo.startIndex && (!mejor || w.indice > mejor.indice)) mejor = w;
+      return mejor;
+    };
+    return descendientes(cuerpo, "identifier").filter(n => {
+      if (n.text !== v.nombre || resuelve(n) !== v) return false;
+      const p = n.parent;
+      if (p.type === "init_declarator" && p.childForFieldName("declarator").id === n.id) return false;
+      if (p.type.endsWith("declarator")) return false;
+      if (p.type === "assignment_expression" && p.childForFieldName("left").id === n.id && p.childForFieldName("operator").type === "=") return false;
+      return true;
+    });
   }
 
   // Los sitios donde se da valor a una variable local (su declaración con valor, asignaciones, ++ y --)
@@ -905,8 +966,9 @@ class Programa {
     try {
       const r = this.llama(main, [], null);
       codigo = Number(BigInt.asIntN(8, r ? r.v : 0n) & 0xffn);
+      this.archivos.alSalir();
     } catch (e) {
-      if (e instanceof Salida) codigo = e.codigo & 0xff;
+      if (e instanceof Salida) { codigo = e.codigo & 0xff; this.archivos.alSalir(); }
       else if (e instanceof Senal) senal = e;
       else if (e instanceof Cortado) { /* el programa sigue: se para la traza */ }
       else if (e instanceof NoSoportado) { noSoportado = { que: e.message, linea: e.linea ?? null }; }
@@ -915,6 +977,7 @@ class Programa {
     this.flush();
     const salida = this.decoder.decode(Uint8Array.from(this.salida));
     const out = { ejecucion: { salida, codigo_salida: codigo }, pasos: this.pasos, cortado: this.pasos.length >= MAX_PASOS };
+    if (this.archivos.disco.size) out.archivos_al_final = this.archivos.carpeta();
     if (noSoportado) { out.noSoportado = noSoportado; out.ejecucion.codigo_salida = null; }
     if (senal) {
       out.ejecucion.codigo_salida = null;
@@ -1012,6 +1075,7 @@ class Programa {
     const glob = this.hayGlobales ? this.globalesEnOrden.map(g => this.fotoGlobal(g)) : null;
     paso.monton = this.fotoMonton(paso.pila, glob || []);
     if (glob) paso.globales = glob;
+    if (this.archivos.disco.size) paso.archivos = this.archivos.carpeta();
     paso.eventos = this.eventosMonton.splice(0);
     paso.escribe = this.decoder.decode(Uint8Array.from(this.salida.slice(this.escrito)), { stream: true });
     this.escrito = this.salida.length;
@@ -1098,6 +1162,7 @@ class Programa {
         d.cadena = new TextDecoder("utf-8").decode(z < 0 ? crudo : crudo.slice(0, z));
       } catch (e) { if (!(e instanceof Senal)) throw e; }
     }
+    if (v && sinConst(t.a) === TIPO_FILE) { const a = this.archivos.estado(Number(v)); if (a) d.archivo = a; }
     if (v) {
       const r = this.mem.regiones.find(r => Number(v) >= r.base && Number(v) < r.base + r.tam);
       if (r && r.soloLectura) d.zona = "solo lectura";
@@ -1243,6 +1308,7 @@ class Programa {
     if (tb.k === "real" && x.lit && x.t.k !== "real" && v !== 0) this.constanteReal(tb.tam);
     this.mem.escribeValor(dir, tb, v);
     if (tb.k === "ptr" && this.funcionEn.has(Number(v))) this.mem.marcaFuncion(dir);
+    if (tb.k === "ptr" && STD_DE.has(Number(v))) throw new NoSoportado("guardar " + STD_DE.get(Number(v)) + " en una variable (su dirección está en la biblioteca de C)");
     return valor(tb, v);
   }
 
@@ -1371,6 +1437,7 @@ class Programa {
         const v = this.busca(n.text, n);
         if (!v) {
           if (this.enumeradores.has(n.text)) return valor(T.int, this.enumeradores.get(n.text));
+          if (STD[n.text] && this.incluidos.has("stdio.h")) return valor(puntero(TIPO_FILE), BigInt(STD[n.text]));
           if (this.funciones.has(n.text)) { const f = this.funciones.get(n.text); return valor(puntero(f.tipo), BigInt(this.dirFuncion.get(f.nombre))); }
           throw new NoSoportado("el nombre " + n.text, linea(n));
         }
@@ -1399,6 +1466,9 @@ class Programa {
       }
       case "binary_expression": {
         const op = n.childForFieldName("operator").type;
+        if ((op === "&&" || op === "||") && n.startPosition.row !== n.endPosition.row && !descendientes(n, "call_expression").length &&
+            !enLogica(n))
+          return valor(T.int, this.logicaEnLineas(n) ? 1n : 0n);
         if (op === "&&" || op === "||") {
           const a = verdad(this.evalua(n.childForFieldName("left")));
           if (op === "&&" && !a) return valor(T.int, 0n);
@@ -1447,6 +1517,31 @@ class Programa {
     }
   }
 
+  // Una condición con && y || repartida en varias líneas, como la recorre gdb: GCC pone el cálculo de
+  // cada operando en su línea y el salto que lo comprueba en la del && o || que lo une, así que gdb se
+  // para cada vez que cambia de línea (9, 10, 9, 10…)
+  logicaEnLineas(n) {
+    const m = this.marco();
+    const en = nodo => { if (linea(nodo) !== m.linea) this.parada(nodo, { forzar: true }); };
+    const logico = x => x.type === "binary_expression" && ["&&", "||"].includes(x.childForFieldName("operator").type);
+    const sinParentesis = x => (x.type === "parenthesized_expression" ? sinParentesis(x.namedChildren[0]) : x);
+    const operando = (x, padre) => {
+      const y = sinParentesis(x);
+      if (logico(y)) return recorre(y);
+      en(y.type === "binary_expression" ? y.childForFieldName("operator") : y);
+      const r = verdad(this.evalua(y));
+      en(padre.childForFieldName("operator"));
+      return r;
+    };
+    const recorre = x => {
+      const op = x.childForFieldName("operator").type;
+      const a = operando(x.childForFieldName("left"), x);
+      if (op === "&&" ? !a : a) return a;
+      return operando(x.childForFieldName("right"), x);
+    };
+    return recorre(n);
+  }
+
   lee(dir, t) {
     const tb = sinConst(t);
     if (tb.k === "arr") return valor(puntero(tb.de), BigInt(dir));
@@ -1465,6 +1560,7 @@ class Programa {
       case "identifier": {
         const v = this.busca(n.text, n);
         if (!v && this.funciones.has(n.text)) return this.funciones.get(n.text).tipo;
+        if (!v && STD[n.text]) return puntero(TIPO_FILE);
         if (!v) throw new NoSoportado("el nombre " + n.text, linea(n));
         return v.tipo;
       }
@@ -1638,7 +1734,7 @@ class Programa {
 
   // malloc, calloc, realloc y free, con el montón de glibc (monton.mjs) y los eventos de la traza
   memoria(nombre, args) {
-    if (!this.heap) this.heap = new Monton(this.mem, NoSoportado, msg => { this.escribe(utf8.encode(msg + "\n")); throw new Senal("SIGABRT", { sinLinea: true }); });
+    this.monton();
     const n = a => Number(convierte(a.v, a.t, TYPEDEFS.size_t));
     const ptr = a => Number(convierte(a.v, a.t, puntero(T.void)));
     if (nombre === "free") {
@@ -1729,6 +1825,98 @@ class Programa {
       case "exit": throw new Salida(Number(convierte(args[0].v, args[0].t, T.int)));
       case "malloc": case "calloc": case "realloc": case "free": return this.memoria(nombre, args);
       case "qsort": this.qsort(args, n); return valor(T.void, 0n);
+      case "strdup": case "strndup": {   // malloc de la biblioteca: no es un malloc del programa (gdb no lo apunta)
+        let t = this.mem.cadena(Number(args[0].v));
+        if (nombre === "strndup") t = t.slice(0, Number(convierte(args[1].v, args[1].t, TYPEDEFS.size_t)));
+        const p = this.monton().malloc(t.length + 1);
+        this.mem.escribe(p, Uint8Array.from([...t, 0]));
+        return valor(puntero(T.char), BigInt(p));
+      }
+      // <stdio.h>: archivos, entrada y salida (archivos.mjs)
+      case "fopen": {
+        const nom = this.decoder.decode(this.mem.cadena(Number(args[0].v))), modo = this.decoder.decode(this.mem.cadena(Number(args[1].v)));
+        const dir = this.archivos.fopen(nom, modo);
+        const ev = { tipo: "fopen", dir, nombre: nom, modo };
+        if (!dir) ev.error = ERRORES[this.archivos.errno] || "error " + this.archivos.errno;
+        this.eventosMonton.push(ev);
+        this.nombresAbiertos = this.nombresAbiertos || new Map();
+        if (dir) this.nombresAbiertos.set(dir, nom);
+        return valor(puntero(TIPO_FILE), BigInt(dir));
+      }
+      case "fclose": {
+        const dir = Number(args[0].v);
+        this.eventosMonton.push({ tipo: "fclose", dir, nombre: this.nombresAbiertos?.get(dir) ?? null });
+        this.nombresAbiertos?.delete(dir);
+        return valor(T.int, BigInt(this.archivos.fclose(dir)));
+      }
+      case "fprintf": {
+        const fmt = this.mem.cadena(Number(args[1].v));
+        const bytes = this.printf(fmt, args.slice(2), n);
+        this.archivos.escribe(this.flujoDe(args[0]), Uint8Array.from(bytes));
+        return valor(T.int, BigInt(bytes.length));
+      }
+      case "fputs": { const t = this.mem.cadena(Number(args[0].v)); this.archivos.escribe(this.flujoDe(args[1]), t); return valor(T.int, 1n); }
+      case "fputc": case "putc": {
+        const c = Number(convierte(args[0].v, args[0].t, T["unsigned char"]));
+        this.archivos.escribe(this.flujoDe(args[1]), Uint8Array.of(c));
+        return valor(T.int, BigInt(c));
+      }
+      case "fwrite": {
+        const tam = Number(convierte(args[1].v, args[1].t, TYPEDEFS.size_t)), k = Number(convierte(args[2].v, args[2].t, TYPEDEFS.size_t));
+        if (!tam || !k) return valor(TYPEDEFS.size_t, 0n);
+        const escritos = this.archivos.escribe(this.flujoDe(args[3]), this.mem.lee(Number(args[0].v), tam * k));
+        return valor(TYPEDEFS.size_t, BigInt(Math.floor(escritos / tam)));
+      }
+      case "fread": {
+        const tam = Number(convierte(args[1].v, args[1].t, TYPEDEFS.size_t)), k = Number(convierte(args[2].v, args[2].t, TYPEDEFS.size_t));
+        if (!tam || !k) return valor(TYPEDEFS.size_t, 0n);
+        const leidos = this.archivos.fread(this.flujoDe(args[3]), tam * k);
+        if (leidos.length) this.mem.escribe(Number(args[0].v), leidos);
+        return valor(TYPEDEFS.size_t, BigInt(Math.floor(leidos.length / tam)));
+      }
+      case "fgets": {
+        const k = Number(convierte(args[1].v, args[1].t, T.int));
+        const linea = this.archivos.fgets(this.flujoDe(args[2]), k);
+        if (!linea) return valor(puntero(T.char), 0n);
+        this.mem.escribe(Number(args[0].v), Uint8Array.from([...linea, 0]));
+        return valor(puntero(T.char), args[0].v);
+      }
+      case "fgetc": case "getc": return valor(T.int, BigInt(this.archivos.fgetc(this.flujoDe(args[0]))));
+      case "getchar": return valor(T.int, BigInt(this.archivos.fgetc("stdin")));
+      case "ungetc": return valor(T.int, BigInt(this.archivos.ungetc(Number(convierte(args[0].v, args[0].t, T.int)), this.flujoDe(args[1]))));
+      case "fscanf": case "scanf": case "sscanf": {
+        let fuente, resto;
+        if (nombre === "sscanf") {
+          const t = this.mem.cadena(Number(args[0].v));
+          let i = 0;
+          fuente = { sig: () => (i < t.length ? t[i++] : -1), mira: () => (i < t.length ? t[i] : -1), devuelve: () => { i--; } };
+          resto = args.slice(1);
+        } else {
+          const f = this.archivos.flujo(nombre === "scanf" ? "stdin" : this.flujoDe(args[0]), nombre);
+          fuente = { sig: () => this.archivos.sig(f), mira: () => this.archivos.mira(f), devuelve: () => { f.rpos--; } };
+          resto = nombre === "scanf" ? args : args.slice(1);
+        }
+        return valor(T.int, BigInt(this.escanea(this.mem.cadena(Number(resto[0].v)), resto.slice(1), fuente, n)));
+      }
+      case "fseek": {
+        const off = Number(convierte(args[1].v, args[1].t, T.long)), desde = Number(convierte(args[2].v, args[2].t, T.int));
+        return valor(T.int, BigInt(this.archivos.fseek(this.flujoDe(args[0]), off, desde)));
+      }
+      case "ftell": return valor(T.long, BigInt(this.archivos.ftell(this.flujoDe(args[0]))));
+      case "rewind": { const f = this.flujoDe(args[0]); this.archivos.fseek(f, 0, 0); this.archivos.flujo(f, "rewind").error = false; return valor(T.void, 0n); }
+      case "feof": return valor(T.int, this.archivos.flujo(this.flujoDe(args[0]), "feof").fin ? 1n : 0n);
+      case "ferror": return valor(T.int, this.archivos.flujo(this.flujoDe(args[0]), "ferror").error ? 1n : 0n);
+      case "fflush": {
+        if (args[0].v === 0n) this.archivos.alSalir();
+        else { const f = this.flujoDe(args[0]); if (typeof f === "number") this.archivos.vacia(this.archivos.flujo(f, "fflush")); }
+        return valor(T.int, 0n);
+      }
+      case "perror": {
+        const msg = ERRORES[this.archivos.errno] || "Unknown error " + this.archivos.errno;
+        const s = args[0].v ? this.decoder.decode(this.mem.cadena(Number(args[0].v))) : "";
+        this.escribe(utf8.encode((s ? s + ": " : "") + msg + "\n"));
+        return valor(T.void, 0n);
+      }
       case "bsearch": return this.bsearch(args, n);
       case "abs": { const x = convierte(args[0].v, args[0].t, T.int); return valor(T.int, convierte(x < 0n ? -x : x, T.int, T.int)); }
       case "labs": { const x = convierte(args[0].v, args[0].t, T.long); return valor(T.long, x < 0n ? -x : x); }
@@ -1874,6 +2062,113 @@ class Programa {
       else return valor(puntero(T.void), BigInt(p));
     }
     return valor(puntero(T.void), 0n);
+  }
+
+  // Un FILE * de los argumentos: la dirección de uno abierto con fopen, o "stdin", "stdout", "stderr"
+  flujoDe(a) { const v = Number(a.v); return STD_DE.get(v) ?? v; }
+
+  // scanf de glibc (vfscanf), para lo que usa el libro: %d %i %u %x %o (con h, hh, l, ll, z), %f %lf
+  // (y e g), %s, %c, %[…], %n y %%, con anchos y *. Devuelve cuántos guarda, o EOF (-1) si la entrada se
+  // acaba antes de la primera conversión
+  escanea(fmt, args, fuente, n) {
+    let k = 0, guardados = 0, leidos = 0, fallo = false;
+    const sig = () => { const c = fuente.sig(); if (c >= 0) leidos++; return c; };
+    const devuelve = () => { fuente.devuelve(); leidos--; };
+    const esEspacio = c => c === 32 || (c >= 9 && c <= 13);
+    const saltaEspacios = () => { let c; while ((c = fuente.mira()) >= 0 && esEspacio(c)) sig(); return c; };
+    const destino = () => { if (k >= args.length) throw new NoSoportado("scanf con menos argumentos que %", linea(n)); return Number(args[k++].v); };
+    for (let i = 0; i < fmt.length && !fallo; i++) {
+      const f = fmt[i];
+      if (esEspacio(f)) { saltaEspacios(); continue; }
+      if (f !== 37) {
+        const c = fuente.mira();
+        if (c < 0) { if (!guardados && !leidos) return -1; break; }
+        if (c !== f) break;
+        sig(); continue;
+      }
+      i++;
+      let suprime = false, ancho = null, largo = "";
+      if (fmt[i] === 42) { suprime = true; i++; }
+      let a = ""; while (fmt[i] >= 48 && fmt[i] <= 57) a += String.fromCharCode(fmt[i++]);
+      if (a) ancho = Number(a);
+      while ("hlLzjt".includes(String.fromCharCode(fmt[i]))) largo += String.fromCharCode(fmt[i++]);
+      const conv = String.fromCharCode(fmt[i]);
+      if (conv === "%") { saltaEspacios(); if (fuente.mira() !== 37) break; sig(); continue; }
+      if (conv === "n") { if (!suprime) this.guarda(destino(), T.int, valor(T.int, BigInt(leidos))); continue; }
+      const max = ancho ?? Infinity;
+      if ("cs[".indexOf(conv) < 0 || conv === "s") {
+        const c = saltaEspacios();
+        if (c < 0) { if (!guardados) return -1; break; }
+      }
+      if ("diuxXo".includes(conv)) {
+        let t = "", c;
+        const base = conv === "x" || conv === "X" ? 16 : conv === "o" ? 8 : conv === "i" ? 0 : 10;
+        if (t.length < max && ((c = fuente.mira()) === 43 || c === 45)) t += String.fromCharCode(sig());
+        const digito = (ch, b) => (b === 16 ? /[0-9a-fA-F]/ : b === 8 ? /[0-7]/ : /[0-9]/).test(ch);
+        let b = base || 10;
+        if (base === 0 && fuente.mira() === 48) { t += String.fromCharCode(sig()); b = 8; const x = fuente.mira(); if (x === 120 || x === 88) throw new NoSoportado("scanf %i con 0x", linea(n)); }
+        while (t.length < max && (c = fuente.mira()) >= 0 && digito(String.fromCharCode(c), b)) t += String.fromCharCode(sig());
+        const cifras = t.replace(/^[+-]/, "");
+        if (!cifras.length) { fallo = true; break; }
+        const neg = t.startsWith("-");
+        let x = 0n; for (const ch of cifras) x = x * BigInt(b) + BigInt(parseInt(ch, b));
+        if (neg) x = -x;
+        if (!suprime) {
+          const sinSigno = "uxXo".includes(conv);
+          const tipo = { hh: sinSigno ? T["unsigned char"] : T["signed char"], h: sinSigno ? T["unsigned short"] : T.short, "": sinSigno ? T["unsigned int"] : T.int,
+            l: sinSigno ? T["unsigned long"] : T.long, ll: sinSigno ? T["unsigned long long"] : T["long long"], z: TYPEDEFS.size_t, j: T.long, t: T.long }[largo];
+          this.mem.escribeValor(destino(), tipo, BigInt.asUintN(tipo.tam * 8, x));
+          guardados++;
+        }
+        continue;
+      }
+      if ("feEgGaA".includes(conv)) {
+        let t = "", c;
+        const toma = re => { while (t.length < max && (c = fuente.mira()) >= 0 && re.test(t + String.fromCharCode(c))) t += String.fromCharCode(sig()); };
+        toma(/^[+-]?\d*\.?\d*$/);
+        if (/\d/.test(t) && t.length < max && ((c = fuente.mira()) === 101 || c === 69)) {
+          t += String.fromCharCode(sig());
+          toma(/^[+-]?\d*\.?\d*[eE][+-]?\d*$/);
+          if (!/[eE][+-]?\d+$/.test(t)) throw new NoSoportado("scanf con un número mal escrito tras la e", linea(n));
+        }
+        if (!/\d/.test(t)) { fallo = true; break; }
+        if (!suprime) {
+          const x = Number(t);
+          if (largo === "l") this.mem.escribeValor(destino(), T.double, x);
+          else if (largo === "") this.mem.escribeValor(destino(), T.float, Math.fround(x));
+          else throw new NoSoportado("scanf %L" + conv, linea(n));
+          guardados++;
+        }
+        continue;
+      }
+      if (conv === "s" || conv === "c" || conv === "[") {
+        let acepta;
+        if (conv === "s") acepta = c => !esEspacio(c);
+        else if (conv === "c") acepta = () => true;
+        else {
+          let j = i + 1, niega = false;
+          if (fmt[j] === 94) { niega = true; j++; }
+          const set = new Set();
+          if (fmt[j] === 93) { set.add(93); j++; }
+          while (j < fmt.length && fmt[j] !== 93) {
+            if (fmt[j + 1] === 45 && fmt[j + 2] !== 93 && j + 2 < fmt.length) { for (let x = fmt[j]; x <= fmt[j + 2]; x++) set.add(x); j += 3; }
+            else set.add(fmt[j++]);
+          }
+          i = j;
+          acepta = c => set.has(c) !== niega;
+        }
+        const lim = conv === "c" ? (ancho ?? 1) : max;
+        const out = [];
+        let c;
+        while (out.length < lim && (c = fuente.mira()) >= 0 && acepta(c)) out.push(sig());
+        if (!out.length) { if (c < 0 && !guardados) return -1; fallo = true; break; }
+        if (conv === "c" && out.length < lim) { fallo = true; }
+        if (!suprime) { this.mem.escribe(destino(), Uint8Array.from(conv === "c" ? out : [...out, 0])); guardados++; }
+        continue;
+      }
+      throw new NoSoportado("scanf con %" + conv, linea(n));
+    }
+    return guardados;
   }
 
   // printf de glibc

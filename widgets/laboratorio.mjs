@@ -18,6 +18,9 @@ const ESTILOS = `
 .lab select{ width:100%; font:400 15px/1.3 var(--texto); padding:8px; border:1.5px solid var(--fila); border-radius:6px; background:#fff; }
 .lab textarea{ width:100%; min-height:16em; font:400 14px/1.6 var(--mono); padding:10px 12px; border:2px solid var(--tinta);
   border-radius:0; background:var(--fondo); color:var(--tinta); resize:vertical; tab-size:4; white-space:pre; overflow:auto; }
+.lab textarea.lab-ent{ min-height:4.8em; }
+.lab-carpeta{ color:var(--sub); font-size:14px; margin-top:4px !important; }
+.lab-carpeta:empty{ display:none; }
 .lab-mandos{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .lab button{ font:600 14px/1 var(--titulo); padding:10px 14px; border-radius:6px; border:1.5px solid var(--tinta); background:#fff; color:var(--tinta); cursor:pointer; }
 .lab button.pri{ background:var(--acento); border-color:var(--acento); color:#fff; }
@@ -35,6 +38,8 @@ const PLANTILLA = `
 <div class="lab-cab"><p class="lab-tit">C en el navegador</p><span class="lab-etq">Laboratorio</span></div>
 <div><label for="lab-ej">Empieza por un ejemplo del libro</label><select id="lab-ej" class="lab-ej"><option>Cargando…</option></select></div>
 <div><label for="lab-cod">Tu programa</label><textarea id="lab-cod" class="lab-cod" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+<div><label for="lab-ent">Entrada · lo que teclea quien lo usa (scanf, fgets…)</label><textarea id="lab-ent" class="lab-ent" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <p class="lab-carpeta"></p></div>
 <div class="lab-mandos"><button class="pri lab-ejecuta">Ejecutar ▶</button><button class="lab-restaura">Volver al ejemplo</button>
   <a class="fuera lab-nube" target="_blank" rel="noopener">Ábrelo con GCC 15.2 en Compiler Explorer ↗</a></div>
 <p class="lab-conf"></p>
@@ -51,10 +56,10 @@ const base = new URL("../", import.meta.url);
 
 // Compiler Explorer abre un estado codificado en la dirección (/clientstate/<base64>), con GCC 15.2 y
 // las mismas opciones que el libro, compilando y ejecutando
-function enLaNube(codigo) {
+function enLaNube(codigo, entrada = "") {
   const estado = { sessions: [{ id: 1, language: "c", source: codigo,
     compilers: [{ id: "cg152", options: "-Wall -Wextra -g -O0" }],
-    executors: [{ arguments: "", stdin: "", compiler: { id: "cg152", libs: [], options: "-Wall -Wextra -g -O0" } }] }] };
+    executors: [{ arguments: "", stdin: entrada, compiler: { id: "cg152", libs: [], options: "-Wall -Wextra -g -O0" } }] }] };
   const json = JSON.stringify(estado).replace(/[\u007F-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
   return "https://godbolt.org/clientstate/" + encodeURIComponent(btoa(json));
 }
@@ -72,10 +77,16 @@ function render({ model, el }) {
   const C = model.get("config") || {};
   el.innerHTML = "<style>" + ESTILOS + '</style><div class="lab">' + PLANTILLA + "</div>";
   const q = s => el.querySelector(s);
-  const sel = q(".lab-ej"), cod = q(".lab-cod"), estado = q(".lab-estado"), salida = q(".lab-salida");
-  const guarda = () => { try { localStorage.setItem("lab-c-codigo", cod.value); localStorage.setItem("lab-c-ejemplo", sel.value); } catch (e) { /* sin almacenamiento */ } };
-  const nube = () => { q(".lab-nube").href = enLaNube(cod.value); };
+  const sel = q(".lab-ej"), cod = q(".lab-cod"), ent = q(".lab-ent"), estado = q(".lab-estado"), salida = q(".lab-salida");
+  const guarda = () => { try { localStorage.setItem("lab-c-codigo", cod.value); localStorage.setItem("lab-c-entrada", ent.value); localStorage.setItem("lab-c-ejemplo", sel.value); } catch (e) { /* sin almacenamiento */ } };
+  const nube = () => { q(".lab-nube").href = enLaNube(cod.value, ent.value); };
+  // cada ejemplo trae su código, su entrada y los archivos de su carpeta (los del primer paso de la traza)
   let ejemplos = {};
+  let carpeta = [];
+  const ponCarpeta = archivos => {
+    carpeta = archivos || [];
+    q(".lab-carpeta").textContent = carpeta.length ? "En la carpeta del programa: " + carpeta.map(a => a.nombre).join(", ") + "." : "";
+  };
 
   // el tabulador escribe cuatro espacios en vez de salir del editor
   cod.addEventListener("keydown", e => {
@@ -86,21 +97,25 @@ function render({ model, el }) {
     cod.selectionStart = cod.selectionEnd = a + 4;
   });
   cod.addEventListener("input", () => { guarda(); nube(); });
+  ent.addEventListener("input", () => { guarda(); nube(); });
 
   // mientras llega un ejemplo, no se puede ejecutar (se ejecutaría el anterior); si se pide otro, el viejo no cuenta
   let pedido = 0;
-  async function ponEjemplo(id) {
+  async function ponEjemplo(id, soloCarpeta = false) {
     const este = ++pedido, boton = q(".lab-ejecuta");
     if (!ejemplos[id]) {
       boton.disabled = true;
       estado.textContent = "Cargando el ejemplo…";
       try {
-        const r = await fetch(new URL("datos/trazas/" + id + ".json", base));
-        ejemplos[id] = (await r.json()).codigo;
-      } finally { if (este === pedido) boton.disabled = false; }
+        const t = await (await fetch(new URL("datos/trazas/" + id + ".json", base))).json();
+        ejemplos[id] = { codigo: t.codigo, entrada: t.entrada || "", archivos: (t.pasos && t.pasos[0] && t.pasos[0].archivos) || [] };
+      } finally { if (este === pedido) { boton.disabled = false; estado.textContent = ""; } }
     }
     if (este !== pedido) return;
-    cod.value = ejemplos[id];
+    ponCarpeta(ejemplos[id].archivos);
+    if (soloCarpeta) return;
+    cod.value = ejemplos[id].codigo;
+    ent.value = ejemplos[id].entrada;
     salida.innerHTML = "";
     estado.textContent = "";
     guarda(); nube();
@@ -116,7 +131,7 @@ function render({ model, el }) {
       const m = await cargaMotor();
       let traza;
       try {
-        traza = m.ejecuta(cod.value);
+        traza = m.ejecuta(cod.value, { entrada: ent.value || undefined, archivos: carpeta });
       } catch (e) {
         if (!(e instanceof m.NoSoportado)) throw e;
         // algo que el intérprete no sabe ni siquiera leer: no hay traza
@@ -155,16 +170,18 @@ function render({ model, el }) {
   return fetch(new URL("lab/conformidad.json", base))
     .then(r => r.json())
     .then(async c => {
-      q(".lab-conf").textContent = "Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en " + c.coincide.length + " de los " + c.total +
-        " programas del libro. En los demás se para donde llega a algo que aún no sabe hacer, y lo dice.";
+      q(".lab-conf").textContent = c.coincide.length === c.total
+        ? "Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en los " + c.total + " programas del libro. Con los tuyos, si llega a algo que aún no sabe hacer, se para y lo dice."
+        : "Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en " + c.coincide.length + " de los " + c.total +
+          " programas del libro. En los demás se para donde llega a algo que aún no sabe hacer, y lo dice.";
       sel.innerHTML = c.coincide.map(id => {
         const n = Number(id.slice(0, 2));
         return '<option value="' + esc(id) + '">' + n + " · " + esc(CAPITULOS[n - 1] || "") + " · programa " + esc(id.split("-").pop()) + "</option>";
       }).join("");
-      let guardado = null, ej = null;
-      try { guardado = localStorage.getItem("lab-c-codigo"); ej = localStorage.getItem("lab-c-ejemplo"); } catch (e) { /* sin almacenamiento */ }
+      let guardado = null, entrada = null, ej = null;
+      try { guardado = localStorage.getItem("lab-c-codigo"); entrada = localStorage.getItem("lab-c-entrada"); ej = localStorage.getItem("lab-c-ejemplo"); } catch (e) { /* sin almacenamiento */ }
       if (ej && c.coincide.includes(ej)) sel.value = ej;
-      if (guardado) { cod.value = guardado; nube(); } else await ponEjemplo(sel.value);
+      if (guardado) { cod.value = guardado; ent.value = entrada || ""; nube(); await ponEjemplo(sel.value, true); } else await ponEjemplo(sel.value);
     })
     .catch(() => { sel.innerHTML = "<option>No se han podido cargar los ejemplos</option>"; });
 }
