@@ -10,6 +10,7 @@ import { Parser, Language } from "../vendor/web-tree-sitter.mjs";
 import { T, TYPEDEFS, tipoDePalabras, puntero, array, funcion, esEntero, esAritmetico, clase, promueve, comun } from "./tipos.mjs";
 import { preprocesa } from "./preproceso.mjs";
 import * as N from "./numeros.mjs";
+import { Monton } from "./monton.mjs";
 
 export class NoSoportado extends Error { constructor(que, linea) { super(que); this.linea = linea; } }
 class Senal extends Error { constructor(senal, extra) { super(senal); this.senal = senal; this.extra = extra; } }
@@ -57,13 +58,14 @@ const DECLARADAS = {
   "assert.h": "assert", "stdckdint.h": "ckd_add ckd_sub ckd_mul", "setjmp.h": "setjmp longjmp", "signal.h": "signal raise",
 };
 for (const [h, fs] of Object.entries(DECLARADAS)) for (const f of fs.split(" ")) if (!BIBLIOTECA[f]) BIBLIOTECA[f] = h;
-const HECHAS = new Set(("printf puts putchar abs labs exit sqrt pow fabs floor ceil round strlen strcpy strcat strncpy strcmp strncmp strchr strrchr " +
+const HECHAS = new Set(("malloc calloc realloc free printf puts putchar abs labs exit sqrt pow fabs floor ceil round strlen strcpy strcat strncpy strcmp strncmp strchr strrchr " +
   "memcpy memmove memset sprintf snprintf isdigit isalpha isalnum isspace isupper islower ispunct isxdigit isprint iscntrl isgraph toupper tolower atoi atol").split(" "));
 
 const TIPO_DEVUELTO = {
   labs: T.long, atol: T.long, strlen: TYPEDEFS.size_t, sqrt: T.double, pow: T.double, fabs: T.double, floor: T.double, ceil: T.double, round: T.double,
   strcpy: puntero(T.char), strcat: puntero(T.char), strncpy: puntero(T.char), strchr: puntero(T.char), strrchr: puntero(T.char),
   memcpy: puntero(T.void), memmove: puntero(T.void), memset: puntero(T.void),
+  malloc: puntero(T.void), calloc: puntero(T.void), realloc: puntero(T.void), free: T.void,
 };
 
 const CABECERAS = {
@@ -103,6 +105,8 @@ class Memoria {
   }
   lee(dir, n) { const r = this.busca(dir, n); return r.b.slice(dir - r.base, dir - r.base + n); }
   escribe(dir, bytes) { const r = this.busca(dir, bytes.length, true); r.b.set(bytes, dir - r.base); r.def.fill(1, dir - r.base, dir - r.base + bytes.length); }
+  leeDef(dir, n) { const r = this.busca(dir, n); return r.def.slice(dir - r.base, dir - r.base + n); }
+  copia(dir, bytes, def) { const r = this.busca(dir, bytes.length, true); r.b.set(bytes, dir - r.base); r.def.set(def, dir - r.base); }
   // bytes que el programa aún no ha escrito (en la pila de verdad hay restos de antes)
   olvida(dir, n) { const r = this.busca(dir, n); r.def.fill(0, dir - r.base, dir - r.base + n); }
   definido(dir, n) { const r = this.busca(dir, n); for (let i = dir - r.base; i < dir - r.base + n; i++) if (!r.def[i]) return false; return true; }
@@ -165,7 +169,9 @@ function convierte(v, de, a) {
 }
 const valor = (t, v) => ({ t, v });
 // const: gdb lo escribe en el nombre del tipo («const char»); para calcular no cuenta
-const conConst = t => (t.constante ? t : { ...t, nombre: "const " + t.nombre, constante: true, sinConst: t });
+const conConst = t => (t.constante ? t : Object.assign(Object.create(t), { nombre: "const " + t.nombre, constante: true, sinConst: t }));
+const conNombre = (t, nombre) => Object.assign(Object.create(t), { nombre, base: t.nombre });
+const esAgregado = t => ["arr", "struct"].includes(sinConst(t).k);
 const sinConst = t => (t.constante ? t.sinConst : t);
 const esCharDe1 = t => t.k === "ent" && t.tam === 1;
 const verdad = x => (typeof x.v === "bigint" ? x.v !== 0n : x.v !== 0);
@@ -181,24 +187,31 @@ export function ejecuta(codigo, opciones = {}) {
     if (!pre.macros.has(m)) pre.macros.set(m, { cuerpo: MACROS_DE[m] });
   const texto = preprocesa(codigo, Object.fromEntries([...pre.macros].filter(([k, v]) => !v.linea).map(([k, v]) => [k, v.cuerpo]))).texto;
   const arbol = parser.parse(texto);
-  const prog = new Programa(arbol, texto, pre.incluidos.map(h => h.nombre), opciones);
-  try {
-    prog.analiza();
-  } catch (e) {
-    if (e instanceof ErrorCompila) {
-      traza.compilacion.ok = false;
-      traza.compilacion.mensajes = mensajeGcc(codigo, e);
-      return traza;
+  let prog = null, alinea = 1;
+  for (let vuelta = 0; vuelta < 3; vuelta++) {
+    prog = new Programa(arbol, texto, pre.incluidos.map(h => h.nombre), { ...opciones, alineaRodata: alinea });
+    try {
+      prog.analiza();
+    } catch (e) {
+      if (e instanceof ErrorCompila) {
+        traza.compilacion.ok = false;
+        traza.compilacion.mensajes = mensajeGcc(codigo, e);
+        return traza;
+      }
+      if (e instanceof ErrorEnlace) {   // compila, pero el enlazador no encuentra la función
+        traza.compilacion.ok = false;
+        traza.compilacion.mensajes = `/usr/bin/ld: programa.o: in function \`${e.desde}':\nprograma.c:${e.linea}:(.text): undefined reference to \`${e.message}'\ncollect2: error: ld returned 1 exit status\n`;
+        return traza;
+      }
+      throw e;
     }
-    if (e instanceof ErrorEnlace) {   // compila, pero el enlazador no encuentra la función
-      traza.compilacion.ok = false;
-      traza.compilacion.mensajes = `/usr/bin/ld: programa.o: in function \`${e.desde}':\nprograma.c:${e.linea}:(.text): undefined reference to \`${e.message}'\ncollect2: error: ld returned 1 exit status\n`;
-      return traza;
-    }
-    throw e;
+    var r = prog.corre();
+    // las constantes de coma flotante van al final de .rodata, pero alinean su principio: si el
+    // programa ha usado alguna, los textos empiezan más allá; se ejecuta otra vez con la alineación buena
+    if (prog.alineaNecesaria <= alinea) break;
+    alinea = prog.alineaNecesaria;
   }
   traza.compilacion.mensajes = prog.avisos.join("");
-  const r = prog.corre();
   Object.assign(traza, r);
   const avisos = prog.avisosLab();
   if (avisos.length) traza.avisos = avisos;
@@ -213,6 +226,9 @@ class Programa {
     this.opciones = opciones;
     this.mem = new Memoria();
     this.funciones = new Map();       // nombre → { nodo, tipo, declaradaEn }
+    this.structs = new Map();         // «struct nodo» → su tipo (el mismo objeto, aunque se complete después)
+    this.typedefs = new Map();        // Alumno → su tipo, con ese nombre
+    this.enumeradores = new Map();    // ROJO → su valor
     this.declaradas = new Map();      // nombre → índice donde se declara (para la declaración implícita)
     this.avisos = [];
     this.literales = new Map();       // texto (bytes en hex) → dirección en .rodata
@@ -223,6 +239,9 @@ class Programa {
     this.decoder = new TextDecoder("utf-8");
     this.vuelve = null;
     this.ultimaParada = null;
+    this.heap = null;                 // el montón, en cuanto se pide memoria
+    this.bloques = new Map();         // dirección → { tam, vivo, orden }, como rastro_gdb.py
+    this.eventosMonton = [];
   }
 
   // ── antes de ejecutar: errores de compilación, funciones, literales ──
@@ -244,6 +263,7 @@ class Programa {
         this.funciones.set(nombre, { nodo: n, tipo, nombre });
         if (!this.declaradas.has(nombre)) this.declaradas.set(nombre, n.startIndex);
       } else if (n.type === "declaration") {
+        if (!n.childrenForFieldName("declarator").length) { this.tipoBase(n.childForFieldName("type"), n); continue; }
         for (const d of n.childrenForFieldName("declarator")) {
           const { nombre, tipo } = this.declarador(d, this.tipoBase(n.childForFieldName("type"), n));
           if (tipo.k === "fun") { if (!this.declaradas.has(nombre)) this.declaradas.set(nombre, n.startIndex); }
@@ -251,8 +271,10 @@ class Programa {
         }
       } else if (n.type === "comment" || n.type === "preproc_include" || n.type === "preproc_def" || n.type === "preproc_call") {
         // nada
-      } else if (n.type === "type_definition" || n.type === "struct_specifier" || n.type === "enum_specifier") {
-        throw new NoSoportado(n.type, linea(n));
+      } else if (n.type === "struct_specifier" || n.type === "union_specifier" || n.type === "enum_specifier") {
+        this.tipoBase(n);
+      } else if (n.type === "type_definition") {
+        this.typedef(n);
       } else if (n.type !== ";") {
         throw new NoSoportado(n.type, linea(n));
       }
@@ -270,6 +292,14 @@ class Programa {
       throw new ErrorCompila(`implicit declaration of function '${nombre}' [-Wimplicit-function-declaration]`, linea(f), f.startPosition.column + 1,
         { nodo: f, ancho: nombre.length, cabecera: BIBLIOTECA[nombre], funcion: nombre });
     }
+    // un struct no se compara ni se suma: GCC da un error
+    for (const b of descendientes(raiz, "binary_expression")) {
+      const op = b.childForFieldName("operator");
+      const ta = this.tipoEstatico(b.childForFieldName("left")), tb = this.tipoEstatico(b.childForFieldName("right"));
+      if ((ta && sinConst(ta).k === "struct") || (tb && sinConst(tb).k === "struct"))
+        throw new ErrorCompila(`invalid operands to binary ${op.type} (have '${(ta || T.int).nombre}' and '${(tb || T.int).nombre}')`,
+          linea(op), op.startPosition.column + 1, { nodo: op, ancho: op.type.length });
+    }
     for (const llamada of descendientes(raiz, "call_expression")) {
       const f = llamada.childForFieldName("function");
       if (f.type === "identifier" && !this.funciones.has(f.text) && !BIBLIOTECA[f.text] && !this.esVariableVisible(llamada, f.text))
@@ -277,6 +307,27 @@ class Programa {
           throw new ErrorEnlace(f.text, linea(f), g ? (descendientes(g.childForFieldName("declarator"), "identifier")[0] || {}).text : "main"); }
     }
     this.colocaLiterales();
+  }
+
+  // El tipo declarado de un nombre, sin ejecutar (para los errores de compilación). Solo nombres sueltos.
+  tipoEstatico(n) {
+    if (n.type === "parenthesized_expression") return this.tipoEstatico(n.namedChildren[0]);
+    if (n.type !== "identifier") return null;
+    let f = n;
+    while (f && f.type !== "function_definition") f = f.parent;
+    if (!f) return null;
+    let mejor = null;
+    for (const d of descendientes(f, "declaration", "parameter_declaration")) {
+      if (d.startIndex > n.startIndex) continue;
+      const ambito = d.type === "parameter_declaration" ? f : ambitoDe(d) || f;
+      if (!dentro(n, ambito)) continue;
+      for (const c of d.childrenForFieldName("declarator")) {
+        let r;
+        try { r = this.declarador(c, this.tipoBase(d.childForFieldName("type"), d)); } catch (e) { continue; }
+        if (r.nombre === n.text && (!mejor || d.startIndex > mejor.i)) mejor = { i: d.startIndex, t: arregla(r.tipo) };
+      }
+    }
+    return mejor && mejor.t;
   }
 
   esVariableVisible(nodo, nombre) {
@@ -290,10 +341,18 @@ class Programa {
   // Los literales de texto, en .rodata, en el orden en que los escribe GCC: los de cada función, por orden
   colocaLiterales() {
     this.rodata = this.mem.region(RODATA, 0x1000, ".rodata", true);
-    let dir = RODATA + 4;   // los 4 primeros bytes son _IO_stdin_used
+    // los 4 primeros bytes son _IO_stdin_used (de crt1.o); la .rodata del programa empieza alineada a
+    // lo que pida lo más exigente que lleve: un texto de 31 bytes o más (ix86_constant_alignment)
+    // va alineado a 8, y las constantes double, a 8 (16 las máscaras de signo)
+    const largos = this.literalesEnOrden().some(l => this.bytesLiteral(l).length >= 31);
+    this.alineaNecesaria = this.opciones.alineaRodata || 1;
+    let dir = RODATA + 4;
+    const alinea = Math.max(this.alineaNecesaria, largos ? 8 : 1);
+    dir = Math.ceil(dir / alinea) * alinea;
     const pon = bytes => {
       const k = hex(bytes);
       if (this.literales.has(k)) return;
+      if (bytes.length >= 31) dir = Math.ceil(dir / 8) * 8;
       this.rodata.b.set(bytes, dir - RODATA);
       this.literales.set(k, dir);
       dir += bytes.length;
@@ -380,17 +439,99 @@ class Programa {
         if (!t) throw new NoSoportado("el tipo " + nodoTipo.text, linea(nodoTipo));
         return cst ? conConst(t) : t;
       }
-      case "type_identifier":
-        if (TYPEDEFS[nodoTipo.text]) return cst ? conConst(TYPEDEFS[nodoTipo.text]) : TYPEDEFS[nodoTipo.text];
+      case "type_identifier": {
+        const t = this.typedefs.get(nodoTipo.text) || TYPEDEFS[nodoTipo.text];
+        if (t) return cst ? conConst(t) : t;
         throw new NoSoportado("el tipo " + nodoTipo.text, linea(nodoTipo));
+      }
+      case "struct_specifier": case "union_specifier": {
+        const t = this.tipoStruct(nodoTipo);
+        return cst ? conConst(t) : t;
+      }
+      case "enum_specifier": {
+        const t = this.tipoEnum(nodoTipo);
+        return cst ? conConst(t) : t;
+      }
       default:
         throw new NoSoportado("el tipo " + nodoTipo.text, linea(nodoTipo));
     }
   }
 
+  // struct y union: los campos se colocan como en x86-64 (cada uno en un múltiplo de su alineación;
+  // el tamaño, redondeado a la del más exigente). Un mismo «struct nodo» es siempre el mismo objeto.
+  tipoStruct(n) {
+    const union = n.type === "union_specifier";
+    const nombre = n.childForFieldName("name")?.text;
+    const cuerpo = n.childForFieldName("body");
+    const clave = (union ? "union " : "struct ") + nombre;
+    let t = nombre ? this.structs.get(clave) : null;
+    if (!t) {
+      t = { k: "struct", union, nombre: nombre ? clave : (union ? "union {...}" : "struct {...}"), tam: 0, align: 1, completo: false };
+      if (nombre) this.structs.set(clave, t);
+    }
+    if (!cuerpo) return t;
+    if (t.completo && t.nodoDef === n.id) return t;   // la misma definición, leída otra vez
+    if (t.completo) throw new ErrorCompila(`redefinition of '${clave}'`, linea(n), n.startPosition.column + 1, { nodo: n, ancho: 6 });
+    const campos = [];
+    let off = 0, al = 1;
+    for (const f of cuerpo.namedChildren) {
+      if (f.type === "comment") continue;
+      if (f.type !== "field_declaration") throw new NoSoportado("esto dentro de un struct: " + f.type, linea(f));
+      if (f.children.some(c => c.type === "bitfield_clause")) throw new NoSoportado("campos de bits", linea(f));
+      const base = this.tipoBase(f.childForFieldName("type"), f);
+      const decls = f.childrenForFieldName("declarator");
+      if (!decls.length) throw new NoSoportado("structs o unions anónimos dentro de otro", linea(f));
+      for (const d of decls) {
+        const r = this.declarador(d, base);
+        const ft = arregla(r.tipo);
+        if (ft.k === "arr" && ft.n === 0) throw new NoSoportado("arrays sin tamaño al final de un struct", linea(f));
+        if (ft.k === "struct" && !ft.completo) throw new ErrorCompila(`field '${r.nombre}' has incomplete type`, linea(d), d.startPosition.column + 1, { nodo: d, ancho: r.nombre.length });
+        const a = ft.align;
+        al = Math.max(al, a);
+        const desp = union ? 0 : Math.ceil(off / a) * a;
+        campos.push({ nombre: r.nombre, tipo: ft, desp });
+        off = union ? Math.max(off, ft.tam) : desp + ft.tam;
+      }
+    }
+    if (!campos.length) throw new NoSoportado("un struct vacío", linea(n));
+    Object.assign(t, { campos, align: al, tam: Math.ceil(off / al) * al, completo: true, nodoDef: n.id });
+    return t;
+  }
+
+  // enum: un entero (unsigned int si ningún valor es negativo, como GCC), con sus constantes
+  tipoEnum(n) {
+    const nombre = n.childForFieldName("name")?.text;
+    const clave = "enum " + nombre;
+    let t = nombre ? this.structs.get(clave) : null;
+    const cuerpo = n.childForFieldName("body");
+    if (!t) {
+      t = { k: "ent", nombre: nombre ? clave : "enum {...}", tam: 4, align: 4, sig: false, enum: true };
+      if (nombre) this.structs.set(clave, t);
+    }
+    if (cuerpo) {
+      let v = 0n;
+      for (const e of cuerpo.namedChildren.filter(c => c.type === "enumerator")) {
+        const val = e.childForFieldName("value");
+        if (val) v = this.evalua(val).v;
+        this.enumeradores.set(e.childForFieldName("name").text, v);
+        if (v < 0n) t.sig = true;
+        v += 1n;
+      }
+    }
+    return t;
+  }
+
+  typedef(n) {
+    const base = this.tipoBase(n.childForFieldName("type"), n);
+    for (const d of n.childrenForFieldName("declarator")) {
+      const r = this.declarador(d, base);
+      this.typedefs.set(r.nombre, conNombre(arregla(r.tipo), r.nombre));
+    }
+  }
+
   declarador(d, base) {
     switch (d.type) {
-      case "identifier": return { nombre: d.text, tipo: base, nodo: d };
+      case "identifier": case "field_identifier": case "type_identifier": return { nombre: d.text, tipo: base, nodo: d };
       case "init_declarator": return this.declarador(d.childForFieldName("declarator"), base);
       case "pointer_declarator": {
         let p = puntero(base);
@@ -442,6 +583,7 @@ class Programa {
     const cuerpo = def.childForFieldName("body");
     for (const d of descendientes(cuerpo, "declaration")) {
       const bt = this.tipoBase(d.childForFieldName("type"), d);
+      if (!d.childrenForFieldName("declarator").length) continue;
       for (const c of d.childrenForFieldName("declarator")) {
         const r = this.declarador(c, bt);
         let t = arregla(r.tipo, c.type === "init_declarator" ? c.childForFieldName("value") : null, this);
@@ -453,7 +595,8 @@ class Programa {
     }
     // ¿lleva canario? (-fstack-protector-strong: arrays o variables cuya dirección se toma)
     const direcciones = new Set(descendientes(cuerpo, "pointer_expression").filter(p => p.child(0).type === "&" && p.childForFieldName("argument").type === "identifier").map(p => p.childForFieldName("argument").text));
-    const protegida = locales.some(v => v.tipo.k === "arr" || direcciones.has(v.nombre)) || params.some(p => direcciones.has(p.nombre));
+    const fase = v => faseProtector(v.tipo);
+    const protegida = locales.some(v => fase(v) > 0 || direcciones.has(v.nombre)) || params.some(p => direcciones.has(p.nombre));
     // Cómo coloca GCC 15 -O0 las variables (cfgexpand.cc, stack_var_cmp): de arriba abajo, por tamaño
     // de mayor a menor; a igual tamaño, primero las que viven en SSA (las que no son arrays ni tienen
     // su dirección tomada) y luego las demás. Entre las SSA manda el número de versión: primero las que
@@ -462,7 +605,7 @@ class Programa {
     // la declarada después va arriba. Con canario (rbp-8, o rbp-24 si la función guarda rbx), primero
     // van los arrays de char, luego los demás arrays y por último el resto.
     for (const v of locales) {
-      v.ssa = v.tipo.k !== "arr" && !direcciones.has(v.nombre);
+      v.ssa = !esAgregado(v.tipo) && !direcciones.has(v.nombre);
       const defs = this.definiciones(cuerpo, v, locales);
       v.primeraDef = defs.length ? defs[0].startIndex : v.indice;
       const bloque = v.ambito || cuerpo;
@@ -475,15 +618,22 @@ class Programa {
     let off = (rbx ? 16 : 0) + (protegida ? 8 : 0);
     const sube = (tam, al) => { off = Math.ceil((off + tam) / al) * al; return -off; };
     const fases = protegida
-      ? [locales.filter(v => v.tipo.k === "arr" && esCharDe1(v.tipo.de)), locales.filter(v => v.tipo.k === "arr" && !esCharDe1(v.tipo.de)), locales.filter(v => v.tipo.k !== "arr")]
+      ? [locales.filter(v => fase(v) === 1), locales.filter(v => fase(v) === 2), locales.filter(v => fase(v) === 0)]
       : [locales];
-    for (const fase of fases) for (const v of orden(fase)) v.desp = sube(v.tipo.tam, v.tipo.k === "arr" && v.tipo.tam >= 16 ? 16 : v.tipo.align);
+    // un array, struct o union de 16 bytes o más, alineado a 16 (ix86_local_alignment)
+    for (const fs of fases) for (const v of orden(fs)) v.desp = sube(v.tipo.tam, esAgregado(v.tipo) && v.tipo.tam >= 16 ? 16 : v.tipo.align);
     if (off > 0) off = Math.ceil(off / 16) * 16;
-    // los parámetros pequeños (char, short, bool) ocupan un hueco de 4 bytes; el valor, en su primer byte
-    for (const p of params) p.desp = sube(Math.max(p.tipo.tam, 4), Math.max(p.tipo.align, 4));
+    // los parámetros pequeños (char, short, bool) ocupan un hueco de 4 bytes; el valor, en su primer byte.
+    // Un struct de más de 16 bytes no llega en registros (clase MEMORY del ABI): quien llama lo copia
+    // en su pila, justo encima de la dirección de vuelta, en rbp+16 de la función llamada
+    let enPila = 0;
+    for (const p of params) {
+      if (sinConst(p.tipo).k === "struct" && p.tipo.tam > 16) { p.desp = 16 + enPila; enPila += Math.ceil(p.tipo.tam / 8) * 8; continue; }
+      p.desp = sube(Math.max(p.tipo.tam, 4), Math.max(p.tipo.align, 4));
+    }
     const total = Math.ceil(off / 16) * 16;
     const llama = descendientes(cuerpo, "call_expression").length > 0;
-    f.colocacion = { params, locales, tamMarco: total, canario: protegida ? (rbx ? 24 : 8) : 0 };
+    f.colocacion = { params, locales, tamMarco: total, canario: protegida ? (rbx ? 24 : 8) : 0, enPila };
     return f.colocacion;
   }
 
@@ -517,13 +667,24 @@ class Programa {
   // GCC -O0 guarda rbx (push rbx) cuando un valor intermedio tiene que sobrevivir a una llamada:
   // a la izquierda de un operador hay algo calculado y a la derecha, una llamada
   guardaRbx(cuerpo) {
-    const trivial = n => ["identifier", "number_literal", "char_literal", "string_literal", "true", "false", "null"].includes(n.type) ||
-      (n.type === "parenthesized_expression" && trivial(n.namedChildren[0]));
+    // lo que no necesita un registro: un nombre, una constante, sizeof, &x, o eso mismo con un cast
+    const trivial = n => ["identifier", "number_literal", "char_literal", "string_literal", "concatenated_string", "true", "false", "null", "sizeof_expression"].includes(n.type) ||
+      (n.type === "parenthesized_expression" && trivial(n.namedChildren[0])) ||
+      (n.type === "cast_expression" && trivial(n.childForFieldName("value"))) ||
+      (n.type === "pointer_expression" && n.child(0).type === "&" && n.childForFieldName("argument").type === "identifier");
+    const conLlamada = n => n.type === "call_expression" || descendientes(n, "call_expression").length > 0;
     for (const b of descendientes(cuerpo, "binary_expression")) {
       const op = b.childForFieldName("operator").type;
       if (op === "&&" || op === "||") continue;
       const iz = b.childForFieldName("left"), de = b.childForFieldName("right");
-      if (!trivial(iz) && (de.type === "call_expression" || descendientes(de, "call_expression").length)) return true;
+      if (!trivial(iz) && conLlamada(de)) return true;
+    }
+    // los argumentos se calculan de derecha a izquierda: si uno con una llamada tiene a su derecha
+    // algo calculado, ese valor tiene que sobrevivir a la llamada
+    for (const c of descendientes(cuerpo, "call_expression")) {
+      const args = c.childForFieldName("arguments").namedChildren.filter(a => a.type !== "comment");
+      for (let i = 0; i < args.length; i++)
+        if (conLlamada(args[i]) && args.slice(i + 1).some(a => !trivial(a))) return true;
     }
     return false;
   }
@@ -531,6 +692,9 @@ class Programa {
   // ── la ejecución ──
   corre() {
     this.pila = this.mem.region(PILA_BASE, PILA_FIN - PILA_BASE, "pila");
+    // la pila de antes de main tiene lo que dejó el arranque del programa: no se sabe
+    this.pila.def.fill(0);
+    this.bajo = PILA_FIN;             // lo más bajo de la pila que han escrito las funciones del programa
     const main = this.funciones.get("main");
     let codigo = 0;
     let senal = null, noSoportado = null;
@@ -561,12 +725,17 @@ class Programa {
   llama(f, args, desde) {
     const col = this.colocacion(f);
     const llamante = this.marcos[this.marcos.length - 1];
-    const marco = llamante ? llamante.marco - llamante.f.colocacion.tamMarco - 16 : MARCO_MAIN;
+    const marco = llamante ? llamante.marco - llamante.f.colocacion.tamMarco - col.enPila - 16 : MARCO_MAIN;
     const m = { f, marco, ambitos: [new Map()], vars: [], linea: linea(f.nodo), nodo: null };
+    if (llamante) {
+      this.palabraPila(marco, BigInt(llamante.marco));          // el rbp guardado de quien llama
+      this.mem.olvida(marco + 8, 8);                             // la dirección de vuelta: en .text, no se sabe
+    }
+    this.bajo = Math.min(this.bajo, marco - col.tamMarco);
     // los parámetros, en sus sitios
     col.params.forEach((p, i) => {
       const v = { nombre: p.nombre, tipo: p.tipo, dir: marco + p.desp, linea: linea(p.nodo), argumento: true, ambito: null };
-      this.mem.escribeValor(v.dir, p.tipo, convierte(args[i].v, args[i].t, p.tipo));
+      this.guarda(v.dir, p.tipo, args[i]);
       m.vars.push(v);
       m.ambitos[0].set(p.nombre, v);
     });
@@ -578,8 +747,7 @@ class Programa {
       m.porDecl.set(l.decl.id, v);
     }
     if (this.marcos.length > 2000) throw new Senal("SIGSEGV");
-    this.mem.olvida(marco - col.tamMarco - 16, col.tamMarco + 16);
-    if (col.canario) this.mem.escribe(marco - col.canario, CANARIO);
+    if (col.canario) { this.mem.escribe(marco - col.canario, CANARIO); this.mem.olvida(marco - col.canario + 1, 7); }   // el canario: un 0 y 7 bytes al azar
     this.marcos.push(m);
     let ret = null;
     try {
@@ -597,6 +765,7 @@ class Programa {
       throw new Senal("SIGABRT", { sinLinea: true });
     }
     this.marcos.pop();
+    if (this.marcos.length) this.marco().volvio = true;
     const tret = f.tipo.ret;
     if (tret.k === "void") this.vuelve = { funcion: f.nombre, tipo: "void" };
     else {
@@ -623,9 +792,12 @@ class Programa {
     if (!forzar && this.ultimaParada && this.ultimaParada.marco === m && this.ultimaParada.linea === l && !this.vuelve) return;
     m.linea = l;
     m.nodo = nodo;
+    m.volvio = false;
     if (this.pasos.length >= MAX_PASOS) throw new Cortado();
     const paso = { linea: l, pila: [], monton: [], escribe: "", eventos: [] };
     for (let i = this.marcos.length - 1; i >= 0; i--) paso.pila.push(this.fotoMarco(this.marcos[i]));
+    paso.monton = this.fotoMonton(paso.pila);
+    paso.eventos = this.eventosMonton.splice(0);
     paso.escribe = this.decoder.decode(Uint8Array.from(this.salida.slice(this.escrito)), { stream: true });
     this.escrito = this.salida.length;
     if (this.vuelve) { paso.vuelve = this.vuelve; this.vuelve = null; }
@@ -634,7 +806,10 @@ class Programa {
   }
 
   fotoMarco(m) {
-    const visibles = m.vars.filter(v => !v.ambito || (m.nodo && dentro(m.nodo, v.ambito)));
+    let visibles = m.vars.filter(v => !v.ambito || (m.nodo && dentro(m.nodo, v.ambito)));
+    // si dos tienen el mismo nombre, gdb enseña la del bloque más de dentro
+    const tapa = (a, b) => a !== b && a.nombre === b.nombre && b.ambito && (!a.ambito || (dentro(b.ambito, a.ambito) && b.ambito.id !== a.ambito.id));
+    visibles = visibles.filter(a => !visibles.some(b => tapa(a, b)));
     const ordenadas = [...visibles.filter(v => v.argumento), ...visibles.filter(v => !v.argumento).sort((a, b) => a.decl.startIndex - b.decl.startIndex)];
     return { funcion: m.f.nombre, linea: m.linea, variables: ordenadas.map(v => this.fotoVariable(v)), marco: m.marco };
   }
@@ -655,7 +830,7 @@ class Programa {
       d.sinValor = true;
       const def = this.mem.busca(dir, t.tam).def, base = this.mem.busca(dir, t.tam).base;
       d.bytes = Array.from(bytes, (b, i) => def[dir - base + i] ? b.toString(16).padStart(2, "0") : "??").join("");
-      if (tb.k !== "arr") return d;
+      if (tb.k !== "arr" && tb.k !== "struct") return d;
     }
     if (tb.k === "arr") {
       d.elementos = [];
@@ -670,7 +845,14 @@ class Programa {
       if (Number.isFinite(x)) d.exacto = N.exacto(x);
     } else if (tb.k === "bool") d.valor = this.mem.leeValor(dir, tb) ? "true" : "false";
     else if (tb.k === "ent") d.valor = Number(this.mem.leeValor(dir, tb));
-    else if (tb.k === "ptr") Object.assign(d, this.describePuntero(tb, this.mem.leeValor(dir, tb)));
+    else if (tb.k === "ptr") {
+      Object.assign(d, this.describePuntero(tb, this.mem.leeValor(dir, tb)));
+      Object.defineProperty(d, "tipoDestino", { value: tb.a, enumerable: false });   // para dar tipo a los bloques; no sale en la traza
+    }
+    else if (tb.k === "struct") {
+      d.clase = tb.union ? "union" : "struct";
+      d.campos = tb.campos.map(c => Object.assign(this.describe(dir + c.desp, c.tipo), { nombre: c.nombre, desplazamiento: c.desp }));
+    }
     else throw new NoSoportado("enseñar una variable de tipo " + t.nombre);
     return d;
   }
@@ -805,6 +987,22 @@ class Programa {
     }
   }
 
+  // Guarda un valor en una dirección: un escalar se convierte a su tipo; un struct se copia entero,
+  // relleno incluido (con lo que hubiera en él)
+  guarda(dir, t, x) {
+    const tb = sinConst(t);
+    if (tb.k === "struct") {
+      if (sinConst(x.t).k !== "struct" || x.t.tam !== tb.tam) throw new NoSoportado("asignar un " + x.t.nombre + " a un " + t.nombre);
+      this.mem.copia(dir, x.v, x.def);
+      return x;
+    }
+    if (sinConst(x.t).k === "struct") throw new NoSoportado("convertir un struct");
+    const v = convierte(x.v, x.t, tb);
+    if (tb.k === "real" && x.lit && x.t.k !== "real" && v !== 0) this.constanteReal(tb.tam);
+    this.mem.escribeValor(dir, tb, v);
+    return valor(tb, v);
+  }
+
   // Escribe el valor inicial de una variable (o de un trozo de ella)
   inicializa(dir, t, val) {
     const tb = sinConst(t);
@@ -817,10 +1015,34 @@ class Programa {
         return;
       }
       if (val.type !== "initializer_list") throw new NoSoportado("este valor inicial de un array", linea(val));
-      this.mem.escribe(dir, new Uint8Array(tb.tam));   // lo que no se da, a cero
       const elems = val.namedChildren.filter(c => c.type !== "comment");
+      if (elems.length < tb.n || sinConst(tb.de).k !== "struct") this.mem.escribe(dir, new Uint8Array(tb.tam));   // lo que no se da, a cero
       if (elems.some(e => e.type === "initializer_pair")) throw new NoSoportado("valores iniciales con nombre ([i] = …)", linea(val));
       elems.forEach((e, i) => { if (i < tb.n) this.inicializa(dir + i * tb.de.tam, tb.de, e); });
+      return;
+    }
+    if (tb.k === "struct" && val.type === "initializer_list") {
+      // GCC pone a cero el struct entero (relleno incluido) si faltan campos; si están todos, escribe
+      // solo los campos, y el relleno se queda con lo que hubiera
+      const elems = val.namedChildren.filter(c => c.type !== "comment");
+      const nombrados = elems.some(e => e.type === "initializer_pair");
+      if (nombrados || elems.length < tb.campos.length || tb.union) this.mem.escribe(dir, new Uint8Array(tb.tam));
+      let i = 0;
+      for (const e of elems) {
+        let campo, v = e;
+        if (e.type === "initializer_pair") {
+          const ds = e.childrenForFieldName("designator");
+          if (ds.length !== 1 || ds[0].type !== "field_designator") throw new NoSoportado("este valor inicial con nombre", linea(e));
+          const nom = ds[0].namedChildren[0].text;
+          i = tb.campos.findIndex(c => c.nombre === nom);
+          if (i < 0) throw new NoSoportado("el campo " + nom, linea(e));
+          v = e.childForFieldName("value");
+        }
+        campo = tb.campos[i++];
+        if (!campo) throw new NoSoportado("más valores que campos", linea(e));
+        this.inicializa(dir + campo.desp, campo.tipo, v);
+        if (tb.union) break;
+      }
       return;
     }
     if (val.type === "initializer_list") {
@@ -828,8 +1050,7 @@ class Programa {
       if (!e) { this.mem.escribe(dir, new Uint8Array(tb.tam)); return; }
       return this.inicializa(dir, t, e);
     }
-    const x = this.evalua(val);
-    this.mem.escribeValor(dir, tb, convierte(x.v, x.t, tb));
+    this.guarda(dir, tb, this.evalua(val));
   }
 
   busca(nombre, nodo) {
@@ -853,6 +1074,22 @@ class Programa {
         if (p.t.k !== "ptr") throw new ErrorEjecucion("* de algo que no es un puntero", linea(n));
         return { dir: Number(p.v), t: p.t.a };
       }
+      case "field_expression": {
+        const op = n.childForFieldName("operator").type;
+        let base, tipo;
+        if (op === "->") {
+          const p = this.evalua(n.childForFieldName("argument"));
+          if (p.t.k !== "ptr") throw new NoSoportado("-> de algo que no es un puntero", linea(n));
+          base = Number(p.v); tipo = sinConst(p.t.a);
+        } else {
+          const iz = this.izquierdo(n.childForFieldName("argument"));
+          base = iz.dir; tipo = sinConst(iz.t);
+        }
+        if (tipo.k !== "struct" || !tipo.completo) throw new NoSoportado("un campo de " + tipo.nombre, linea(n));
+        const campo = tipo.campos.find(c => c.nombre === n.childForFieldName("field").text);
+        if (!campo) throw new NoSoportado("el campo " + n.childForFieldName("field").text, linea(n));
+        return { dir: base + campo.desp, t: campo.tipo };
+      }
       case "subscript_expression": {
         const a = this.evalua(n.childForFieldName("argument"));
         const i = this.evalua(n.childForFieldName("index"));
@@ -866,7 +1103,11 @@ class Programa {
 
   evalua(n) {
     switch (n.type) {
-      case "number_literal": return numero(n.text, linea(n));
+      case "number_literal": {
+        const x = numero(n.text, linea(n));
+        if (x.t.k === "real" && x.v !== 0) this.constanteReal(x.t.tam);
+        return Object.assign(x, { lit: true });
+      }
       case "char_literal": {
         const bytes = [];
         for (const c of n.namedChildren) {
@@ -886,6 +1127,7 @@ class Programa {
       case "identifier": {
         const v = this.busca(n.text, n);
         if (!v) {
+          if (this.enumeradores.has(n.text)) return valor(T.int, this.enumeradores.get(n.text));
           if (this.funciones.has(n.text)) throw new NoSoportado("punteros a función", linea(n));
           throw new NoSoportado("el nombre " + n.text, linea(n));
         }
@@ -899,17 +1141,16 @@ class Programa {
         const iz = this.izquierdo(n);
         return this.lee(iz.dir, iz.t);
       }
-      case "subscript_expression": { const iz = this.izquierdo(n); return this.lee(iz.dir, iz.t); }
+      case "subscript_expression": case "field_expression": { const iz = this.izquierdo(n); return this.lee(iz.dir, iz.t); }
       case "assignment_expression": return this.asigna(n);
       case "update_expression": {
         const op = n.child(0).type === "++" || n.child(0).type === "--" ? n.child(0).type : n.child(1).type;
         const prefijo = n.child(0).type === op;
         const iz = this.izquierdo(n.childForFieldName("argument"));
-        const antes = valor(iz.t, this.mem.leeValor(iz.dir, iz.t));
+        const antes = this.lee(iz.dir, iz.t);
         const nuevo = this.binaria(op === "++" ? "+" : "-", antes, valor(T.int, 1n), n);
-        const guardado = convierte(nuevo.v, nuevo.t, iz.t);
-        this.mem.escribeValor(iz.dir, iz.t, guardado);
-        return prefijo ? valor(iz.t, guardado) : antes;
+        const guardado = this.guarda(iz.dir, iz.t, nuevo);
+        return prefijo ? guardado : antes;
       }
       case "binary_expression": {
         const op = n.childForFieldName("operator").type;
@@ -926,6 +1167,7 @@ class Programa {
         if (op === "!") return valor(T.int, verdad(a) ? 0n : 1n);
         if (op === "-") {
           const t = promueve(a.t);
+          if (t.k === "real") this.constanteReal(16);   // xorpd con una máscara de signo
           return valor(t, convierte(t.k === "real" ? -a.v : -convierte(a.v, a.t, t), t, t));
         }
         if (op === "+") { const t = promueve(a.t); return valor(t, convierte(a.v, a.t, t)); }
@@ -962,6 +1204,7 @@ class Programa {
     const tb = sinConst(t);
     if (tb.k === "arr") return valor(puntero(tb.de), BigInt(dir));
     if (tb.k === "fun") throw new NoSoportado("punteros a función");
+    if (tb.k === "struct") return { t: tb, v: this.mem.lee(dir, tb.tam), def: this.mem.leeDef(dir, tb.tam) };
     return valor(tb, this.mem.leeValor(dir, tb));
   }
 
@@ -984,6 +1227,13 @@ class Programa {
         return a.k === "ptr" ? a.a : a.k === "arr" ? a.de : sinConst(this.tipoDe(n.childForFieldName("index"))).a;
       }
       case "string_literal": case "concatenated_string": return array(T.char, this.bytesLiteral(n).length);
+      case "field_expression": {
+        let a = sinConst(this.tipoDe(n.childForFieldName("argument")));
+        if (n.childForFieldName("operator").type === "->") a = sinConst(a.a);
+        const c = (a.campos || []).find(c => c.nombre === n.childForFieldName("field").text);
+        if (!c) throw new NoSoportado("el campo " + n.childForFieldName("field").text, linea(n));
+        return c.tipo;
+      }
       case "binary_expression": {
         const op = n.childForFieldName("operator").type;
         if (["&&", "||", "==", "!=", "<", ">", "<=", ">="].includes(op)) return T.int;
@@ -1024,12 +1274,10 @@ class Programa {
     const iz = this.izquierdo(n.childForFieldName("left"));
     let x = this.evalua(n.childForFieldName("right"));
     if (op !== "=") {
-      const antes = valor(iz.t, this.mem.leeValor(iz.dir, iz.t));
+      const antes = this.lee(iz.dir, iz.t);
       x = this.binaria(op.slice(0, -1), antes, x, n);
     }
-    const v = convierte(x.v, x.t, iz.t);
-    this.mem.escribeValor(iz.dir, iz.t, v);
-    return valor(iz.t, v);
+    return this.guarda(iz.dir, iz.t, x);
   }
 
   binaria(op, a, b, n) {
@@ -1047,6 +1295,7 @@ class Programa {
     }
     const t = comun(a.t, b.t);
     const x = convierte(a.v, a.t, t), y = convierte(b.v, b.t, t);
+    if (t.k === "real") for (const [o, v] of [[a, x], [b, y]]) if (o.lit && o.t.k !== "real" && v !== 0) this.constanteReal(t.tam);
     if (["==", "!=", "<", ">", "<=", ">="].includes(op)) {
       const r = { "==": x === y, "!=": x !== y, "<": x < y, ">": x > y, "<=": x <= y, ">=": x >= y }[op];
       return valor(T.int, r ? 1n : 0n);
@@ -1099,10 +1348,12 @@ class Programa {
     if (!f && nombre === "printf" && nodosArg[0] && (nodosArg[0].type === "string_literal" || nodosArg[0].type === "concatenated_string")) {
       // GCC cambia estos printf por puts o putchar: el texto puede no estar en .rodata tal cual
       const fmt = this.bytesLiteral(nodosArg[0]).slice(0, -1);
-      const args = [valor(puntero(T.char), 0n), ...nodosArg.slice(1).map(a => this.evalua(a))];
+      const args = [valor(puntero(T.char), 0n), ...this.argumentos(nodosArg.slice(1))];
+      this.otraLinea(n);
       return this.biblioteca(nombre, args, Object.assign(Object.create(n), { formato: fmt, startPosition: n.startPosition }));
     }
-    const args = nodosArg.map(a => this.evalua(a));
+    const args = this.argumentos(nodosArg);
+    this.otraLinea(n);
     if (f) {
       const r = this.llama(f, args, n);
       return r || valor(T.int, 0n);
@@ -1110,9 +1361,105 @@ class Programa {
     return this.biblioteca(nombre, args, n);
   }
 
+  // GCC calcula los argumentos de una llamada de derecha a izquierda (se nota si llevan llamadas)
+  // Una constante de coma flotante distinta de 0 la carga GCC de .rodata (0 se hace con pxor)
+  constanteReal(alineacion) { this.alineaNecesaria = Math.max(this.alineaNecesaria, alineacion); }
+
+  // De vuelta de una llamada en mitad de una sentencia que ocupa varias líneas: si la llamada siguiente
+  // (del programa o de la biblioteca) está en otra línea, gdb se para en ella
+  otraLinea(n) {
+    const m = this.marco();
+    if (m && m.volvio && linea(n) !== m.linea) this.parada(n, { forzar: true });
+  }
+
+  argumentos(nodos) {
+    const out = new Array(nodos.length);
+    for (let i = nodos.length - 1; i >= 0; i--) out[i] = this.evalua(nodos[i]);
+    return out;
+  }
+
   escribe(bytes) { for (const b of bytes) this.salida.push(b); }
 
+  // malloc, calloc, realloc y free, con el montón de glibc (monton.mjs) y los eventos de la traza
+  memoria(nombre, args) {
+    if (!this.heap) this.heap = new Monton(this.mem, NoSoportado, msg => { this.escribe(utf8.encode(msg + "\n")); throw new Senal("SIGABRT", { sinLinea: true }); });
+    const n = a => Number(convierte(a.v, a.t, TYPEDEFS.size_t));
+    const ptr = a => Number(convierte(a.v, a.t, puntero(T.void)));
+    if (nombre === "free") {
+      const p = ptr(args[0]);
+      this.heap.free(p);
+      if (this.bloques.has(p)) this.bloques.get(p).vivo = false;
+      this.eventosMonton.push({ tipo: "free", dir: p });
+      return valor(T.void, 0n);
+    }
+    let dir, tam, antes = null;
+    if (nombre === "malloc") { tam = n(args[0]); dir = this.heap.malloc(tam); }
+    else if (nombre === "calloc") { tam = n(args[0]) * n(args[1]); dir = this.heap.calloc(n(args[0]), n(args[1])); }
+    else {
+      antes = ptr(args[0]); tam = n(args[1]);
+      dir = this.heap.realloc(antes, tam);
+      if (this.bloques.has(antes) && dir !== 0 && dir !== antes) this.bloques.get(antes).vivo = false;
+    }
+    if (dir !== 0) {
+      // si reutiliza la dirección de un bloque liberado, ocupa su puesto: los demás no se renumeran
+      const orden = this.bloques.has(dir) ? this.bloques.get(dir).orden : this.bloques.size;
+      this.bloques.set(dir, { tam, vivo: true, orden });
+    }
+    this.eventosMonton.push({ tipo: nombre, dir, tam, antes: nombre === "realloc" ? antes : null });
+    return valor(puntero(T.void), BigInt(dir));
+  }
+
+  // Los bloques del montón, con el tipo de lo que hay dentro si algún puntero los señala (desde la pila
+  // o desde otro bloque), como bloques_del_monton de rastro_gdb.py
+  fotoMonton(pila) {
+    if (!this.bloques.size) return [];
+    const tipos = new Map();
+    const busca = v => {
+      if (v.clase === "puntero" && this.bloques.has(v.valor) && v.tam_destino && !tipos.has(v.valor)) tipos.set(v.valor, v.tipoDestino);
+      for (const p of [...(v.elementos || []), ...(v.campos || [])]) busca(p);
+    };
+    pila.forEach(m => m.variables.forEach(busca));
+    const leidos = new Map();
+    for (;;) {
+      const nuevos = [...tipos.keys()].filter(d => !leidos.has(d) && this.bloques.get(d).vivo);
+      if (!nuevos.length) break;
+      for (const d of nuevos) {
+        const t = tipos.get(d), cuantos = Math.min(Math.floor(this.bloques.get(d).tam / t.tam), 64);
+        const els = [];
+        for (let i = 0; i < cuantos; i++) els.push(this.describe(d + i * t.tam, t));
+        leidos.set(d, { tipo: t.nombre, elementos: els });
+        els.forEach(busca);
+      }
+    }
+    return [...this.bloques.entries()].sort((a, b) => a[1].orden - b[1].orden).map(([dir, b]) => {
+      const out = { dir, tam: b.tam, vivo: b.vivo };
+      if (b.vivo) {
+        const bytes = this.mem.lee(dir, b.tam), def = this.mem.leeDef(dir, b.tam);
+        out.bytes = Array.from(bytes, (x, i) => def[i] ? x.toString(16).padStart(2, "0") : "??").join("");
+        if (leidos.has(dir)) Object.assign(out, leidos.get(dir));
+      }
+      return out;
+    });
+  }
+
+  palabraPila(dir, v) {
+    const b = new Uint8Array(8);
+    new DataView(b.buffer).setBigUint64(0, v, true);
+    this.mem.escribe(dir, b);
+  }
+
+  // Una función de la biblioteca usa la pila por debajo de la de quien la llama, y deja sus restos:
+  // lo que hubiera ahí ya no se sabe
+  ensuciaPila() {
+    const m = this.marco();
+    if (!m) return;
+    const rsp = m.marco - m.f.colocacion.tamMarco;
+    if (rsp > this.bajo) this.mem.olvida(this.bajo, rsp - this.bajo);
+    this.bajo = rsp;
+  }
+
   biblioteca(nombre, args, n) {
+    this.ensuciaPila();
     switch (nombre) {
       case "printf": {
         const fmt = n.formato || this.mem.cadena(Number(args[0].v));
@@ -1123,6 +1470,7 @@ class Programa {
       case "puts": { const s = this.mem.cadena(Number(args[0].v)); this.escribe(s); this.escribe([10]); return valor(T.int, BigInt(s.length + 1)); }
       case "putchar": { const c = Number(convierte(args[0].v, args[0].t, T["unsigned char"])); this.escribe([c]); return valor(T.int, BigInt(c)); }
       case "exit": throw new Salida(Number(convierte(args[0].v, args[0].t, T.int)));
+      case "malloc": case "calloc": case "realloc": case "free": return this.memoria(nombre, args);
       case "abs": { const x = convierte(args[0].v, args[0].t, T.int); return valor(T.int, convierte(x < 0n ? -x : x, T.int, T.int)); }
       case "labs": { const x = convierte(args[0].v, args[0].t, T.long); return valor(T.long, x < 0n ? -x : x); }
       case "strlen": return valor(TYPEDEFS.size_t, BigInt(this.mem.cadena(Number(args[0].v)).length));
@@ -1375,9 +1723,7 @@ function arregla(t, valor, prog) {
       if (valor.type === "initializer_list") n = valor.namedChildren.length;
       else if (valor.type === "string_literal" || valor.type === "concatenated_string") n = prog.bytesLiteral(valor).length;
     }
-    const a = array(de, n ?? 0);
-    if (a.tam >= 16) a.align = 16;
-    return a;
+    return array(de, n ?? 0);   // la alineación es la del elemento (a 16 solo como variable local: colocacion)
   }
   return t;
 }
@@ -1391,6 +1737,20 @@ function ambitoDe(decl) {
   return p;
 }
 const dentro = (n, a) => n.startIndex >= a.startIndex && n.endIndex <= a.endIndex;
+// -fstack-protector-strong (stack_protect_decl_phase de cfgexpand.cc): 1 = array de char, que va
+// pegado al canario; 2 = otro array, o un struct con un array dentro; 0 = lo demás
+function faseProtector(t) {
+  const clasifica = t => {
+    t = sinConst(t);
+    if (t.k === "arr") { const e = sinConst(t.de); return e.k === "ent" && e.tam === 1 && e.esChar ? { char: true, arr: true } : { ...clasifica(e), arr: true }; }
+    if (t.k === "struct") { const r = { agr: true }; for (const c of t.campos || []) { const x = clasifica(c.tipo); r.char ||= x.char; r.arr ||= x.arr; } return r; }
+    return {};
+  };
+  const b = clasifica(t);
+  if (b.char && !b.agr) return 1;
+  return b.arr ? 2 : 0;
+}
+
 function ancestros(n, hasta) {
   const out = [];
   for (let p = n.parent; p && p.id !== hasta.id; p = p.parent) out.push(p);

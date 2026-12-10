@@ -29,14 +29,27 @@ function variable(real, mia) {
   const { sinValor, ...m } = mia;
   if (!sinValor) return [real, m];
   const recorta = x => ({ nombre: x.nombre, tipo: x.tipo, dir: x.dir });
-  if (!m.elementos || m.elementos.every(e => e.sinValor)) return [recorta(real), recorta(m)];
-  const els = m.elementos.map((e, i) => variable(real.elementos?.[i], e));
-  return [{ ...recorta(real), elementos: els.map(x => x[0]) }, { ...recorta(m), elementos: els.map(x => x[1]) }];
+  const partes = m.elementos ? "elementos" : m.campos ? "campos" : null;
+  if (!partes || m[partes].every(e => e.sinValor)) return [recorta(real), recorta(m)];
+  const els = m[partes].map((e, i) => variable(real[partes]?.[i], e));
+  const extra = x => (partes === "campos" ? { nombre: x.nombre, desplazamiento: x.desplazamiento } : {});
+  return [{ ...recorta(real), ...extra(real), [partes]: els.map(x => x[0]) }, { ...recorta(m), ...extra(m), [partes]: els.map(x => x[1]) }];
 }
 
 function normaliza(real, mio) {
   const r = [], m = [];
-  for (const [x, y] of [[real, r], [mio, m]]) y.push({ linea: x.linea, escribe: x.escribe, vuelve: x.vuelve ?? null, nmarcos: x.pila.length });
+  for (const [x, y] of [[real, r], [mio, m]]) y.push({ linea: x.linea, escribe: x.escribe, vuelve: x.vuelve ?? null, nmarcos: x.pila.length,
+    eventos: (x.eventos || []).filter(e => !["fopen", "fclose"].includes(e.tipo)), nbloques: (x.monton || []).length });
+  // el montón: cada bloque; los bytes que el intérprete no sabe (??) no cuentan
+  (real.monton || []).forEach((br, i) => {
+    const bm = (mio.monton || [])[i];
+    if (!bm) return;
+    const { cabecera, ...b } = br;
+    if (b.bytes && bm.bytes) b.bytes = [...b.bytes].map((c, j) => (bm.bytes[j] === "?" ? "?" : c)).join("");
+    const els = (b.elementos || []).map((e, j) => variable(e, bm.elementos?.[j]));
+    r.push({ ...b, ...(b.elementos ? { elementos: els.map(x => x[0]) } : {}) });
+    m.push({ ...bm, ...(bm.elementos ? { elementos: els.map(x => x[1]).concat((bm.elementos || []).slice(els.length)) } : {}) });
+  });
   real.pila.forEach((mr, i) => {
     const mm = mio.pila[i];
     if (!mm) return;

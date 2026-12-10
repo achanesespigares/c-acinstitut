@@ -86,7 +86,7 @@ export function clase(t) {
   if (t.k === "real") return "real";
   if (t.k === "ptr") return "puntero";
   if (t.k === "arr") return "array";
-  if (t.k === "struct") return "struct";
+  if (t.k === "struct") return t.union ? "union" : "struct";
   return "otro";
 }
 
