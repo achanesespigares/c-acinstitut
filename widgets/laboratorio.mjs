@@ -87,11 +87,19 @@ function render({ model, el }) {
   });
   cod.addEventListener("input", () => { guarda(); nube(); });
 
+  // mientras llega un ejemplo, no se puede ejecutar (se ejecutaría el anterior); si se pide otro, el viejo no cuenta
+  let pedido = 0;
   async function ponEjemplo(id) {
+    const este = ++pedido, boton = q(".lab-ejecuta");
     if (!ejemplos[id]) {
-      const r = await fetch(new URL("datos/trazas/" + id + ".json", base));
-      ejemplos[id] = (await r.json()).codigo;
+      boton.disabled = true;
+      estado.textContent = "Cargando el ejemplo…";
+      try {
+        const r = await fetch(new URL("datos/trazas/" + id + ".json", base));
+        ejemplos[id] = (await r.json()).codigo;
+      } finally { if (este === pedido) boton.disabled = false; }
     }
+    if (este !== pedido) return;
     cod.value = ejemplos[id];
     salida.innerHTML = "";
     estado.textContent = "";
