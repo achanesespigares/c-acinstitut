@@ -77,13 +77,16 @@ def sin_temporales(traza):
 
 
 PROCESO = re.compile(r"\(process \d+\)|==\d+==")
+VALGRIND = re.compile(r"(==(?:\d+|N)==\s+Address) 0x[0-9a-f]+(?= is )")
 
 
 def sin_procesos(t):
     """gdb dice el número de proceso del programa («[Inferior 1 (process 1291) exited normally]»), y ASan y
     Valgrind lo ponen delante de sus líneas («==1291==»). Cambia en cada ejecución: no se compara."""
     if isinstance(t, str):
-        return PROCESO.sub(lambda m: "(process N)" if m.group(0).startswith("(") else "==N==", t)
+        t = PROCESO.sub(lambda m: "(process N)" if m.group(0).startswith("(") else "==N==", t)
+        # Valgrind coloca los bloques del montón donde puede, y no siempre en el mismo sitio en el CI
+        return VALGRIND.sub(r"\1 0x…", t)
     if isinstance(t, dict):
         return {k: sin_procesos(v) for k, v in t.items()}
     if isinstance(t, list):

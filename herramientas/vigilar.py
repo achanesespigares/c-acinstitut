@@ -22,6 +22,7 @@ import json
 import os
 import pathlib
 import pty
+import shutil
 import signal
 import subprocess
 import sys
@@ -35,8 +36,11 @@ DELANTE = {"valgrind": ["valgrind", "--leak-check=full", "--track-origins=yes"]}
 
 def ejecuta(orden):
     maestro, esclavo = pty.openpty()
-    p = subprocess.Popen(["setarch", "-R"] + orden, cwd=RUTA, stdin=subprocess.DEVNULL, stdout=esclavo, stderr=esclavo,
-                         env={"PATH": os.environ["PATH"]})
+    # rutas completas y el entorno vacío de verdad: las variables de entorno van en la pila, y con otro PATH
+    # (el del CI no es el de aquí) cambiarían las direcciones de la pila que citan ASan y Valgrind
+    orden = [shutil.which(orden[0]) if not orden[0].startswith("./") else orden[0]] + orden[1:]
+    p = subprocess.Popen([shutil.which("setarch"), "-R"] + orden, cwd=RUTA, stdin=subprocess.DEVNULL, stdout=esclavo, stderr=esclavo,
+                         env={})
     os.close(esclavo)
     trozos = []
     while True:
