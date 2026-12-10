@@ -40,6 +40,7 @@ jobs:
           python3 herramientas/depurar.py
           python3 herramientas/vigilar.py
           python3 herramientas/probar.py
+          python3 herramientas/medir.py
           python3 herramientas/comprobar.py
       - uses: actions/upload-artifact@v4
         if: always()
@@ -51,6 +52,7 @@ jobs:
             datos/gdb/
             datos/vigilancia/
             datos/pruebas/
+            datos/rendimiento/
             comprobaciones/*.txt
       - name: ¿Coincide GCC con lo guardado?
         run: |

@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+9607585
+~ bucle: 0.525 ms
+(código de salida 0)
+$ setarch -R valgrind --tool=cachegrind --branch-sim=yes --cachegrind-out-file=cg --log-file=/dev/null ./programa > /dev/null && cg_annotate --show=Bc,Bcm cg | sed -E 's/ \([0-9.]+%\)//g; s/ +/ /g' | grep -E 'if \(v\[i\] >= 128\)'
+100,000 49,985 if (v[i] >= 128)
+$ gcc-15 -g -O0 -DORDENADO programa.c -o ordenado && ./ordenado && setarch -R valgrind --tool=cachegrind --branch-sim=yes --cachegrind-out-file=cg2 --log-file=/dev/null ./ordenado > /dev/null && cg_annotate --show=Bc,Bcm cg2 | sed -E 's/ \([0-9.]+%\)//g; s/ +/ /g' | grep -E 'if \(v\[i\] >= 128\)'
+9607585
+~ bucle: 0.132 ms
+100,000 6 if (v[i] >= 128)

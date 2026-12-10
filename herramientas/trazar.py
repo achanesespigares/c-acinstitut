@@ -133,7 +133,7 @@ if __name__ == "__main__":
     def de_ensamblador(p):
         o = p.with_suffix(".opciones")
         d = json.loads(o.read_text(encoding="utf-8")) if o.exists() else {}
-        return d.get("ensamblador") or d.get("gdb") or d.get("vigilar") or d.get("probar")
+        return d.get("ensamblador") or d.get("gdb") or d.get("vigilar") or d.get("probar") or d.get("medir")
     # los programas de los visualizadores de ensamblador, de gdb y de informes no se trazan: los usan
     # herramientas/ensamblar.py, herramientas/depurar.py y herramientas/vigilar.py
     for r in sys.argv[1:] or sorted(str(p) for p in (RAIZ / "programas").glob("*.c") if not de_ensamblador(p)):

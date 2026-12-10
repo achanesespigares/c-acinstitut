@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+por filas: 1048576
+por columnas: 1048576
+~ por_filas: 5.12 ms
+~ por_columnas: 12.30 ms
+(código de salida 0)
+$ setarch -R valgrind --tool=cachegrind --cache-sim=yes --I1=32768,8,64 --D1=32768,8,64 --LL=8388608,16,64 --cachegrind-out-file=cg --log-file=/dev/null ./programa > /dev/null && cg_annotate --show=Ir,D1mr,D1mw cg | sed -E 's/ \([0-9.]+%\)//g; s/ +/ /g' | grep -E 'm\[j\]\[i\] = 1|s \+= m'
+11,534,336 65,536 0 s += m[i][j];
+11,534,336 1,048,576 0 s += m[i][j];
+ 9,437,184 0 1,048,576 m[j][i] = 1;

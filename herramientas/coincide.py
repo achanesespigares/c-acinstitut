@@ -29,7 +29,7 @@ import subprocess
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-CARPETAS = ["datos/trazas", "datos/ensamblador", "datos/gdb", "datos/vigilancia", "datos/pruebas", "comprobaciones"]
+CARPETAS = ["datos/trazas", "datos/ensamblador", "datos/gdb", "datos/vigilancia", "datos/pruebas", "datos/rendimiento", "comprobaciones"]
 NUMERO = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 REL, ABS = 1e-6, 1e-12
 
@@ -65,6 +65,19 @@ CONTENIDO = ("bytes", "valor", "exacto", "elementos", "campos", "texto", "cadena
 
 
 TEMPORAL = re.compile(r"/tmp/cc\w+\.o")
+
+
+def sin_medidas_json(t):
+    """Lo mismo dentro de un JSON: la salida de un programa del capítulo 25 lleva sus medidas de tiempo."""
+    if isinstance(t, str):
+        return sin_medidas(t)
+    if isinstance(t, dict):
+        # el resumen de Cachegrind cuenta también la biblioteca de C, que elige sus versiones de memcpy,
+        # strlen… según el procesador: no se compara (las cuentas de las líneas del programa, sí)
+        return {k: sin_medidas_json(v) for k, v in t.items() if not (k == "resumen" and "lineas" in t and "campos" in t)}
+    if isinstance(t, list):
+        return [sin_medidas_json(v) for v in t]
+    return t
 
 
 def sin_temporales(traza):
@@ -144,7 +157,8 @@ def main():
             if nuevo == viejo:
                 continue
             if ruta.endswith(".json"):
-                ok = valores(sin_procesos(sin_temporales(json.loads(viejo))), sin_procesos(sin_temporales(json.loads(nuevo))))
+                ok = valores(sin_medidas_json(sin_procesos(sin_temporales(json.loads(viejo)))),
+                             sin_medidas_json(sin_procesos(sin_temporales(json.loads(nuevo)))))
                 if not ok and ruta.startswith("datos/trazas/"):
                     ok = valores(sin_restos(sin_temporales(json.loads(viejo))), sin_restos(sin_temporales(json.loads(nuevo))))
                     if ok:

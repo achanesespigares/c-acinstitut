@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+0
+16 bytes
+(código de salida 0)
+$ python3 -c "import sys; print(sys.getsizeof([0] * 1000), sys.getsizeof(1), sys.getsizeof(10**20))"
+8056 28 36
+$ python3 -c "import time; t = time.perf_counter(); s = sum(range(10**6)); print(s); print('~', time.perf_counter() - t, 's')"
+499999500000
+~ 0.011189221999984511 s
+$ printf 'use std::time::Instant;\nfn main() {\n    let t = Instant::now();\n    let s: u64 = (0..1_000_000u64).sum();\n    println!("{}", s);\n    println!("~ {:?}", t.elapsed());\n    println!("{}", std::mem::size_of::<Vec<i32>>());\n}\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+499999500000
+~ 5.103826ms
+24

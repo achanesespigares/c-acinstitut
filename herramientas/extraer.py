@@ -12,7 +12,8 @@ ensamblador (widgets/ensamblador.mjs, datos/ensamblador/NOMBRE.json), que hace h
 con el de gdb (widgets/gdb.mjs, datos/gdb/NOMBRE.json), que hace herramientas/depurar.py con las órdenes de
 config.ordenes (las escribe en programas/NOMBRE.gdb), y con el de informes (widgets/vigilancia.mjs,
 datos/vigilancia/NOMBRE.json), que hace herramientas/vigilar.py con las ejecuciones de config.ejecuciones, y con
-el de pruebas (widgets/pruebas.mjs, datos/pruebas/NOMBRE.json), que hace herramientas/probar.py. Este script escribe ese programa en
+el de pruebas (widgets/pruebas.mjs, datos/pruebas/NOMBRE.json), que hace herramientas/probar.py, y con el de
+rendimiento (widgets/rendimiento.mjs, datos/rendimiento/NOMBRE.json), que hace herramientas/medir.py. Este script escribe ese programa en
 programas/01-compilar-1.c, con el mismo nombre que la traza. Después, herramientas/trazar.py lo
 compila con GCC, lo traza con gdb y escribe la traza.
 
@@ -24,7 +25,7 @@ import re
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-BLOQUE = re.compile(r"^(`{3,})\s*(c|\{anywidget\}\s*\S*(?:traza-c|ensamblador|gdb|vigilancia|pruebas)\.mjs)\s*$")
+BLOQUE = re.compile(r"^(`{3,})\s*(c|\{anywidget\}\s*\S*(?:traza-c|ensamblador|gdb|vigilancia|pruebas|rendimiento)\.mjs)\s*$")
 EXTENSION = {"c": ".c"}
 
 
@@ -39,7 +40,7 @@ def bloques(texto):
         valla, clase, j = m.group(1), m.group(2), i + 1
         while j < len(lineas) and lineas[j].strip() != valla:
             j += 1
-        tipo = ("ensamblador" if "ensamblador" in clase else "gdb" if "gdb.mjs" in clase else "vigilancia" if "vigilancia" in clase else "pruebas" if "pruebas.mjs" in clase else "widget") if "anywidget" in clase else clase
+        tipo = ("ensamblador" if "ensamblador" in clase else "gdb" if "gdb.mjs" in clase else "vigilancia" if "vigilancia" in clase else "pruebas" if "pruebas.mjs" in clase else "rendimiento" if "rendimiento.mjs" in clase else "widget") if "anywidget" in clase else clase
         out.append((tipo, "\n".join(lineas[i + 1:j])))
         i = j + 1
     return out
@@ -52,7 +53,7 @@ def main(archivos):
     for ruta in archivos:
         previo = None
         for clase, contenido in bloques(pathlib.Path(ruta).read_text(encoding="utf-8")):
-            if clase not in ("widget", "ensamblador", "gdb", "vigilancia", "pruebas"):
+            if clase not in ("widget", "ensamblador", "gdb", "vigilancia", "pruebas", "rendimiento"):
                 previo, lengua = contenido, clase
                 continue
             datos = json.loads(contenido or "{}")
@@ -73,6 +74,8 @@ def main(archivos):
                 opciones["vigilar"] = datos["config"]["ejecuciones"]   # las ejecuciones de vigilar.py: sin, asan, ubsan, valgrind
             if clase == "pruebas":
                 opciones["probar"] = datos["config"]["ejecuciones"]    # las de probar.py: [{nombre, opciones}]
+            if clase == "rendimiento":
+                opciones["medir"] = datos["config"]["ejecuciones"]     # las de medir.py: [{nombre, opciones}]
             if opciones:
                 (destino / f"{nombre}.opciones").write_text(json.dumps(opciones) + "\n", encoding="utf-8")
             escritos.append(nombre)
