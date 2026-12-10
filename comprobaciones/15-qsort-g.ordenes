@@ -1,0 +1,1 @@
+sh -c './programa cero' 2>/dev/null; echo "señal $(( $? - 128 ))"

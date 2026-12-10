@@ -1,0 +1,1 @@
+printf 'int doble(int x) { return 2 * x; }\nint *f(int) = doble;\n' > c.c && gcc -c c.c 2>&1 | grep -o "function 'f' is initialized like a variable"

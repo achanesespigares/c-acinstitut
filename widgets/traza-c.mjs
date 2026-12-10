@@ -147,9 +147,27 @@ function texto(v, donde) {
 // y un array de punteros así, elemento a elemento
 function conTexto(v) {
   if (v && v.clase === "puntero" && v.valor && v.cadena !== undefined) return hex(v.valor) + ' ("' + v.cadena + '")';
-  if (v && v.clase === "array" && v.elementos.some(e => e.clase === "puntero" && e.valor && e.cadena !== undefined))
+  if (v && v.clase === "puntero" && v.valor && v.funcion !== undefined) return hex(v.valor) + " (" + v.funcion + ")";
+  if (v && v.clase === "array" && v.elementos.some(e => e.clase === "puntero" && e.valor && e.cadena !== undefined || e.clase === "struct"))
     return "{" + v.elementos.map(conTexto).join(", ") + "}";
+  if (v && v.clase === "struct" && v.campos) return "{" + v.campos.map(c => "." + c.nombre + " = " + conTexto(c)).join(", ") + "}";
   return texto(v);
+}
+// a qué apunta un puntero que recibe una función, si es una variable del programa: « (v[0])». Con un
+// puntero sin tipo (void *), el elemento del array en el que empieza, sin bajar a sus campos
+function aQue(v, sitios) {
+  if (!v || v.clase !== "puntero" || !v.valor || v.funcion !== undefined || v.cadena !== undefined) return "";
+  for (const s of sitios) {
+    if (s.monton || v.valor < s.dir || v.valor >= s.dir + Math.max(s.tam, 1)) continue;
+    const desp = v.valor - s.dir;
+    if (desp === 0 && !s.v.elementos) return " (la dirección de <code>" + esc(s.nombre) + "</code>)";
+    if (s.v.elementos && s.v.elementos.length) {
+      const t = s.v.elementos[0].tam || 1;
+      if (desp % t === 0) return " (la dirección de <code>" + esc(s.nombre + "[" + desp / t + "]") + "</code>)";
+    }
+    return "";
+  }
+  return "";
 }
 // gdb llama _Bool al tipo bool (su nombre antiguo); en C23 se escribe bool
 const nombreTipo = t => String(t).replace(/\b_Bool\b/g, "bool");
@@ -232,6 +250,7 @@ function dibuja(el, C, D) {
     if (v.clase !== "puntero" || !v.valor) return "";
     const d = destino(v.valor, sitios, v.tam_destino);
     if (!d || d.fuera) {
+      if (v.funcion !== undefined) return ' <span class="ptr">→ la función ' + esc(v.funcion) + "</span>";
       if (v.cadena !== undefined) return ' <span class="ptr">→ "' + esc(v.cadena) + '"' + (v.zona ? " (solo lectura)" : "") + "</span>";
       return ' <span class="ptr mal">→ ¿?</span>';
     }
@@ -326,7 +345,7 @@ function dibuja(el, C, D) {
     v.elementos.forEach((e, j) => {
       const ea = antesV && antesV.elementos ? antesV.elementos[j] : null;
       const cl = gris ? "" : ea && ea.bytes !== e.bytes ? " cambia" : "";
-      h += '<div class="tc-el' + cl + '"><span class="ix">[' + j + ']</span><span class="vl">' + (gris ? "" : esc(texto(e)) + flecha(e, sitios)) +
+      h += '<div class="tc-el' + cl + '"><span class="ix">[' + j + ']</span><span class="vl">' + (gris ? "" : esc(e.clase === "struct" ? conTexto(e) : texto(e)) + flecha(e, sitios)) +
         '</span><span class="dir">' + hex(e.dir) + '</span><span class="bytes">' + bytesHtml(e.bytes, 8) + "</span></div>";
     });
     return h + "</div>";
@@ -528,9 +547,20 @@ function dibuja(el, C, D) {
       const nuevos = nuevosMarcos(i);
       for (let n = nuevos - 1; n >= 0; n--) {
         const m = p.pila[n], abajo = p.pila[n + 1];
-        const args = m.variables.filter(v => v.argumento).map(v => v.nombre + " = " + conTexto(v));
+        const args = m.variables.filter(v => v.argumento).map(v => cod(v.nombre + " = " + conTexto(v)) + aQue(v, sitios));
         const otraVez = p.vuelve && p.vuelve.funcion === m.funcion;
-        partes.push("Se llama " + (otraVez ? "otra vez " : "") + "a " + cod(m.funcion) + (args.length ? " con " + lista(args.map(cod)) : "") +
+        if (m.desde && abajo) {
+          // la llama una función de la biblioteca de C (qsort, bsearch…): su nombre, como se escribe en
+          // la línea de quien la llamó (glibc la llama por dentro qsort_r)
+          const usadas = (lineas[abajo.linea - 1] || "").match(/\b\w+(?=\s*\()/g) || [];
+          const lib = usadas.find(u => m.desde === u || m.desde.startsWith(u + "_") || m.desde.endsWith("_" + u)) || m.desde;
+          const yaEstaba = a.pila[0].funcion === m.funcion && a.pila[0].marco === m.marco || p.vuelve && p.vuelve.funcion === m.funcion;
+          partes.push(cod(lib) + (yaEstaba ? " vuelve a llamar a " : " llama a ") + cod(m.funcion) + (args.length ? " con " + lista(args) : "") +
+            ": encima del marco de " + cod(abajo.funcion) + " aparece uno nuevo, el suyo" +
+            (yaEstaba ? "." : ". Entre los dos están los marcos de " + cod(lib) + ", que no se ven: son de la biblioteca de C."));
+          continue;
+        }
+        partes.push("Se llama " + (otraVez ? "otra vez " : "") + "a " + cod(m.funcion) + (args.length ? " con " + lista(args) : "") +
           (abajo ? ": encima del marco de " + cod(abajo.funcion) + " aparece uno nuevo, el suyo" : "") +
           (otraVez && a.pila[0].marco === m.marco ? ", en el mismo sitio que ocupaba el anterior." : "."));
       }
@@ -581,6 +611,7 @@ function dibuja(el, C, D) {
       const dice = v => {
         if (v.clase === "puntero" && v.valor) {
           const d = destino(v.valor, sitios, v.tam_destino);
+          if ((!d || d.fuera) && v.funcion !== undefined) return cod(hex(v.valor)) + ", la dirección de la función " + cod(v.funcion);
           if (!d || d.fuera) return cod(hex(v.valor)) + (v.cadena !== undefined ? ", la dirección del texto " + cod('"' + v.cadena + '"') + (v.zona ? ", en una zona de la memoria de solo lectura" : "") : "");
           const inicio = d.monton && /^bloque \d+(\[0\])?$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
@@ -669,7 +700,19 @@ function dibuja(el, C, D) {
       (p.monton || []).forEach((b, n) => { if (b.vivo && perdidoEn(i, b.dir) && !perdidoEn(i - 1, b.dir)) perdidos.push(n + 1); });
       const ctl = control(a.linea, p.linea, nuevos > 0 || !!p.vuelve);
       if (ctl) anota(a.linea, ctl);
-      for (const [linea, xs] of porLinea) partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
+      // si la función que acaba de volver la había llamado la biblioteca (qsort…), lo que cambia en este
+      // paso lo ha hecho la biblioteca mientras tanto, no la llave final de esa función
+      const marcoQueVuelve = p.vuelve && a.pila[0].funcion === p.vuelve.funcion ? a.pila[0] : null;
+      const libDe = m => {
+        const debajo = a.pila[a.pila.indexOf(m) + 1];
+        const usadas = debajo ? (lineas[debajo.linea - 1] || "").match(/\b\w+(?=\s*\()/g) || [] : [];
+        return usadas.find(u => m.desde === u || m.desde.startsWith(u + "_") || m.desde.endsWith("_" + u)) || m.desde;
+      };
+      for (const [linea, xs] of porLinea) {
+        if (marcoQueVuelve && marcoQueVuelve.desde && linea === marcoQueVuelve.linea)
+          partes.push("Mientras tanto, " + cod(libDe(marcoQueVuelve)) + " cambia cosas de sitio: " + lista(xs).replace(/\.$/, "") + ".");
+        else partes.push("Línea " + linea + ": " + lista(xs).replace(/\.$/, "") + ".");
+      }
       if (aparecen.length) partes.push("Empieza el bloque de la línea " + p.linea + ": " + (aparecen.length === 1 ? "aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea."
         : "aparecen " + lista(aparecen) + ", que solo existen dentro de él. Aún no tienen valor; se lo darán sus líneas."));
       if (van.length) partes.push(lista(van) + (van.length === 1 ? " desaparece" : " desaparecen") + ": su bloque ha terminado.");

@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+8 8
+(código de salida 0)
+$ printf 'int doble(int x) { return 2 * x; }\nint *f(int) = doble;\n' > c.c && gcc -c c.c 2>&1 | grep -o "function 'f' is initialized like a variable"
+function 'f' is initialized like a variable

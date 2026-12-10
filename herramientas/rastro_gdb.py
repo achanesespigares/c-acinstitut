@@ -202,6 +202,12 @@ def valor(v, profundidad=0):
                 d["cadena"] = crudo.split(b"\0")[0].decode("utf-8", "replace")
             except gdb.MemoryError:
                 pass
+        if d["valor"] and destino.code == gdb.TYPE_CODE_FUNC:
+            # un puntero a función: el nombre de la función a la que apunta
+            d["tam_destino"] = 0
+            bloque = gdb.block_for_pc(d["valor"])
+            if bloque is not None and bloque.function is not None:
+                d["funcion"] = bloque.function.name
         if d["valor"]:
             z = zona(d["valor"])
             if z:
@@ -255,8 +261,16 @@ def marcos():
             bloque = bloque.superblock
         # los argumentos primero, y después las variables en el orden en que se declaran
         variables.sort(key=lambda x: (not x["argumento"], x["linea"]))
-        out.append({"funcion": f.name(), "linea": sal.line, "variables": variables,
-                    "marco": int(f.read_register("rbp"))})
+        marco = {"funcion": f.name(), "linea": sal.line, "variables": variables,
+                 "marco": int(f.read_register("rbp"))}
+        # si quien la llamó es la biblioteca de C (qsort, bsearch…), qué función del programa la llamó a ella
+        g, biblioteca = f.older(), None
+        while g is not None and not es_del_programa(g.find_sal()):
+            biblioteca = g.name()
+            g = g.older()
+        if biblioteca and g is not None:
+            marco["desde"] = biblioteca
+        out.append(marco)
         f = f.older()
     return out
 
@@ -309,6 +323,11 @@ redir = f" < {ENTRADA}" if ENTRADA else " < /dev/null"
 gdb.execute(f"run{redir} > {SALIDA} 2>&1", to_string=True)
 vigila_el_monton()
 lee_zonas()
+# una parada en cada función del programa: así gdb también se para en las que llama la biblioteca de C
+# (el comparador que recibe qsort), que «step» se saltaría junto con la función de la biblioteca
+for nombre in funciones_del_programa():
+    if nombre != "main":
+        gdb.Breakpoint(nombre, internal=True)
 # lo que escribe el programa, sin esperar a que se llene el búfer: así se sabe qué escribe cada línea
 gdb.execute("call (int) setvbuf(*(void **) &stdout, (char *) 0, 2, 0)", to_string=True)
 

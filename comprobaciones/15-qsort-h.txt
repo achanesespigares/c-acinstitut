@@ -1,0 +1,5 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+mar 1, en la posición 2
+luna no está
+(código de salida 0)
