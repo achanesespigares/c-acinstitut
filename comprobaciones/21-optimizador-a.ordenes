@@ -1,0 +1,1 @@
+for o in -O0 -O1 -O2 -O3 -Os; do gcc-15 -g $o programa.c -o p && echo "$o $(objdump -d --no-show-raw-insn --disassemble=suma_hasta p | grep -E '^ +[0-9a-f]+:' | grep -cvE 'nop|xchg')"; done

@@ -1,0 +1,1 @@
+gcc -g -O2 programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -oE '(movl|mov|add) +[^#]*\(%rsp\).*|add +\$0x1,%edx'

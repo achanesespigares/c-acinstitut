@@ -1,0 +1,3 @@
+python3 -c 'exec("import dis\ndis.dis(\"x = 3 * 4\")")' | grep -oE 'LOAD_CONST +[0-9]+ \(12\)'
+printf 'fn suma(a: i32, b: i32) -> i32 {\n    a + b\n}\nfn main() {\n    let x = 3 * 4;\n    println!("{}", suma(x, 1));\n}\n' > r.rs && rustc -A warnings -C opt-level=0 --emit asm r.rs -o r0.s && grep -cE 'call.*suma' r0.s
+rustc -A warnings -O --emit asm r.rs -o r2.s && grep -cE 'call.*suma' r2.s

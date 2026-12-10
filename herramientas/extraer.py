@@ -7,7 +7,8 @@ Cada visualizador del libro es un bloque
     {"archivo":"datos/trazas/01-compilar-1.json", ...}
     ```
 
-y su programa es el bloque de código C que tiene justo encima. Este script escribe ese programa en
+y su programa es el bloque de código C que tiene justo encima. Lo mismo con el visualizador de
+ensamblador (widgets/ensamblador.mjs, datos/ensamblador/NOMBRE.json), que hace herramientas/ensamblar.py. Este script escribe ese programa en
 programas/01-compilar-1.c, con el mismo nombre que la traza. Después, herramientas/trazar.py lo
 compila con GCC, lo traza con gdb y escribe la traza.
 
@@ -19,7 +20,7 @@ import re
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-BLOQUE = re.compile(r"^(`{3,})\s*(c|\{anywidget\}\s*\S*traza-c\.mjs)\s*$")
+BLOQUE = re.compile(r"^(`{3,})\s*(c|\{anywidget\}\s*\S*(?:traza-c|ensamblador)\.mjs)\s*$")
 EXTENSION = {"c": ".c"}
 
 
@@ -34,7 +35,8 @@ def bloques(texto):
         valla, clase, j = m.group(1), m.group(2), i + 1
         while j < len(lineas) and lineas[j].strip() != valla:
             j += 1
-        out.append(("widget" if "anywidget" in clase else clase, "\n".join(lineas[i + 1:j])))
+        tipo = ("ensamblador" if "ensamblador" in clase else "widget") if "anywidget" in clase else clase
+        out.append((tipo, "\n".join(lineas[i + 1:j])))
         i = j + 1
     return out
 
@@ -46,7 +48,7 @@ def main(archivos):
     for ruta in archivos:
         previo = None
         for clase, contenido in bloques(pathlib.Path(ruta).read_text(encoding="utf-8")):
-            if clase != "widget":
+            if clase not in ("widget", "ensamblador"):
                 previo, lengua = contenido, clase
                 continue
             datos = json.loads(contenido or "{}")
@@ -58,6 +60,8 @@ def main(archivos):
             (destino / f"{nombre}{EXTENSION[lengua]}").write_text(previo.rstrip("\n") + "\n", encoding="utf-8")
             # opciones para el trazador: "dentro" enseña los marcos palabra a palabra y las cabeceras del montón
             opciones = {k: True for k in ("dentro",) if datos.get("config", {}).get(k)}
+            if clase == "ensamblador":
+                opciones["ensamblador"] = True    # lo compila y lo desensambla ensamblar.py, no trazar.py
             if opciones:
                 (destino / f"{nombre}.opciones").write_text(json.dumps(opciones) + "\n", encoding="utf-8")
             escritos.append(nombre)

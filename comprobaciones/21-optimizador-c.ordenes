@@ -1,0 +1,2 @@
+gcc -g -O2 programa.c -o p2 && nm p2 | grep -c suma
+gcc -g -O0 programa.c -o p0 && nm p0 | grep -oE '[a-zA-Z] suma$'

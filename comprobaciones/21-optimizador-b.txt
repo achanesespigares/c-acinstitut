@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+13
+(código de salida 0)
+$ gcc -g -O2 programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -oE '(movl|mov|add) +[^#]*\(%rsp\).*|add +\$0x1,%edx'
+movl   $0xc,0xc(%rsp)
+mov    0xc(%rsp),%edx
+add    $0x1,%edx

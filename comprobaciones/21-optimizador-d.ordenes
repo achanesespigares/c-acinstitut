@@ -1,0 +1,2 @@
+gcc -g -O2 programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -oE 'call +[0-9a-f]+ <[^>]+>' | sed -E 's/call +[0-9a-f]+/call/'
+gcc -g -O2 -fno-inline programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -oE 'call +[0-9a-f]+ <[^>]+>' | sed -E 's/call +[0-9a-f]+/call/'

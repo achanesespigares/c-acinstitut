@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+13
+(código de salida 0)
+$ echo | gcc-15 -O2 -dM -E - | grep _FORTIFY_SOURCE
+#define _FORTIFY_SOURCE 3
+$ echo | gcc-15 -O0 -dM -E - | grep -c _FORTIFY_SOURCE
+0
+$ gcc -g -O0 programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -oE '<[a-z_]+@plt>'
+<printf@plt>
+$ gcc -g -O2 programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -oE '<[a-z_]+@plt>'
+<__printf_chk@plt>

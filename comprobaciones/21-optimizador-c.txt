@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+13
+(código de salida 0)
+$ gcc -g -O2 programa.c -o p2 && nm p2 | grep -c suma
+0
+$ gcc -g -O0 programa.c -o p0 && nm p0 | grep -oE '[a-zA-Z] suma$'
+t suma

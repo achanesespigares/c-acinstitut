@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+13
+(código de salida 0)
+$ gcc -g -O2 programa.c -o p2 && gdb -q -nx -batch -ex 'unset environment' -ex 'break main' -ex 'run' -ex 'print x' -ex 'print y' -ex 'print &x' ./p2 2>&1 | grep -E '^\$|lvalue'
+$1 = 12
+$2 = 13
+Can't take address of "x" which isn't an lvalue.
+$ gcc -g -O0 programa.c -o p0 && gdb -q -nx -batch -ex 'unset environment' -ex 'break 6' -ex 'run' -ex 'print x' -ex 'print &x' ./p0 2>&1 | grep -E '^\$|lvalue'
+$1 = 12
+$2 = (int *) 0x7fffffffecd8

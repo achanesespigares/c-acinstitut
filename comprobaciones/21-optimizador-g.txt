@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+499500
+(código de salida 0)
+$ gcc -g -O2 programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -c '%xmm'
+16
+$ gcc -g -O2 -fno-tree-vectorize programa.c -o p && objdump -d --no-show-raw-insn --disassemble=main p | grep -c '%xmm'
+0
+$ printf '#include <stdio.h>\nint suma_hasta(int n) {\n    int s = 0;\n    for (int i = 1; i <= n; i++)\n        s = s + i;\n    return s;\n}\nint main(void) {\n    printf("%%d\\n", suma_hasta(100));\n    return 0;\n}\n' > s.c && gcc-15 -g -O3 s.c -o s3 && objdump -d --no-show-raw-insn --disassemble=suma_hasta s3 | grep -c '%xmm'
+13
