@@ -1,0 +1,1 @@
+{"probar": [{"nombre": "Sin nada"}, {"nombre": "Con sanitizers", "opciones": ["-fsanitize=address,undefined"]}]}

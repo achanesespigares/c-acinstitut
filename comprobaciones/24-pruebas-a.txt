@@ -1,0 +1,17 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     es_bisiesto(2024) == 1
+ok     es_bisiesto(2023) == 0
+ok     es_bisiesto(1900) == 0
+ok     es_bisiesto(2000) == 1
+0 fallos
+(código de salida 0)
+$ gcc --coverage -g -O0 programa.c -o programa && ./programa > /dev/null; gcov-15 programa.c | grep Lines
+Lines executed:94.44% of 18
+Lines executed:94.44% of 18
+$ grep -E '#####|[0-9]\*:' programa.c.gcov
+       4*:   14:    printf("%s %s\n", ok ? "ok    " : "FALLA ", que);
+    #####:   16:        fallos++;
+$ gcov-15 -b programa.c | grep -E 'Branches|Taken'
+Branches executed:100.00% of 8
+Taken at least once:75.00% of 8

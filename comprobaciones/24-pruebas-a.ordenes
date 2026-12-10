@@ -1,0 +1,3 @@
+gcc --coverage -g -O0 programa.c -o programa && ./programa > /dev/null; gcov-15 programa.c | grep Lines
+grep -E '#####|[0-9]\*:' programa.c.gcov
+gcov-15 -b programa.c | grep -E 'Branches|Taken'

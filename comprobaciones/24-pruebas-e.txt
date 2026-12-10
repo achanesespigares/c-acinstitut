@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     punto_medio(2, 8) == 5
+ok     punto_medio(-4, 4) == 0
+ok     malos == 0
+0 de 1000 al azar mal
+0 fallos
+(código de salida 0)
+$ gcc -g -O0 -fsanitize=undefined programa.c -o vigilado && ./vigilado 2>&1
+ok     punto_medio(2, 8) == 5
+ok     punto_medio(-4, 4) == 0
+ok     malos == 0
+0 de 1000 al azar mal
+0 fallos

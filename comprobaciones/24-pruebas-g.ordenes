@@ -1,0 +1,2 @@
+./programa > /dev/null && echo "todo bien"; echo "código $?"
+gcc --coverage -g -O0 programa.c -o programa && ./programa > /dev/null; gcov-15 -b programa.c | grep -E 'Lines|Branches|Taken'

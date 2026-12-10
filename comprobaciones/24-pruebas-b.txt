@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     cuenta_palabras("hola") == 1
+ok     cuenta_palabras("hola mundo") == 2
+ok     cuenta_palabras("") == 0
+ok     cuenta_palabras("hola  mundo") == 2
+ok     cuenta_palabras(" hola ") == 1
+0 fallos
+(código de salida 0)

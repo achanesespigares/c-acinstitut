@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     contiene(v, 3, 20) == 1
+ok     contiene(v, 3, 99) == 0
+0 fallos
+(código de salida 0)
+$ gcc -g -O0 -fsanitize=address,undefined programa.c -o vigilado && ./vigilado; echo "código $?"
+ok     contiene(v, 3, 20) == 1
+ok     contiene(v, 3, 99) == 0
+0 fallos
+código 0

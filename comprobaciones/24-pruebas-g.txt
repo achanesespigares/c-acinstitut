@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     es_bisiesto(2024) == 1
+ok     es_bisiesto(2023) == 0
+0 fallos
+(código de salida 0)
+$ ./programa > /dev/null && echo "todo bien"; echo "código $?"
+todo bien
+código 0
+$ gcc --coverage -g -O0 programa.c -o programa && ./programa > /dev/null; gcov-15 -b programa.c | grep -E 'Lines|Branches|Taken'
+Lines executed:81.25% of 16
+Branches executed:100.00% of 8
+Taken at least once:50.00% of 8
+Lines executed:81.25% of 16

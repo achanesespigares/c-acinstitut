@@ -1,0 +1,7 @@
+gcc -fsanitize=fuzzer programa.c -o difuso 2>&1 | grep -oE "unrecognized argument to '-fsanitize=' option: 'fuzzer'"
+python3 -c "assert 1 > 2" 2>&1 | tail -1
+python3 -O -c "assert 1 > 2; print('sin assert')" 2>&1 | tail -1
+printf '#[test]\nfn suma() {\n    assert_eq!(1 + 1, 3);\n}\n' > t.rs && rustc --test -A warnings t.rs -o t && ./t 2>&1 | grep -E 'left|right|test result' | sed 's/finished in [0-9.]*s/finished/'
+printf 'fn main() {\n    let n = std::env::args().count() as i32 - 1;\n    assert!(n > 0);\n}\n' > a.rs && rustc -A warnings a.rs -o a && sh -c './a' 2>&1 | grep -oE 'assertion failed: n > 0'
+printf 'fn main() {\n    let n = std::env::args().count() as i32 - 1;\n    debug_assert!(n > 0);\n    println!("n = {}", n);\n}\n' > d.rs && rustc -A warnings d.rs -o d && sh -c './d' 2>&1 | grep -oE 'assertion failed: n > 0'; rustc -O -A warnings d.rs -o d && ./d
+rustc -O -A warnings a.rs -o a && sh -c './a' 2>&1 | grep -oE 'assertion failed: n > 0'

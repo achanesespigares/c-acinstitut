@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     es_bisiesto(2024) == 1
+ok     es_bisiesto(2023) == 0
+FALLA  es_bisiesto(1900) == 0
+ok     es_bisiesto(2000) == 1
+1 fallos
+(código de salida 1)
+$ ./programa > /dev/null && echo "todo bien"; echo "código $?"
+código 1

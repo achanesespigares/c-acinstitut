@@ -30,6 +30,7 @@ jobs:
           gcc-15 --version | head -1
           gdb --version | head -1
           valgrind --version
+          gcov-15 --version | head -1
           ldd --version | head -1
           rustc --version
       - name: Trazar y comprobar con GCC
@@ -38,6 +39,7 @@ jobs:
           python3 herramientas/ensamblar.py
           python3 herramientas/depurar.py
           python3 herramientas/vigilar.py
+          python3 herramientas/probar.py
           python3 herramientas/comprobar.py
       - uses: actions/upload-artifact@v4
         if: always()
@@ -48,6 +50,7 @@ jobs:
             datos/ensamblador/
             datos/gdb/
             datos/vigilancia/
+            datos/pruebas/
             comprobaciones/*.txt
       - name: ¿Coincide GCC con lo guardado?
         run: |
