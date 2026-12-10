@@ -1,0 +1,19 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+14
+(código de salida 0)
+$ gdb -q -nx -batch -ex 'unset environment' -ex 'break 11' -ex run -ex 'display s' -ex 'display i' -ex continue -ex continue ./programa 2>&1 | grep -v -e libthread_db -e "index cache"
+Breakpoint 1 at 0x1181: file programa.c, line 11.
+
+Breakpoint 1, suma_cuadrados (n=3) at programa.c:11
+11	        s = s + cuadrado(i);
+
+Breakpoint 1, suma_cuadrados (n=3) at programa.c:11
+11	        s = s + cuadrado(i);
+1: s = 1
+2: i = 2
+
+Breakpoint 1, suma_cuadrados (n=3) at programa.c:11
+11	        s = s + cuadrado(i);
+1: s = 5
+2: i = 3

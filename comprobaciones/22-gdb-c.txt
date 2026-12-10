@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+media = 8.00
+(código de salida 0)
+$ gdb -q -nx -batch -ex 'unset environment' -ex 'break 8' -ex run -ex 'print (double) suma / 4' -ex 'print (double) (suma / 4)' ./programa 2>&1 | grep -v -e libthread_db -e "index cache"
+Breakpoint 1 at 0x11c6: file programa.c, line 8.
+
+Breakpoint 1, main () at programa.c:8
+8	    double media = suma / 4;
+$1 = 8.25
+$2 = 8

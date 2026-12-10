@@ -1,0 +1,2 @@
+stdbuf -o0 gdb -q -nx -batch -ex 'break 16' -ex run -ex next ./programa 2>&1 | grep -v -e libthread_db -e "index cache"
+stdbuf -o0 gdb -q -nx -batch -ex 'break 16' -ex run -ex step ./programa 2>&1 | grep -v -e libthread_db -e "index cache"

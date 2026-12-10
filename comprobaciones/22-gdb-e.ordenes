@@ -1,0 +1,1 @@
+gdb -q -nx -batch -ex 'unset environment' -ex 'break 11' -ex run -ex 'display s' -ex 'display i' -ex continue -ex continue ./programa 2>&1 | grep -v -e libthread_db -e "index cache"

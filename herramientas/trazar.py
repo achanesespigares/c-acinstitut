@@ -132,7 +132,9 @@ def traza(ruta):
 if __name__ == "__main__":
     def de_ensamblador(p):
         o = p.with_suffix(".opciones")
-        return o.exists() and json.loads(o.read_text(encoding="utf-8")).get("ensamblador")
-    # los programas del visualizador de ensamblador no se trazan: los compila herramientas/ensamblar.py
+        d = json.loads(o.read_text(encoding="utf-8")) if o.exists() else {}
+        return d.get("ensamblador") or d.get("gdb")
+    # los programas de los visualizadores de ensamblador y de gdb no se trazan: los usan
+    # herramientas/ensamblar.py y herramientas/depurar.py
     for r in sys.argv[1:] or sorted(str(p) for p in (RAIZ / "programas").glob("*.c") if not de_ensamblador(p)):
         traza(r)

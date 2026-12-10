@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+máxima = 0
+(código de salida 0)
+$ stdbuf -o0 gdb -q -nx -batch -ex 'break 6' -ex run -ex 'set var max = t[0]' -ex 'print max' -ex continue ./programa 2>&1 | grep -v -e libthread_db -e "index cache"
+Breakpoint 1 at 0x11b5: file programa.c, line 6.
+
+Breakpoint 1, main () at programa.c:6
+6	    for (int i = 0; i < 6; i++)
+$1 = -3
+máxima = -1
+[Inferior 1 (process 7888) exited normally]

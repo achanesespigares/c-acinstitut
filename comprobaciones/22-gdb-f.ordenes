@@ -1,0 +1,2 @@
+gdb -q -nx -batch -ex 'unset environment' -ex start -ex next ./programa 2>&1 | grep -v -e libthread_db -e "index cache"
+gcc -g -O0 -fno-stack-protector programa.c -o sin_canario && gdb -q -nx -batch -ex 'unset environment' -ex start ./sin_canario 2>&1 | grep -v -e libthread_db -e "index cache"

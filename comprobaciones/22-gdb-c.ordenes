@@ -1,0 +1,1 @@
+gdb -q -nx -batch -ex 'unset environment' -ex 'break 8' -ex run -ex 'print (double) suma / 4' -ex 'print (double) (suma / 4)' ./programa 2>&1 | grep -v -e libthread_db -e "index cache"

@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+14
+(código de salida 0)
+$ gdb -q -nx -batch -ex 'unset environment' -ex 'break suma_cuadrados' -ex run -ex 'watch s' -ex continue -ex continue -ex continue -ex continue -ex continue -ex continue ./programa 2>&1 | grep -E 'New value|deleted|which its|^14'
+New value = 0
+New value = 1
+New value = 5
+New value = 14
+Watchpoint 2 deleted because the program has left the block in
+which its expression is valid.
+14

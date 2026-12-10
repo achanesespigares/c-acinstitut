@@ -1,0 +1,19 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+14
+(código de salida 0)
+$ gdb -q -nx -batch -ex 'unset environment' -ex 'break cuadrado' -ex run -ex continue -ex continue -ex 'print x' -ex 'info breakpoints' ./programa 2>&1 | grep -v -e libthread_db -e "index cache"
+Breakpoint 1 at 0x1154: file programa.c, line 4.
+
+Breakpoint 1, cuadrado (x=1) at programa.c:4
+4	    int c = x * x;
+
+Breakpoint 1, cuadrado (x=2) at programa.c:4
+4	    int c = x * x;
+
+Breakpoint 1, cuadrado (x=3) at programa.c:4
+4	    int c = x * x;
+$1 = 3
+Num     Type           Disp Enb Address            What
+1       breakpoint     keep y   0x0000555555555154 in cuadrado at programa.c:4
+	breakpoint already hit 3 times

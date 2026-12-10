@@ -1,0 +1,24 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+La caja de los tres lenguajes: Python y Rust, en las órdenes.
+(código de salida 0)
+$ printf 'def media(notas):\n    return sum(notas) / len(notas)\n\nprint(media([7, 8]))\nprint(media([]))\n' > e.py
+$ printf 'continue\np notas\nquit\n' | python3 -m pdb e.py 2>&1 | grep -E '^ZeroDivisionError|post mortem|^> .*e.py\(2\)media|^\(Pdb\) \[\]'
+ZeroDivisionError: division by zero
+Uncaught exception. Entering post mortem debugging
+> /tmp/mirar-y-ver-c/e.py(2)media()
+(Pdb) []
+$ printf 'fn main() {\n    let v = vec![1, 2, 3];\n    let s: i32 = v.iter().sum();\n    println!("{}", s);\n}\n' > r.rs && rustc -g -A warnings r.rs -o r && echo compilado
+compilado
+$ HOME=$(getent passwd $(id -u) | cut -d: -f6) rust-gdb -q -batch -ex 'break r.rs:4' -ex run -ex 'print v' ./r 2>&1 | grep -o 'Vec(size=3) = {1, 2, 3}'
+Vec(size=3) = {1, 2, 3}
+$ gdb -q -nx -batch -ex 'unset environment' -ex 'break r.rs:4' -ex run -ex 'print v' ./r 2>&1 | grep -o 'len: 3}'
+len: 3}
+$ printf 'fn main() {\n    let v = vec![1, 2, 3];\n    let i = v.len();\n    println!("{}", v[i]);\n}\n' > p.rs && rustc -A warnings p.rs -o p && echo compilado
+compilado
+$ sh -c './p' 2>&1 | grep -oE 'panicked at p.rs:4:21:|index out of bounds: the len is 3 but the index is 3|RUST_BACKTRACE=1'
+panicked at p.rs:4:21:
+index out of bounds: the len is 3 but the index is 3
+RUST_BACKTRACE=1
+$ sh -c 'RUST_BACKTRACE=1 ./p' 2>&1 | grep -o 'stack backtrace:'
+stack backtrace:

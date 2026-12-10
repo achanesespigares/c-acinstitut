@@ -29,7 +29,7 @@ import subprocess
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-CARPETAS = ["datos/trazas", "datos/ensamblador", "comprobaciones"]
+CARPETAS = ["datos/trazas", "datos/ensamblador", "datos/gdb", "comprobaciones"]
 NUMERO = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 REL, ABS = 1e-6, 1e-12
 
@@ -74,6 +74,21 @@ def sin_temporales(traza):
     if "mensajes" in c:
         c["mensajes"] = TEMPORAL.sub("/tmp/ccXXXXXX.o", c["mensajes"])
     return traza
+
+
+PROCESO = re.compile(r"\(process \d+\)")
+
+
+def sin_procesos(t):
+    """gdb dice el número de proceso del programa («[Inferior 1 (process 1291) exited normally]»), que
+    cambia en cada ejecución: ese número no se compara."""
+    if isinstance(t, str):
+        return PROCESO.sub("(process N)", t)
+    if isinstance(t, dict):
+        return {k: sin_procesos(v) for k, v in t.items()}
+    if isinstance(t, list):
+        return [sin_procesos(v) for v in t]
+    return t
 
 
 def sin_restos(traza):
@@ -124,14 +139,14 @@ def main():
             if nuevo == viejo:
                 continue
             if ruta.endswith(".json"):
-                ok = valores(sin_temporales(json.loads(viejo)), sin_temporales(json.loads(nuevo)))
+                ok = valores(sin_procesos(sin_temporales(json.loads(viejo))), sin_procesos(sin_temporales(json.loads(nuevo))))
                 if not ok and ruta.startswith("datos/trazas/"):
                     ok = valores(sin_restos(sin_temporales(json.loads(viejo))), sin_restos(sin_temporales(json.loads(nuevo))))
                     if ok:
                         print(f"{ruta}: cambian solo los restos de antes de alguna declaración")
                         continue
             elif ruta.endswith(".txt"):
-                ok = textos(sin_medidas(viejo.decode("utf-8")), sin_medidas(nuevo.decode("utf-8")))
+                ok = textos(sin_procesos(sin_medidas(viejo.decode("utf-8"))), sin_procesos(sin_medidas(nuevo.decode("utf-8"))))
             else:
                 ok = False
             if not ok:
