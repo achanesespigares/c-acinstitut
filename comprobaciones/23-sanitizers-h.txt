@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+suma 49999950000000
+~ 0.203 s
+(código de salida 0)
+$ gcc -g -O0 -fsanitize=address programa.c -o con_asan && ./con_asan
+suma 49999950000000
+~ 0.219 s
+$ valgrind -q ./programa
+suma 49999950000000
+~ 2.337 s

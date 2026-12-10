@@ -1,0 +1,2 @@
+gcc -g -O0 -fsanitize=address programa.c -o con_asan && valgrind ./con_asan > salida.txt 2>&1; echo "código de salida $?"
+grep -oE 'ASan runtime does not come first in initial library list' salida.txt

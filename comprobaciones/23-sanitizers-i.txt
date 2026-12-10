@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+La caja de los tres lenguajes: Python y Rust, en las órdenes.
+(código de salida 0)
+$ python3 -c "v = [1, 2, 3]; print(v[3])" 2>&1 | tail -1
+IndexError: list index out of range
+$ python3 -c "print(nada)" 2>&1 | tail -1
+NameError: name 'nada' is not defined
+$ printf 'fn main() {\n    let v = vec![1, 2, 3];\n    let i = v.len();\n    println!("{}", v[i]);\n}\n' > p.rs && rustc -A warnings p.rs -o p && sh -c './p' 2>&1 | grep -oE 'index out of bounds: the len is 3 but the index is 3'
+index out of bounds: the len is 3 but the index is 3
+$ printf 'fn main() {\n    let b = Box::new(5);\n    drop(b);\n    println!("{}", b);\n}\n' > u.rs && rustc -A warnings u.rs -o u 2>&1 | grep -oE '^error\[E[0-9]+\]'
+error[E0382]
+$ printf 'fn main() {\n    let x: i32;\n    println!("{}", x);\n}\n' > n.rs && rustc -A warnings n.rs -o n 2>&1 | grep -oE '^error\[E[0-9]+\]'
+error[E0381]

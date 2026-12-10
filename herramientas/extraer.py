@@ -10,7 +10,8 @@ Cada visualizador del libro es un bloque
 y su programa es el bloque de código C que tiene justo encima. Lo mismo con el visualizador de
 ensamblador (widgets/ensamblador.mjs, datos/ensamblador/NOMBRE.json), que hace herramientas/ensamblar.py, y
 con el de gdb (widgets/gdb.mjs, datos/gdb/NOMBRE.json), que hace herramientas/depurar.py con las órdenes de
-config.ordenes (las escribe en programas/NOMBRE.gdb). Este script escribe ese programa en
+config.ordenes (las escribe en programas/NOMBRE.gdb), y con el de informes (widgets/vigilancia.mjs,
+datos/vigilancia/NOMBRE.json), que hace herramientas/vigilar.py con las ejecuciones de config.ejecuciones. Este script escribe ese programa en
 programas/01-compilar-1.c, con el mismo nombre que la traza. Después, herramientas/trazar.py lo
 compila con GCC, lo traza con gdb y escribe la traza.
 
@@ -22,7 +23,7 @@ import re
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-BLOQUE = re.compile(r"^(`{3,})\s*(c|\{anywidget\}\s*\S*(?:traza-c|ensamblador|gdb)\.mjs)\s*$")
+BLOQUE = re.compile(r"^(`{3,})\s*(c|\{anywidget\}\s*\S*(?:traza-c|ensamblador|gdb|vigilancia)\.mjs)\s*$")
 EXTENSION = {"c": ".c"}
 
 
@@ -37,7 +38,7 @@ def bloques(texto):
         valla, clase, j = m.group(1), m.group(2), i + 1
         while j < len(lineas) and lineas[j].strip() != valla:
             j += 1
-        tipo = ("ensamblador" if "ensamblador" in clase else "gdb" if "gdb.mjs" in clase else "widget") if "anywidget" in clase else clase
+        tipo = ("ensamblador" if "ensamblador" in clase else "gdb" if "gdb.mjs" in clase else "vigilancia" if "vigilancia" in clase else "widget") if "anywidget" in clase else clase
         out.append((tipo, "\n".join(lineas[i + 1:j])))
         i = j + 1
     return out
@@ -50,7 +51,7 @@ def main(archivos):
     for ruta in archivos:
         previo = None
         for clase, contenido in bloques(pathlib.Path(ruta).read_text(encoding="utf-8")):
-            if clase not in ("widget", "ensamblador", "gdb"):
+            if clase not in ("widget", "ensamblador", "gdb", "vigilancia"):
                 previo, lengua = contenido, clase
                 continue
             datos = json.loads(contenido or "{}")
@@ -67,6 +68,8 @@ def main(archivos):
             if clase == "gdb":
                 opciones["gdb"] = True            # lo abre con gdb depurar.py, con las órdenes de config.ordenes
                 (destino / f"{nombre}.gdb").write_text("\n".join(datos["config"]["ordenes"]) + "\n", encoding="utf-8")
+            if clase == "vigilancia":
+                opciones["vigilar"] = datos["config"]["ejecuciones"]   # las ejecuciones de vigilar.py: sin, asan, ubsan, valgrind
             if opciones:
                 (destino / f"{nombre}.opciones").write_text(json.dumps(opciones) + "\n", encoding="utf-8")
             escritos.append(nombre)

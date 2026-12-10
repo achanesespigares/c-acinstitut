@@ -1,0 +1,2 @@
+gcc -g -O0 -fsanitize=address programa.c -o con_asan 2>/dev/null && ./con_asan 2>&1 | grep -oE 'ERROR: AddressSanitizer: attempting double-free|freed by thread T0 here|previously allocated by thread T0 here|in main [^ ]*programa.c:[0-9]+'
+valgrind ./programa 2>&1 | grep -oE 'Invalid free\(\) / delete / delete\[\] / realloc\(\)|by 0x[0-9A-F]+: main \(programa.c:[0-9]+\)|block of size [0-9]+ free.d|Block was alloc.d at'

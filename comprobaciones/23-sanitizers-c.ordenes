@@ -1,0 +1,2 @@
+gcc -g -O0 -fsanitize=address programa.c -o con_asan && ASAN_OPTIONS=detect_leaks=0 ./con_asan; echo "código de salida $?"
+./con_asan 2>&1 | grep -oE 'Direct leak of [0-9]+ byte\(s\) in [0-9]+ object\(s\)'; ./con_asan > /dev/null 2>&1; echo "código de salida $?"

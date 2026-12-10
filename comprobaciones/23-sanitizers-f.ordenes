@@ -1,0 +1,1 @@
+gcc -g -O0 -fsanitize=undefined programa.c -o con_ubsan && UBSAN_OPTIONS=halt_on_error=1 ./con_ubsan; echo "código de salida $?"

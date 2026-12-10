@@ -1,0 +1,2 @@
+gcc -g -O0 -fsanitize=address programa.c -o con_asan && ./con_asan 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+|WRITE of size [0-9]+|in main [^ ]*programa.c:[0-9]+'
+sh -c 'valgrind ./programa 2>&1 | grep -oE "stack smashing detected|ERROR SUMMARY: [0-9]+ errors|Invalid [a-z]+ of size [0-9]+"' 2>/dev/null

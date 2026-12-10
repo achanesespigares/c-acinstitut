@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+-2147483648 1
+(código de salida 0)
+$ gcc -g -O0 -fsanitize=undefined programa.c -o con_ubsan && UBSAN_OPTIONS=halt_on_error=1 ./con_ubsan; echo "código de salida $?"
+código de salida 1
+programa.c:6:9: runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'

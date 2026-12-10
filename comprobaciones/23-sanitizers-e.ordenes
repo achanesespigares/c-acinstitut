@@ -1,0 +1,2 @@
+valgrind --track-origins=yes ./programa 2>&1 | grep -oE 'ERROR SUMMARY: [0-9]+ errors from [0-9]+ contexts|suma (correcta|rara)'
+gcc -g -fsanitize=memory programa.c -o con_msan 2>&1 | grep -o "unrecognized argument to '-fsanitize=' option: 'memory'"

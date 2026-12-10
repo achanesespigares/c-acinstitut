@@ -29,12 +29,12 @@ GCC = os.environ.get("GCC", "gcc-15")
 ORDEN = [GCC, "-Wall", "-Wextra", "-g", "-O0", "programa.c", "-o", "programa"]
 
 
-def compila(fuente):
+def compila(fuente, orden=ORDEN):
     if RUTA.exists():
         shutil.rmtree(RUTA)
     RUTA.mkdir(parents=True)
     shutil.copy(fuente, RUTA / "programa.c")
-    r = subprocess.run(ORDEN, cwd=RUTA, capture_output=True, text=True, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
+    r = subprocess.run(orden, cwd=RUTA, capture_output=True, text=True, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
     return r.returncode == 0, r.stderr
 
 
@@ -133,8 +133,8 @@ if __name__ == "__main__":
     def de_ensamblador(p):
         o = p.with_suffix(".opciones")
         d = json.loads(o.read_text(encoding="utf-8")) if o.exists() else {}
-        return d.get("ensamblador") or d.get("gdb")
-    # los programas de los visualizadores de ensamblador y de gdb no se trazan: los usan
-    # herramientas/ensamblar.py y herramientas/depurar.py
+        return d.get("ensamblador") or d.get("gdb") or d.get("vigilar")
+    # los programas de los visualizadores de ensamblador, de gdb y de informes no se trazan: los usan
+    # herramientas/ensamblar.py, herramientas/depurar.py y herramientas/vigilar.py
     for r in sys.argv[1:] or sorted(str(p) for p in (RAIZ / "programas").glob("*.c") if not de_ensamblador(p)):
         traza(r)

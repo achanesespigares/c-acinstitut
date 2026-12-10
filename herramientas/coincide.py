@@ -29,7 +29,7 @@ import subprocess
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-CARPETAS = ["datos/trazas", "datos/ensamblador", "datos/gdb", "comprobaciones"]
+CARPETAS = ["datos/trazas", "datos/ensamblador", "datos/gdb", "datos/vigilancia", "comprobaciones"]
 NUMERO = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 REL, ABS = 1e-6, 1e-12
 
@@ -76,14 +76,14 @@ def sin_temporales(traza):
     return traza
 
 
-PROCESO = re.compile(r"\(process \d+\)")
+PROCESO = re.compile(r"\(process \d+\)|==\d+==")
 
 
 def sin_procesos(t):
-    """gdb dice el número de proceso del programa («[Inferior 1 (process 1291) exited normally]»), que
-    cambia en cada ejecución: ese número no se compara."""
+    """gdb dice el número de proceso del programa («[Inferior 1 (process 1291) exited normally]»), y ASan y
+    Valgrind lo ponen delante de sus líneas («==1291==»). Cambia en cada ejecución: no se compara."""
     if isinstance(t, str):
-        return PROCESO.sub("(process N)", t)
+        return PROCESO.sub(lambda m: "(process N)" if m.group(0).startswith("(") else "==N==", t)
     if isinstance(t, dict):
         return {k: sin_procesos(v) for k, v in t.items()}
     if isinstance(t, list):

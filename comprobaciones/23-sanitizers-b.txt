@@ -1,0 +1,25 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'main':
+programa.c:6:5: warning: pointer 'p' used after 'free' [-Wuse-after-free]
+    6 |     free(p);
+      |     ^~~~~~~
+programa.c:5:5: note: call to 'free' here
+    5 |     free(p);
+      |     ^~~~~~~
+$ ./programa
+free(): double free detected in tcache 2
+(señal SIGABRT)
+$ gcc -g -O0 -fsanitize=address programa.c -o con_asan 2>/dev/null && ./con_asan 2>&1 | grep -oE 'ERROR: AddressSanitizer: attempting double-free|freed by thread T0 here|previously allocated by thread T0 here|in main [^ ]*programa.c:[0-9]+'
+ERROR: AddressSanitizer: attempting double-free
+in main /tmp/mirar-y-ver-c/programa.c:6
+freed by thread T0 here
+in main /tmp/mirar-y-ver-c/programa.c:5
+previously allocated by thread T0 here
+in main /tmp/mirar-y-ver-c/programa.c:4
+$ valgrind ./programa 2>&1 | grep -oE 'Invalid free\(\) / delete / delete\[\] / realloc\(\)|by 0x[0-9A-F]+: main \(programa.c:[0-9]+\)|block of size [0-9]+ free.d|Block was alloc.d at'
+Invalid free() / delete / delete[] / realloc()
+by 0x10919A: main (programa.c:6)
+block of size 4 free'd
+by 0x10918E: main (programa.c:5)
+Block was alloc'd at
+by 0x10917E: main (programa.c:4)

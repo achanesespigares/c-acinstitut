@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+suma correcta
+(código de salida 0)
+$ valgrind --track-origins=yes ./programa 2>&1 | grep -oE 'ERROR SUMMARY: [0-9]+ errors from [0-9]+ contexts|suma (correcta|rara)'
+suma correcta
+ERROR SUMMARY: 0 errors from 0 contexts
+$ gcc -g -fsanitize=memory programa.c -o con_msan 2>&1 | grep -o "unrecognized argument to '-fsanitize=' option: 'memory'"
+unrecognized argument to '-fsanitize=' option: 'memory'

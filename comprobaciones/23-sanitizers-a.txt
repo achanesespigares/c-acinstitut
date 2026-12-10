@@ -1,0 +1,13 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+0 1 2
+*** stack smashing detected ***: terminated
+(señal SIGABRT)
+$ gcc -g -O0 -fsanitize=address programa.c -o con_asan && ./con_asan 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+|WRITE of size [0-9]+|in main [^ ]*programa.c:[0-9]+'
+ERROR: AddressSanitizer: stack-buffer-overflow
+WRITE of size 4
+in main /tmp/mirar-y-ver-c/programa.c:6
+in main /tmp/mirar-y-ver-c/programa.c:3
+$ sh -c 'valgrind ./programa 2>&1 | grep -oE "stack smashing detected|ERROR SUMMARY: [0-9]+ errors|Invalid [a-z]+ of size [0-9]+"' 2>/dev/null
+stack smashing detected
+ERROR SUMMARY: 0 errors
