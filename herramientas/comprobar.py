@@ -24,7 +24,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from trazar import RAIZ, RUTA, GCC, ORDEN, compila, ejecuta   # noqa: E402
+from trazar import RAIZ, RUTA, GCC, ORDEN, compila, ejecuta, prepara   # noqa: E402
 
 
 def comprueba(ruta):
@@ -33,6 +33,7 @@ def comprueba(ruta):
     ok, mensajes = compila(ruta)
     texto = "$ gcc " + " ".join(ORDEN[1:]) + "\n" + mensajes
     if ok:
+        prepara(ruta)
         r = ejecuta(entrada if entrada.exists() else None)
         texto += "$ ./programa\n" + r["salida"]
         if not texto.endswith("\n"):

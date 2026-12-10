@@ -1,0 +1,15 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+ok     cuantas("En un lugar de la Mancha") == 6
+ok     cuantas("") == 0
+ok     cuantas("¿¡—!?") == 0
+ok     strcmp(primera("¡ÉL!"), "él") == 0
+ok     strcmp(primera("SEÑOR"), "señor") == 0
+ok     strcmp(primera("PINGÜINO"), "pingüino") == 0
+ok     cuantas("bien-hecho") == 2
+ok     cuantas("año 1605") == 1
+ok     cuantas("3×4") == 0
+ok     cuantas(larga) == 1
+ok     strlen(primera(larga)) == 63
+0 fallos
+(código de salida 0)

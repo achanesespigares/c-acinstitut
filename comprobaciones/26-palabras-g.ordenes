@@ -1,0 +1,3 @@
+printf 'Fin\303' > corto.txt && ./programa
+gcc -g -O0 -fsanitize=address programa.c -o vigilado && ./vigilado
+valgrind ./programa 2>&1 | grep -oE 'Conditional jump or move depends on uninitialised value\(s\)|at 0x[0-9A-F]+: letra \(programa.c:[0-9]+\)|ERROR SUMMARY: [0-9]+ errors' | sed -E 's/at 0x[0-9A-F]+: /at /' | sort | uniq -c

@@ -1,0 +1,16 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+(código de salida 0)
+$ wc -w quijote.txt
+383630 quijote.txt

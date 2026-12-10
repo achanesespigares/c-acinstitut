@@ -25,7 +25,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from trazar import RAIZ, RUTA, ORDEN, compila   # noqa: E402
+from trazar import RAIZ, RUTA, ORDEN, compila, prepara   # noqa: E402
 from vigilar import ejecuta   # noqa: E402
 
 CACHE = ["--I1=32768,8,64", "--D1=32768,8,64", "--LL=8388608,16,64"]
@@ -73,7 +73,9 @@ def mide(ruta):
         if not ok:
             sys.exit(f"{ruta.name}: no compila ({ej['nombre']})\n{mensajes}")
         e = {"nombre": ej["nombre"], "compilacion": {"orden": "gcc " + " ".join(orden[1:]), "mensajes": mensajes}, "orden": "./programa"}
+        prepara(ruta)
         e.update(ejecuta(["./programa"]))
+        prepara(ruta)
         dentro = ejecuta(CACHEGRIND + ["./programa"])
         if sin_medidas(dentro["salida"]) != sin_medidas(e["salida"]):
             sys.exit(f"{ruta.name} ({ej['nombre']}): dentro de Cachegrind escribe otra cosa:\n{dentro['salida']}")

@@ -1,0 +1,1 @@
+{"medir": [{"nombre": "La tabla crece"}, {"nombre": "Fija, 1024 cubetas", "opciones": ["-DCRECE=0", "-DINICIAL=1024"]}]}

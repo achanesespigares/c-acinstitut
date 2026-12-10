@@ -28,7 +28,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from trazar import RAIZ, RUTA, ORDEN, compila, prepara_carpeta   # noqa: E402
+from trazar import RAIZ, RUTA, ORDEN, compila, prepara   # noqa: E402
 
 OPCIONES = {"sin": [], "asan": ["-fsanitize=address"], "ubsan": ["-fsanitize=undefined"], "valgrind": []}
 DELANTE = {"valgrind": ["valgrind", "--leak-check=full", "--track-origins=yes"]}
@@ -69,7 +69,7 @@ def vigila(ruta):
         ok, mensajes = compila(ruta, orden)
         if not ok:
             sys.exit(f"{ruta.name}: no compila con {h}\n{mensajes}")
-        prepara_carpeta(None)
+        prepara(ruta)
         ej = DELANTE.get(h, []) + ["./programa"]
         e = {"herramienta": h, "compilacion": {"orden": "gcc " + " ".join(orden[1:]), "mensajes": mensajes},
              "orden": " ".join(ej)}

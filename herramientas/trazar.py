@@ -49,6 +49,25 @@ def prepara_carpeta(datos):
             shutil.copy(p, RUTA / p.name)
 
 
+def prepara(fuente, limpia=True):
+    """prepara_carpeta con la carpeta del programa (programas/NOMBRE/) si la hay, y además los archivos
+    que dice programas/NOMBRE.archivos: rutas desde la raíz del repositorio, una por línea
+    (textos/quijote.txt), para no guardar dos veces un archivo grande. Lo usan las herramientas que no
+    trazan (vigilar.py, probar.py, medir.py, comprobar.py): un libro entero no cabe en una traza.
+    Con limpia=False no borra nada antes (probar.py necesita el programa.gcno que deja GCC)."""
+    fuente = pathlib.Path(fuente)
+    carpeta = fuente.with_suffix("")
+    if limpia:
+        prepara_carpeta(carpeta if carpeta.is_dir() else None)
+    elif carpeta.is_dir():
+        for p in sorted(carpeta.iterdir()):
+            shutil.copy(p, RUTA / p.name)
+    lista = fuente.with_suffix(".archivos")
+    if lista.exists():
+        for l in filter(None, (x.strip() for x in lista.read_text(encoding="utf-8").splitlines())):
+            shutil.copy(RAIZ / l, RUTA / pathlib.Path(l).name)
+
+
 def archivos_finales():
     """Lo que hay en la carpeta al acabar, aparte del programa: los archivos que ha escrito."""
     return {p.name: p.read_bytes().hex() for p in sorted(RUTA.iterdir())

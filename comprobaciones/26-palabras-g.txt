@@ -1,0 +1,18 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+programa.c: In function 'letra':
+programa.c:43:52: warning: unused parameter 'tam' [-Wunused-parameter]
+   43 | int letra(const unsigned char *s, size_t i, size_t tam) {
+      |                                             ~~~~~~~^~~
+$ ./programa
+No se puede leer corto.txt
+(código de salida 1)
+$ printf 'Fin\303' > corto.txt && ./programa
+1 palabras, 1 distintas
+      1 fin
+$ gcc -g -O0 -fsanitize=address programa.c -o vigilado && ./vigilado
+1 palabras, 1 distintas
+      1 finþ
+$ valgrind ./programa 2>&1 | grep -oE 'Conditional jump or move depends on uninitialised value\(s\)|at 0x[0-9A-F]+: letra \(programa.c:[0-9]+\)|ERROR SUMMARY: [0-9]+ errors' | sed -E 's/at 0x[0-9A-F]+: /at /' | sort | uniq -c
+      2 Conditional jump or move depends on uninitialised value(s)
+      1 ERROR SUMMARY: 2 errors
+      2 at letra (programa.c:46)

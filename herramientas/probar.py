@@ -22,7 +22,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from trazar import RAIZ, RUTA, ORDEN, compila   # noqa: E402
+from trazar import RAIZ, RUTA, ORDEN, compila, prepara   # noqa: E402
 from vigilar import ejecuta   # noqa: E402
 
 GCOV = os.environ.get("GCOV", "gcov-15")
@@ -52,6 +52,7 @@ def prueba(ruta):
         if not ok:
             sys.exit(f"{ruta.name}: no compila ({ej['nombre']})\n{mensajes}")
         e = {"nombre": ej["nombre"], "compilacion": {"orden": "gcc " + " ".join(orden[1:]), "mensajes": mensajes}, "orden": "./programa"}
+        prepara(ruta, limpia=False)
         e.update(ejecuta(["./programa"]))
         # con un sanitizer, GCC añade a cada línea código que no se ejecuta (el que avisa de un error), y la
         # cobertura se llena de líneas a medias: solo se mide sin sanitizers
