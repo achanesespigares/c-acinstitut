@@ -1,0 +1,2 @@
+printf 'fn main() {\n    let c: u8 = 252;\n    println!("{}", c.wrapping_add(6));\n    println!("{:?}", 258i32.to_le_bytes());\n    println!("{:b}", 258);\n    let d = c + std::hint::black_box(6);\n    println!("{}", d);\n}\n' > r.rs && rustc -A warnings r.rs -o r && sh -c './r' 2>&1 | grep -oE '^[0-9\[].*|attempt to add with overflow'
+python3 -c 'import struct; print(bin(258), (258).to_bytes(4, "little").hex(), -1 & 0xFF, struct.pack("<f", 0.1).hex(), 2**70)'

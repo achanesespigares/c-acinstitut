@@ -1,0 +1,2 @@
+python3 -c 'print((1 + 0x4CCCCD / 2**23) * 2**(123 - 127))'
+python3 -c 'from decimal import Decimal; import struct; print(Decimal(struct.unpack("<f", struct.pack("<f", 0.1))[0]))'

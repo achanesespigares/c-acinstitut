@@ -1,0 +1,5 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+1: 3F800000, signo 0, exponente 127, mantisa 000000
+-2.5: C0200000, signo 1, exponente 128, mantisa 200000
+(código de salida 0)

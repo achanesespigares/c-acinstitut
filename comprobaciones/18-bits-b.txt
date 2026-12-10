@@ -1,0 +1,4 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+78 56 34 12 
+(código de salida 0)

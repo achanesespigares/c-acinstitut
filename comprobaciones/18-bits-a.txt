@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+255 255 255 255
+ffffffff 4294967295
+1011 0b1011 00001011
+(código de salida 0)
+$ python3 -c 'print((1 + 0x4CCCCD / 2**23) * 2**(123 - 127))'
+0.10000000149011612
+$ python3 -c 'from decimal import Decimal; import struct; print(Decimal(struct.unpack("<f", struct.pack("<f", 0.1))[0]))'
+0.100000001490116119384765625

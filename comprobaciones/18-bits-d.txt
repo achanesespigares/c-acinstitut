@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+1: impar, potencia de 2
+6: par, no es potencia de 2
+8: par, potencia de 2
+64: par, potencia de 2
+96: par, no es potencia de 2
+(código de salida 0)

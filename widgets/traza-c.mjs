@@ -60,6 +60,8 @@ pre.tc-term .lee{ color:#F2D38A; }
 .tc-var .vl{ font-weight:700; color:var(--tinta); }
 .tc-var .l2{ font:400 12px/1.4 var(--mono); color:var(--banda); display:flex; flex-wrap:wrap; gap:2px 10px; }
 .tc-var .exacto{ flex-basis:100%; color:var(--oscuro); }
+.tc-var .bits{ flex-basis:100%; color:var(--tinta); letter-spacing:.02em; }
+.tc-var .bits .et{ color:var(--banda); margin-right:6px; }
 .tc-var .bytes span{ display:inline-block; padding:0 2px; border:1px solid var(--fila); border-radius:2px; margin-right:2px; background:#fff; }
 .tc-elems{ display:flex; flex-direction:column; gap:1px; margin-top:4px; border-left:2px solid var(--fila); padding-left:8px; }
 .tc-el{ display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; font:400 12.5px/1.5 var(--mono); }
@@ -195,6 +197,21 @@ function bytesHtml(b, max = 16) {
   if (!b) return "";
   const pares = b.match(/../g) || [];
   return pares.slice(0, max).map(p => "<span>" + p + "</span>").join("") + (pares.length > max ? "…" : "");
+}
+
+// los bits de un entero, a partir de sus bytes (que están en la memoria con el de menos peso primero):
+// el byte de más peso primero, como se escribe un número, un grupo de 8 por byte
+function bitsDe(b) {
+  const pares = (b || "").match(/../g) || [];
+  return pares.reverse().map(x => parseInt(x, 16).toString(2).padStart(8, "0"));
+}
+// los mismos, sin los bytes enteros a cero de delante (siempre queda uno), y los 32 si es negativo
+function bitsCortos(v) {
+  const g = bitsDe(v.bytes);
+  const negativo = typeof v.valor === "number" && v.valor < 0;
+  if (negativo) return g.join(" ");
+  while (g.length > 1 && g[0] === "00000000") g.shift();
+  return g.join(" ");
 }
 
 function render({ model, el }) {
@@ -483,7 +500,8 @@ function dibuja(el, C, D) {
           (v.funcion ? '<span class="nota">static de ' + esc(v.funcion) + "</span>" : "") + "</div>" +
           '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + "</span>" + (v.seccion ? '<span class="secc">' + esc(v.seccion) + "</span>" : "") +
           (elementos(v) || campos(v) ? "" : '<span class="bytes">' + bytesHtml(v.bytes) + "</span>") +
-          (exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div>" +
+          (exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") +
+          (C.bits && ["entero", "char"].includes(v.clase) && v.bytes ? '<span class="bits"><span class="et">bits</span>' + bitsDe(v.bytes).join(" ") + "</span>" : "") + "</div>" +
           (elementos(v) ? filasElementos(v, antesV, false, sitios) : campos(v) ? filasCampos(v, antesV, false, sitios) : "") + "</div>";
       });
       h += "</div>";
@@ -503,7 +521,8 @@ function dibuja(el, C, D) {
           (noDeclarada ? '<span class="nota">aún no declarada</span>' : "") + "</div>" +
           '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + '</span>' +
           (elementos(v) || campos(v) ? "" : '<span class="bytes">' + bytesHtml(v.bytes) + "</span>") +
-          (!noDeclarada && exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div>" +
+          (!noDeclarada && exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") +
+          (C.bits && !noDeclarada && ["entero", "char"].includes(v.clase) && v.bytes ? '<span class="bits"><span class="et">bits</span>' + bitsDe(v.bytes).join(" ") + "</span>" : "") + "</div>" +
           (elementos(v) ? filasElementos(v, antesV, noDeclarada, sitios) : campos(v) ? filasCampos(v, antesV, noDeclarada, sitios) : "") +
           (v.archivo && !v.archivo.cerrado && !noDeclarada ? filasArchivo(v.archivo, antesV && antesV.archivo) : "") + "</div>";
       });
@@ -727,6 +746,7 @@ function dibuja(el, C, D) {
         let t = cod(conTexto(v));
         const ex = exacto(v);
         if (ex) t += " (en realidad, " + cod(ex) + ")";
+        if (C.bits && ["entero", "char"].includes(v.clase) && v.bytes && v.tam <= 8) t += " (en binario, " + cod(bitsCortos(v)) + ")";
         if (["entero", "char", "real", "bool"].includes(v.clase) && v.bytes && v.tam <= 8)
           t += (v.tam === 1 ? ": su byte es " : ": sus " + v.tam + " bytes son ") + cod((v.bytes.match(/../g) || []).join(" "));
         return t;
