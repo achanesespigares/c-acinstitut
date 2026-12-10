@@ -28,7 +28,8 @@ function variable(real, mia) {
   if (!mia) return [real, null];
   const { sinValor, ...m } = mia;
   if (!sinValor) return [real, m];
-  const recorta = x => ({ nombre: x.nombre, tipo: x.tipo, dir: x.dir });
+  // un puntero a función: el laboratorio no sabe su dirección, pero sí a qué función apunta
+  const recorta = x => ({ nombre: x.nombre, tipo: x.tipo, dir: x.dir, ...(m.sinDireccion ? { funcion: x.funcion, apunta_a: x.apunta_a, zona: x.zona, seccion: x.seccion } : {}) });
   const partes = m.elementos ? "elementos" : m.campos ? "campos" : null;
   if (!partes || m[partes].every(e => e.sinValor)) return [recorta(real), recorta(m)];
   const els = m[partes].map((e, i) => variable(real[partes]?.[i], e));

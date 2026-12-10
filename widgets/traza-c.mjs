@@ -165,7 +165,7 @@ function colorea(linea) {
 function texto(v, donde) {
   if (!v) return "?";
   // en el laboratorio: memoria que el programa aún no ha escrito (en el de verdad habría restos de antes)
-  if (v.sinValor && !v.elementos) return "¿?";
+  if (v.sinValor && !v.elementos && !(v.campos && v.campos.some(c => !c.sinValor))) return "¿?";
   if (v.clase === "puntero") return v.valor === 0 ? "NULL" : hex(v.valor);
   if (v.clase === "char" && /unsigned/.test(v.tipo)) return String(v.valor);
   if (v.clase === "char") return v.valor + (v.valor >= 32 && v.valor < 127 ? " '" + String.fromCharCode(v.valor) + "'" : v.valor === 0 ? " '\\0'" : "");
@@ -181,6 +181,7 @@ function texto(v, donde) {
 function conTexto(v) {
   if (v && v.clase === "puntero" && v.valor && v.cadena !== undefined) return hex(v.valor) + ' ("' + v.cadena + '")';
   if (v && v.clase === "puntero" && v.valor && v.funcion !== undefined) return hex(v.valor) + " (" + v.funcion + ")";
+  if (v && v.sinDireccion) return "¿? (" + v.funcion + ")";
   if (v && v.clase === "array" && v.elementos.some(e => e.clase === "puntero" && e.valor && e.cadena !== undefined || e.clase === "struct"))
     return "{" + v.elementos.map(conTexto).join(", ") + "}";
   if (v && v.clase === "struct" && v.campos) return "{" + v.campos.map(c => "." + c.nombre + " = " + conTexto(c)).join(", ") + "}";
@@ -299,6 +300,8 @@ function dibuja(el, C, D) {
     return { nombre: "fuera", fuera: true };
   }
   function flecha(v, sitios) {
+    // en el laboratorio, un puntero a función: se sabe a cuál apunta, no en qué dirección está su código
+    if (v.sinDireccion) return ' <span class="ptr">→ la función ' + esc(v.funcion) + "</span>";
     if (v.clase !== "puntero" || !v.valor) return "";
     const d = destino(v.valor, sitios, v.tam_destino);
     if (!d || d.fuera) {
@@ -834,6 +837,7 @@ function dibuja(el, C, D) {
       const porLinea = new Map();
       const anota = (linea, txt) => { if (!porLinea.has(linea)) porLinea.set(linea, []); porLinea.get(linea).push(txt); };
       const dice = v => {
+        if (v.sinDireccion) return "la dirección de la función " + cod(v.funcion);
         if (v.clase === "puntero" && v.valor) {
           const d = destino(v.valor, sitios, v.tam_destino);
           if ((!d || d.fuera) && v.funcion !== undefined) return cod(hex(v.valor)) + ", la dirección de la función " + cod(v.funcion) + (v.seccion ? ", en " + cod(v.seccion) : "");

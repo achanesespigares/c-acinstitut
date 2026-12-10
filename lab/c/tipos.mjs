@@ -60,8 +60,8 @@ export function tipoDePalabras(palabras) {
 export function nombrePuntero(a, cst = false) {
   const base = (cst ? "const " : "") + a.nombre;
   if (a.k === "arr") return a.de.nombre + " (*)[" + a.n + "]";
-  if (a.k === "fun") return a.ret.nombre + " (*)(" + a.params.map(t => t.nombre).join(", ") + ")";
-  return base + (a.k === "ptr" ? "*" : " *");
+  if (a.k === "fun") return a.ret.nombre + " (*)(" + (a.params.length ? a.params.map(t => t.nombre).join(", ") : "void") + ")";
+  return base + (a.k === "ptr" && !a.constante ? "*" : " *");
 }
 export const puntero = (a, cst = false) => ({ k: "ptr", a, tam: 8, align: 8, nombre: nombrePuntero(a, cst), constA: cst });
 export const array = (de, n) => ({
@@ -73,7 +73,7 @@ function nombreArray(de, n) {
   if (de.k === "arr") { const i = de.nombre.indexOf("["); return de.nombre.slice(0, i) + "[" + n + "]" + de.nombre.slice(i); }
   return de.nombre + (de.k === "ptr" ? "[" : " [") + n + "]";
 }
-export const funcion = (ret, params, variadica = false) => ({ k: "fun", ret, params, variadica, tam: 1, align: 1, nombre: ret.nombre + " (" + params.map(t => t.nombre).join(", ") + ")" });
+export const funcion = (ret, params, variadica = false) => ({ k: "fun", ret, params, variadica, tam: 1, align: 1, nombre: ret.nombre + " (" + (params.length ? params.map(t => t.nombre).join(", ") : "void") + ")" });
 
 export const esEntero = t => t.k === "ent" || t.k === "bool";
 export const esAritmetico = t => esEntero(t) || t.k === "real";

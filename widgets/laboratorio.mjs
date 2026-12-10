@@ -130,8 +130,14 @@ function render({ model, el }) {
       if (traza.noSoportado) avisos.push(["para", "Se ha parado en la línea " + traza.noSoportado.linea + ": todavía no sabe hacer <b>" + esc(traza.noSoportado.que) +
         "</b>. Hasta ahí, lo enseña; lo demás, ejecútalo con GCC en Compiler Explorer o en tu ordenador."]);
       for (const a of traza.avisos || []) avisos.push(["", esc(a)]);
-      if (traza.compilacion.ok && traza.pasos.some(p => p.pila.some(f => f.variables.some(v => v.sinValor))))
+      // las variables de todos los pasos (pila y globales), con sus elementos y campos
+      const todas = p => [...p.pila.flatMap(f => f.variables), ...(p.globales || [])];
+      const alguna = (vs, prueba) => vs.some(v => prueba(v) || alguna([...(v.elementos || []), ...(v.campos || [])], prueba));
+      const pasos = traza.compilacion.ok ? traza.pasos : [];
+      if (pasos.some(p => alguna(todas(p), v => v.sinValor && !v.sinDireccion && !v.elementos && !v.campos)))
         avisos.push(["", "<b>¿?</b> es memoria que el programa aún no ha escrito. En el de verdad tendría restos de antes, distintos en cada ejecución; el laboratorio no se los inventa."]);
+      if (pasos.some(p => alguna(todas(p), v => v.sinDireccion)))
+        avisos.push(["", "Un puntero a función sale como <b>¿?</b> con la función a la que apunta. En el de verdad guarda la dirección del código máquina de esa función, que depende de cómo la compile GCC; el laboratorio no genera ese código y no se inventa la dirección."]);
       for (const [cl, t] of avisos) salida.insertAdjacentHTML("beforeend", '<p class="lab-aviso ' + cl + '">' + t + "</p>");
       const caja = document.createElement("div");
       salida.appendChild(caja);
