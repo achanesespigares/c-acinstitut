@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+0x186b1 0x31002
+(código de salida 0)
+$ strace -e trace=mmap,munmap ./programa 2>&1 | grep -E '200704' | sed -E 's/0x[0-9a-f]{6,}/0x…/g'
+mmap(NULL, 200704, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x…
+munmap(0x…, 200704)          = 0

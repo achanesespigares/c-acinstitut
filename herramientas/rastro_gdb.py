@@ -12,7 +12,8 @@ Lo lee todo de la memoria del programa de verdad: no calcula nada.
 
 Variables de entorno: RASTRO_FUENTE (nombre del .c), RASTRO_JSON (dónde guardar la traza),
 RASTRO_SALIDA (archivo para lo que escribe el programa), RASTRO_ENTRADA (opcional, su entrada),
-RASTRO_MAX (pasos como mucho, 2000 si no se dice).
+RASTRO_MAX (pasos como mucho, 2000 si no se dice), RASTRO_POR_DENTRO (1: cada marco, palabra a palabra,
+con el rbp guardado, la dirección de vuelta y el canario; y la cabecera de cada bloque del montón).
 """
 import decimal
 import json
@@ -27,6 +28,7 @@ FUENTE = os.path.realpath(os.environ["RASTRO_FUENTE"])   # la ruta entera del .c
 SALIDA = os.environ["RASTRO_SALIDA"]
 ENTRADA = os.environ.get("RASTRO_ENTRADA")
 MAX = int(os.environ.get("RASTRO_MAX", "2000"))
+POR_DENTRO = os.environ.get("RASTRO_POR_DENTRO") == "1"
 FUNCIONES_MEMORIA = ("malloc", "calloc", "realloc", "free")
 FUNCIONES_ARCHIVO = ("fopen", "fclose")
 NO_SON_DEL_PROGRAMA = ("programa", "programa.c", "salida.txt", "traza.json")
@@ -235,6 +237,74 @@ def vigila_el_monton():
                     Vuelta(int(v, 16))
 
 
+CANARIO = {}   # función → dónde guarda el canario, relativo a rbp (GCC: mov %fs:0x28,%rax; mov %rax,-0x8(%rbp))
+def busca_canarios():
+    for f in funciones_del_programa():
+        instr = [l for l in gdb.execute(f"disassemble {f}", to_string=True).splitlines() if re.match(r"\s*(=>)?\s*0x", l)]
+        for i, l in enumerate(instr[:-1]):
+            if "%fs:0x28,%rax" in l and "mov" in l:
+                m = re.search(r"mov\s+%rax,(-?0x[0-9a-f]+)\(%rbp\)", instr[i + 1])
+                if m:
+                    CANARIO[f] = int(m.group(1), 16)
+                break
+
+
+def a_donde(pc):
+    """Adónde lleva una dirección de vuelta: la función y la línea del programa, o el nombre en la biblioteca."""
+    sal = gdb.find_pc_line(pc - 1)       # pc - 1: la instrucción call, que es de la línea que llamó
+    bloque = gdb.block_for_pc(pc)
+    while bloque is not None and bloque.function is None:
+        bloque = bloque.superblock
+    if es_del_programa(sal) and bloque is not None:
+        return {"funcion": bloque.function.name, "linea": sal.line}
+    # sin la información de depuración de libc, gdb no sabe el nombre de la función: solo la biblioteca
+    return {"biblioteca": os.path.basename(gdb.solib_name(pc) or "") or None}
+
+
+def por_dentro(f, variables):
+    """El marco palabra a palabra (8 bytes), de la dirección más baja a rbp + 16: qué variable ocupa
+    cada palabra, el canario, el rbp guardado de quien llamó y la dirección de vuelta."""
+    rbp, rsp = int(f.read_register("rbp")), int(f.read_register("rsp"))
+    bajo = min([rsp] + [v["dir"] for v in variables if v.get("dir")]) & ~7
+    canario = CANARIO.get(f.name())
+    out = []
+    for d in range(bajo, rbp + 16, 8):
+        p = {"dir": d, "desp": d - rbp}
+        if d == rbp:
+            p["papel"], p["bytes"] = "rbp", bytes_de(d, 8)
+            p["valor"] = int.from_bytes(bytes.fromhex(p["bytes"]), "little")
+        elif d == rbp + 8:
+            p["papel"], p["bytes"] = "vuelta", bytes_de(d, 8)
+            p["valor"] = int.from_bytes(bytes.fromhex(p["bytes"]), "little")
+            p["a"] = a_donde(p["valor"])
+        elif canario is not None and d == rbp + canario:
+            # el canario es distinto en cada ejecución: solo se guarda su primer byte, que glibc pone a cero
+            p["papel"], p["bytes"] = "canario", bytes_de(d, 1) + "??" * 7
+        else:
+            duenos = [v["nombre"] for v in variables if v.get("dir") and v["dir"] < d + 8 and v["dir"] + v["tam"] > d]
+            p["papel"] = "variables" if duenos else "libre"
+            p["bytes"] = bytes_de(d, 8)
+            if duenos:
+                p["nombres"] = duenos
+        out.append(p)
+    return out
+
+
+def cabecera(d, vivo):
+    """Lo que glibc guarda en los 8 bytes de antes de un bloque: el tamaño del trozo y tres banderas
+    (P: el trozo de antes está en uso; M: viene de mmap; A: no es de la arena principal). Si está
+    libre en la tcache, sus primeros 8 bytes apuntan al siguiente libre, cifrados con (dir >> 12)."""
+    try:
+        c = int.from_bytes(gdb.selected_inferior().read_memory(d - 8, 8).tobytes(), "little")
+    except gdb.MemoryError:
+        return None
+    out = {"bytes": c.to_bytes(8, "little").hex(), "trozo": c & ~7, "banderas": c & 7}
+    if not vivo and not c & 2:
+        crudo = int.from_bytes(gdb.selected_inferior().read_memory(d, 8).tobytes(), "little")
+        out["sig_libre"] = crudo ^ (d >> 12)
+    return out
+
+
 def corto(x, tam):
     """El número más corto que, escrito así, vuelve a dar los mismos bytes en su tipo (float o double)."""
     if not math.isfinite(x):
@@ -430,6 +500,8 @@ def marcos():
         variables.sort(key=lambda x: (not x["argumento"], x["linea"]))
         marco = {"funcion": f.name(), "linea": sal.line, "variables": variables,
                  "marco": int(f.read_register("rbp"))}
+        if POR_DENTRO:
+            marco["palabras"] = por_dentro(f, variables)
         # si quien la llamó es la biblioteca de C (qsort, bsearch…), qué función del programa la llamó a ella
         g, biblioteca = f.older(), None
         while g is not None and not es_del_programa(g.find_sal()):
@@ -478,6 +550,10 @@ def bloques_del_monton(pila, glob=()):
     out = []
     for d, b in sorted(monton.items(), key=lambda x: x[1]["orden"]):
         bloque = {"dir": d, "tam": b["tam"], "vivo": b["vivo"]}
+        if POR_DENTRO:
+            c = cabecera(d, b["vivo"])
+            if c:
+                bloque["cabecera"] = c
         if b["vivo"]:
             bloque["bytes"] = bytes_de(d, b["tam"])
             if leidos.get(d):
@@ -491,6 +567,8 @@ gdb.execute("break main", to_string=True)
 redir = f" < {ENTRADA}" if ENTRADA else " < /dev/null"
 gdb.execute(f"run{redir} > {SALIDA} 2>&1", to_string=True)
 vigila_el_monton()
+if POR_DENTRO:
+    busca_canarios()
 lee_zonas()
 lee_secciones()
 busca_globales()

@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+1: cabecera 0x21, trozo 32, útiles 24
+24: cabecera 0x21, trozo 32, útiles 24
+25: cabecera 0x31, trozo 48, útiles 40
+40: cabecera 0x31, trozo 48, útiles 40
+100: cabecera 0x71, trozo 112, útiles 104
+1000: cabecera 0x3f1, trozo 1008, útiles 1000
+(código de salida 0)

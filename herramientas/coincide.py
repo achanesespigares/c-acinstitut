@@ -15,6 +15,9 @@ printf…), y una parte depende de la máquina aunque la biblioteca de C sea la 
 su tipo y su tamaño sí se comparan. Una variable no ha llegado a su declaración si su marco aún no
 ha pasado de esa línea (los argumentos tienen valor desde el principio).
 
+En el marco palabra a palabra (capítulo 20) tampoco se comparan las palabras que no son de nadie
+(restos), ni la dirección de vuelta de main, que va a la biblioteca de C.
+
 Tampoco se compara el nombre del objeto temporal (/tmp/ccXXXXXX.o) que citan los errores del enlazador.
 
 Uso:  python3 herramientas/coincide.py        (sale con 1 si algo no coincide)
@@ -82,6 +85,12 @@ def sin_restos(traza):
                     for k in CONTENIDO:
                         if k in v:
                             v[k] = "(restos de antes)"
+            # el marco por dentro (capítulo 20): las palabras de las variables se comparan en las variables;
+            # las que no son de nadie son restos; la vuelta de main va a la biblioteca de C, cargada
+            # donde la ponga el sistema
+            for w in marco.get("palabras", []):
+                if w.get("papel") in ("libre", "variables") or (w.get("papel") == "vuelta" and w.get("a", {}).get("biblioteca")):
+                    w["bytes"] = w["valor"] = "(no se compara)"
     return traza
 
 

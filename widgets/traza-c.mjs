@@ -93,6 +93,22 @@ pre.tc-term .lee{ color:#F2D38A; }
 .tc-bloque.libre .tc-bloque-cab{ background:var(--fondo); color:var(--banda); text-decoration:line-through; }
 .tc-bloque.nuevo{ box-shadow:0 0 0 3px var(--montonsuave); }
 .tc-bloque.perdido{ border-color:#B8862B; }
+.tc-dentro{ margin:2px 8px 8px; border-top:1px dashed var(--fila); padding-top:4px; }
+.tc-dentro .tit{ font:600 11.5px/1.6 var(--mono); color:var(--banda); }
+.tc-pal .bytes span, .tc-cabecera .bytes span{ display:inline-block; padding:0 2px; border:1px solid var(--fila); border-radius:2px; margin-right:2px; background:#fff; }
+.tc-pal{ display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; font:400 12.5px/1.55 var(--mono); padding:1px 4px; border-radius:3px; }
+.tc-pal .off{ color:var(--banda); min-width:7ch; }
+.tc-pal .qu{ font-weight:700; min-width:12ch; }
+.tc-pal.libre{ color:var(--banda); font-style:italic; }
+.tc-pal.libre .qu{ font-weight:400; }
+.tc-pal.libre .bytes span{ border-style:dashed; color:var(--filete); }
+.tc-pal.guarda{ background:var(--fondo); }
+.tc-pal.canario .qu{ color:#8A5A00; }
+.tc-pal.cambia{ background:var(--sisuave); }
+.tc-pal .a{ flex-basis:100%; color:var(--sub); font-size:12px; padding-left:8ch; }
+.tc-cabecera{ font:400 12.5px/1.55 var(--mono); padding:4px 10px; border-bottom:1px dashed var(--fila); color:var(--sub); display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; }
+.tc-cabecera .et{ color:var(--banda); }
+.tc-cabecera b{ color:var(--tinta); }
 .tc-bloque.perdido .tc-bloque-cab{ background:#8A5A00; }
 .tc-vacio{ font-size:14px; color:var(--banda); font-style:italic; }
 .tc-narr{ min-height:4.4em; padding:10px 12px; background:var(--suave); border-left:4px solid var(--acento); }
@@ -479,6 +495,45 @@ function dibuja(el, C, D) {
     return alc;
   }
 
+  // el marco por dentro (capítulo 20): palabra a palabra, de la dirección más baja al rbp guardado y la vuelta
+  const despDe = d => d === 0 ? "rbp" : "rbp" + (d > 0 ? "+" : "−") + Math.abs(d);
+  function adonde(w, paso) {
+    if (w.papel === "rbp") {
+      const m = paso.pila.find(x => x.marco === w.valor);
+      return m ? "el marco de " + esc(m.funcion) : "fuera del programa (quien llamó a main)";
+    }
+    if (w.a && w.a.biblioteca) return "la biblioteca de C (" + esc(w.a.biblioteca) + "), que llamó a main";
+    return w.a ? esc(w.a.funcion) + ", a mitad de la línea " + w.a.linea : "";
+  }
+  function filasDentro(paso, m, mAntes) {
+    const ps = m.palabras, total = ps.length * 8;
+    const previas = {};
+    if (mAntes && mAntes.palabras) mAntes.palabras.forEach(w => { previas[w.dir] = w.bytes; });
+    let h = '<div class="tc-dentro"><div class="tit">Por dentro · ' + total + " bytes, de " + hex(ps[0].dir) + " a " + hex(ps[ps.length - 1].dir + 7) + "</div>";
+    ps.forEach(w => {
+      const cambia = mAntes && previas[w.dir] !== undefined && previas[w.dir] !== w.bytes && w.papel !== "canario";
+      const qu = w.papel === "variables" ? esc(w.nombres.join(", ")) : w.papel === "libre" ? "sin usar" : w.papel === "canario" ? "canario" :
+        w.papel === "rbp" ? "rbp guardado" : "dirección de vuelta";
+      const cl = w.papel === "libre" ? " libre" : w.papel === "canario" ? " canario" : w.papel === "rbp" || w.papel === "vuelta" ? " guarda" : "";
+      h += '<div class="tc-pal' + cl + (cambia ? " cambia" : "") + '"><span class="off">' + despDe(w.desp) + '</span><span class="qu">' + qu + '</span><span class="bytes">' + bytesHtml(w.bytes) + "</span>" +
+        (w.papel === "rbp" || w.papel === "vuelta" ? '<span class="a">→ ' + hex(w.valor) + ": " + adonde(w, paso) + "</span>" : "") +
+        (w.papel === "canario" ? '<span class="a">un 00 y 7 bytes al azar, distintos en cada ejecución</span>' : "") + "</div>";
+    });
+    return h + "</div>";
+  }
+  const BANDERAS = { 1: "P", 2: "M", 4: "A" };
+  function filaCabecera(b, paso) {
+    const c = b.cabecera;
+    const ban = [1, 2, 4].filter(x => c.banderas & x).map(x => BANDERAS[x]);
+    let h = '<div class="tc-cabecera"><span class="et">cabecera</span><span class="bytes">' + bytesHtml(c.bytes) + "</span><span>trozo de <b>" + c.trozo + " bytes</b>" +
+      (ban.length ? " · " + ban.join(" ") : "") + "</span>";
+    if (!b.vivo && c.sig_libre !== undefined) {
+      const k = (paso.monton || []).findIndex(x => x.dir === c.sig_libre);
+      h += '<span>en la tcache · siguiente libre: ' + (c.sig_libre === 0 ? "ninguno" : k >= 0 ? "bloque " + (k + 1) : hex(c.sig_libre)) + "</span>";
+    }
+    return h + "</div>";
+  }
+
   function pintaMemoria(paso, antes, kPaso) {
     const mem = q(".tc-mem");
     if (!paso) { mem.innerHTML = '<p class="tc-vacio">Sin programa, no hay memoria que mirar.</p>'; return; }
@@ -526,6 +581,7 @@ function dibuja(el, C, D) {
           (elementos(v) ? filasElementos(v, antesV, noDeclarada, sitios) : campos(v) ? filasCampos(v, antesV, noDeclarada, sitios) : "") +
           (v.archivo && !v.archivo.cerrado && !noDeclarada ? filasArchivo(v.archivo, antesV && antesV.archivo) : "") + "</div>";
       });
+      if (m.palabras) h += filasDentro(paso, m, i < nuevosMarcos(kPaso) ? null : antes && antes.pila.find(x => x.marco === m.marco && x.funcion === m.funcion));
       h += "</div>";
     });
     const bloques = paso.monton || [];
@@ -541,6 +597,7 @@ function dibuja(el, C, D) {
         if (b.vivo) (paso.globales || []).forEach(v => { if (v.clase === "puntero" && v.valor === b.dir && !suyos.includes(v.nombre)) suyos.push(v.nombre); });
         h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (perdido ? " perdido" : "") + (!viejos.has(b.dir) ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" +
           b.tam + " bytes" + (b.vivo ? "" : " · liberado") + (perdido ? " · perdido" : "") + (suyos.length ? " · ← " + esc(suyos.join(", ")) : "") + "</span></div>";
+        if (b.cabecera) h += filaCabecera(b, paso);
         if (b.vivo) {
           // un bloque de char: su texto, hasta el primer cero, y sus bytes
           if (b.elementos && b.elementos.length && b.elementos[0].clase === "char") {
@@ -615,6 +672,29 @@ function dibuja(el, C, D) {
   // la línea del programa donde se para: si la señal llega dentro de la biblioteca de C, la última del programa
   const lineaSenal = () => D.senal.linea || (pasos.length ? pasos[pasos.length - 1].linea : "?");
 
+  // el montón por dentro (capítulo 20): la cabecera de un bloque nuevo y la tcache al liberarlo
+  function cabeceraNueva(p, dir, a) {
+    const b = (p.monton || []).find(x => x.dir === dir && x.vivo);
+    if (!b || !b.cabecera) return "";
+    const c = b.cabecera, viejo = (a.monton || []).find(x => x.dir === dir && !x.vivo);
+    return (viejo && viejo.cabecera && viejo.cabecera.sig_libre !== undefined ? " Lo saca de la <b>tcache</b>: es el primero de su lista de trozos libres de " + c.trozo + " bytes." : "") +
+      " Delante, en los 8 bytes de su <b>cabecera</b>, glibc apunta el tamaño del trozo entero, " + c.trozo + " bytes" +
+      (c.banderas & 2 ? ", más la bandera M, porque este trozo no sale del montón: se lo ha pedido al sistema con " + cod("mmap") :
+        c.banderas & 1 ? ", más la bandera P (el trozo de antes está en uso)" : "") + ": " + cod("0x" + (c.trozo + c.banderas).toString(16)) + ".";
+  }
+  function libreDentro(p, dir, a) {
+    const b = (p.monton || []).find(x => x.dir === dir && !x.vivo), ba = (a.monton || []).find(x => x.dir === dir);
+    if (!b || !ba || !ba.cabecera) return "";
+    if (!b.cabecera) return " Como venía de " + cod("mmap") + ", se devuelve entero al sistema: esa memoria ya no es del programa.";
+    if (b.cabecera.sig_libre === undefined) return "";
+    const k = (p.monton || []).findIndex(x => x.dir === b.cabecera.sig_libre);
+    return " No vuelve al sistema: glibc lo guarda en la <b>tcache</b>, su lista de trozos libres de " + b.cabecera.trozo + " bytes, y escribe en sus primeros 8 bytes, cifrada, la dirección del siguiente libre: " +
+      (b.cabecera.sig_libre === 0 ? "no hay ninguno, es el único de la lista." : k >= 0 ? "el bloque " + (k + 1) + ", que se liberó antes." : cod(hex(b.cabecera.sig_libre)) + ".");
+  }
+
+  // el primer ret de un marco por dentro: solo ahí se dice que los bytes del marco no se borran
+  const primerRet = pasos.findIndex((p, k) => k > 0 && p.vuelve && pasos[k - 1].pila[0].palabras);
+
   function narra(i) {
     if (!compila && enlazador && !mensajes.some(m => /^programa\.c:\d+:\d+: error/.test(m))) {
       // GCC ha traducido el programa, pero el enlazador no puede montar el ejecutable
@@ -651,6 +731,7 @@ function dibuja(el, C, D) {
       const vs = p.pila[0].variables.map(v => cod(v.nombre));
       partes.push("El programa empieza por " + cod("main") + ". Su <b>marco</b> ya está en la pila" +
         (vs.length ? ", con sitio para " + lista(vs) + ". Lo que hay ahora en esos bytes es lo que había antes en la memoria: todavía no son valores del programa." : ", sin variables."));
+      if (p.pila[0].palabras) partes.push("Al final del marco, en las direcciones más altas, hay dos palabras más que no son variables: el <b>rbp guardado</b> y la <b>dirección de vuelta</b> de quien llamó a " + cod("main") + ", que es la biblioteca de C.");
       const gs = p.globales || [];
       if (gs.length) partes.push("Fuera de la pila ya están, desde que se cargó el programa, " +
         lista(gs.map(v => cod(v.nombre + " = " + conTexto(v)) + (v.funcion ? " (la " + cod("static") + " de " + cod(v.funcion) + ")" : "") + (v.seccion ? " en " + cod(v.seccion) : ""))) +
@@ -658,6 +739,12 @@ function dibuja(el, C, D) {
     } else {
       const sitios = mapa(p);
       if (p.vuelve) partes.push(cod(p.vuelve.funcion) + " termina" + (p.vuelve.valor ? " y devuelve " + cod(texto(p.vuelve.valor)) : "") + ": su marco desaparece de la pila.");
+      if (p.vuelve && a.pila[0].palabras && a.pila[0].funcion === p.vuelve.funcion) {
+        const ws = a.pila[0].palabras, v = ws.find(w => w.papel === "vuelta"), r = ws.find(w => w.papel === "rbp");
+        if (v && r) partes.push("Con " + cod("ret") + ", el procesador recoge la dirección de vuelta, " + cod(hex(v.valor)) + ", y sigue en " + adonde(v, a) +
+          "; " + cod("rbp") + " recupera el valor que se guardó, " + cod(hex(r.valor)) + ", y vuelve a señalar " + adonde(r, a) + "." +
+          (i === primerRet ? " Los bytes del marco que se va no se borran: se quedan en la memoria hasta que otra llamada los pise." : ""));
+      }
       const nuevos = nuevosMarcos(i);
       for (let n = nuevos - 1; n >= 0; n--) {
         const m = p.pila[n], abajo = p.pila[n + 1];
@@ -677,6 +764,12 @@ function dibuja(el, C, D) {
         partes.push("Se llama " + (otraVez ? "otra vez " : "") + "a " + cod(m.funcion) + (args.length ? " con " + lista(args) : "") +
           (abajo ? ": encima del marco de " + cod(abajo.funcion) + " aparece uno nuevo, el suyo" : "") +
           (otraVez && a.pila[0].marco === m.marco ? ", en el mismo sitio que ocupaba el anterior." : "."));
+        if (m.palabras && abajo) {
+          const v = m.palabras.find(w => w.papel === "vuelta"), r = m.palabras.find(w => w.papel === "rbp"), c = m.palabras.some(w => w.papel === "canario");
+          partes.push("La instrucción " + cod("call") + " deja en la pila la <b>dirección de vuelta</b>, " + cod(hex(v.valor)) + " (" + adonde(v, p) + "), y al entrar, " + cod(m.funcion) +
+            " pone a su lado el <b>rbp</b> de " + cod(abajo.funcion) + ", " + cod(hex(r.valor)) + ". Son las dos últimas palabras de su marco, las de direcciones más altas" +
+            (c ? "; justo antes, GCC ha puesto un <b>canario</b>." : ".") + " Su " + cod("rbp") + " vale " + cod(hex(m.marco)) + ": " + (abajo.marco - m.marco) + " bytes por debajo del de " + cod(abajo.funcion) + ", porque la pila crece hacia las direcciones bajas.");
+        }
       }
       for (const e of p.eventos || []) {
         if (e.tipo === "malloc" || e.tipo === "calloc") {
@@ -685,7 +778,7 @@ function dibuja(el, C, D) {
           const guardan = [];
           a.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.dir) guardan.push(cod(v.nombre)); }));
           partes.push(cod(e.tipo) + " reserva " + e.tam + " bytes en el <b>montón</b> y devuelve su dirección, " + cod(hex(e.dir)) + "." +
-            (e.tipo === "calloc" ? " Además los pone todos a 0." : "") +
+            (e.tipo === "calloc" ? " Además los pone todos a 0." : "") + cabeceraNueva(p, e.dir, a) +
             (viejo ? " Es la misma dirección del bloque que se liberó antes: el montón aprovecha el sitio." +
               (guardan.length ? " " + lista(guardan) + " todavía la " + (guardan.length === 1 ? "guarda" : "guardan") + ", así que ahora señala" + (guardan.length === 1 ? "" : "n") + " el bloque nuevo, sin que nadie lo haya pedido." : "") : ""));
         }
@@ -712,7 +805,7 @@ function dibuja(el, C, D) {
         if (e.tipo === "free") {
           const quien = [];
           p.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === e.dir) quien.push(cod(v.nombre)); }));
-          partes.push(cod("free") + " devuelve el bloque de " + cod(hex(e.dir)) + " al montón." +
+          partes.push(cod("free") + " devuelve el bloque de " + cod(hex(e.dir)) + " al montón." + libreDentro(p, e.dir, a) +
             (quien.length ? " " + lista(quien) + (quien.length === 1 ? " sigue" : " siguen") + " guardando esa dirección, pero lo que " + (quien.length === 1 ? "señala" : "señalan") + " ya no es del programa." : ""));
         }
       }

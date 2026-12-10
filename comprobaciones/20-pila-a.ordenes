@@ -1,0 +1,1 @@
+objdump -d --no-show-raw-insn programa | awk '/<baja>:/,/ret/' | grep -oE 'sub +\$0x[0-9a-f]+,%rsp'

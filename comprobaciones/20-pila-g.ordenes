@@ -1,0 +1,3 @@
+sh -c './programa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' 2>&1 | grep -oE 'stack smashing detected'
+sh -c './programa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' >/dev/null 2>&1; echo "código $?"
+gcc -fno-stack-protector -g -O0 programa.c -o sin && sh -c './sin AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' >/dev/null 2>&1; echo "código $?"

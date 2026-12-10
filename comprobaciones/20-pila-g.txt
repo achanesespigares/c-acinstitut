@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Hola, Ana
+(código de salida 0)
+$ sh -c './programa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' 2>&1 | grep -oE 'stack smashing detected'
+stack smashing detected
+$ sh -c './programa AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' >/dev/null 2>&1; echo "código $?"
+código 134
+$ gcc -fno-stack-protector -g -O0 programa.c -o sin && sh -c './sin AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' >/dev/null 2>&1; echo "código $?"
+código 139

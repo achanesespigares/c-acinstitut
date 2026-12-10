@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+7
+(código de salida 0)
+$ objdump -d --no-show-raw-insn programa | awk '/<suma>:/,/ret/' | grep -cE 'sub +\$0x[0-9a-f]+,%rsp'
+0
+$ objdump -d --no-show-raw-insn programa | awk '/<suma>:/,/ret/' | grep -oE 'mov +%e[ds]i,-0x[0-9a-f]+\(%rbp\)'
+mov    %edi,-0x14(%rbp)
+mov    %esi,-0x18(%rbp)
+$ objdump -d --no-show-raw-insn programa | awk '/<main>:/,/ret/' | grep -oE 'sub +\$0x[0-9a-f]+,%rsp'
+sub    $0x10,%rsp

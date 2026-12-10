@@ -56,6 +56,10 @@ def main(archivos):
                 sys.exit(f"{ruta}: el visualizador {datos['archivo']} no tiene un programa encima")
             nombre = pathlib.Path(datos["archivo"]).stem
             (destino / f"{nombre}{EXTENSION[lengua]}").write_text(previo.rstrip("\n") + "\n", encoding="utf-8")
+            # opciones para el trazador: "dentro" enseña los marcos palabra a palabra y las cabeceras del montón
+            opciones = {k: True for k in ("dentro",) if datos.get("config", {}).get(k)}
+            if opciones:
+                (destino / f"{nombre}.opciones").write_text(json.dumps(opciones) + "\n", encoding="utf-8")
             escritos.append(nombre)
             previo = None
     print("Programas:", ", ".join(escritos) if escritos else "ninguno")

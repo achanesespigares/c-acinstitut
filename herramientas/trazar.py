@@ -11,7 +11,8 @@ Para cada programas/NN-nombre-k.c:
 
 Las direcciones dependen de dónde está el programa y de su entorno: por eso se compila y se ejecuta
 siempre en la misma carpeta, con el entorno vacío. Si un programa lee de la entrada, lo que lee va en
-programas/NOMBRE.entrada.
+programas/NOMBRE.entrada. Si su visualizador lleva "dentro": true, extraer.py escribe
+programas/NOMBRE.opciones y la traza enseña los marcos y el montón por dentro.
 
 Uso:  python3 herramientas/trazar.py [programas/NOMBRE.c ...]
 """
@@ -102,6 +103,9 @@ def traza(ruta):
                "RASTRO_SALIDA": str(RUTA / "salida.txt"), "RASTRO_JSON": str(RUTA / "traza.json")}
         if entrada:
             env["RASTRO_ENTRADA"] = str(entrada.resolve())
+        opciones = ruta.with_suffix(".opciones")
+        if opciones.exists() and json.loads(opciones.read_text(encoding="utf-8")).get("dentro"):
+            env["RASTRO_POR_DENTRO"] = "1"     # los marcos palabra a palabra y las cabeceras del montón
         r = subprocess.run(["gdb", "-q", "-nx", "-batch", "-x", str(RAIZ / "herramientas" / "rastro_gdb.py"), "./programa"],
                            cwd=RUTA, capture_output=True, text=True, env=env, timeout=600)
         if not (RUTA / "traza.json").exists():
