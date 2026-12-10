@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Guardado
+(código de salida 0)
+$ strace -e trace=openat,write,close ./programa > salida.txt 2> llamadas.txt; sed -n '/notas.txt/,$p' llamadas.txt | grep -v exited
+openat(AT_FDCWD, "notas.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
+write(3, "Ana 8.5\nBiel 7\n", 15)       = 15
+close(3)                                = 0
+write(1, "Guardado\n", 9)               = 9
+$ cat salida.txt
+Guardado

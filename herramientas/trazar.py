@@ -113,6 +113,8 @@ def traza(ruta):
             sys.exit(f"{ruta.name}: dentro de gdb escribe otra cosa:\n{dentro['salida']!r}\n{t['ejecucion']['salida']!r}")
         if dentro.get("senal"):
             t["senal"] = dentro["senal"]
+        if dentro.get("secciones"):
+            t["secciones"] = dentro["secciones"]   # el mapa de la memoria: .text, .rodata, .data, .bss
         if dentro.get("archivos"):
             t["archivos_al_final"] = dentro["archivos"]   # el visualizador los enseña al terminar
         # y tiene que dejar los mismos archivos

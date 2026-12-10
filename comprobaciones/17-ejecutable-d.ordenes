@@ -1,0 +1,2 @@
+strace -e trace=openat,write,close ./programa > salida.txt 2> llamadas.txt; sed -n '/notas.txt/,$p' llamadas.txt | grep -v exited
+cat salida.txt

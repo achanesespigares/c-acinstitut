@@ -1,0 +1,16 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Los archivos los crean las órdenes
+(código de salida 0)
+$ printf 'int total;\nvoid suma_uno(void);\n' > cuenta.h
+$ printf '#include "cuenta.h"\n\nvoid suma_uno(void) {\n    total = total + 1;\n}\n' > cuenta.c
+$ printf '#include <stdio.h>\n#include "cuenta.h"\n\nint main(void) {\n    suma_uno();\n    suma_uno();\n    printf("%%d\\n", total);\n    return 0;\n}\n' > main.c
+$ gcc -Wall -Wextra main.c cuenta.c -o mal 2>&1 | grep -oE "multiple definition of .total.|ld returned 1 exit status"
+multiple definition of `total'
+ld returned 1 exit status
+$ gcc -Wall -Wextra -fcommon main.c cuenta.c -o comun && ./comun
+2
+$ printf 'extern int total;\nvoid suma_uno(void);\n' > cuenta.h
+$ printf '#include "cuenta.h"\n\nint total = 0;\n\nvoid suma_uno(void) {\n    total = total + 1;\n}\n' > cuenta.c
+$ gcc -Wall -Wextra main.c cuenta.c -o bien && ./bien
+2

@@ -1,0 +1,4 @@
+printf 'int grande[1000000] = {1};\n\nint main(void) {\n    return grande[0];\n}\n' > lleno.c && gcc -O0 lleno.c -o lleno
+printf 'int grande[1000000];\n\nint main(void) {\n    return grande[0];\n}\n' > vacio.c && gcc -O0 vacio.c -o vacio
+stat -c '%n %s' vacio lleno
+size vacio lleno

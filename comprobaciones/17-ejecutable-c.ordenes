@@ -1,0 +1,9 @@
+printf 'int doble(int x);\n' > doble.h
+printf '#include "doble.h"\n\nint doble(int x) {\n    return 2 * x;\n}\n' > doble.c
+printf '#include <stdio.h>\n#include "doble.h"\n\nint main(void) {\n    int a = doble(21);\n    printf("%%d\\n", a);\n    return 0;\n}\n' > main.c
+cat main.c
+gcc -Wall -Wextra -c main.c && gcc -Wall -Wextra -c doble.c && ls *.o
+nm main.o
+nm doble.o
+gcc main.o doble.o -o programa2 && ./programa2
+gcc -Wall -Wextra main.c doble.c -o programa3 && ./programa3

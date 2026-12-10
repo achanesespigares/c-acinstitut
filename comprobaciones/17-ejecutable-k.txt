@@ -1,0 +1,28 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Los archivos los crean las órdenes
+(código de salida 0)
+$ printf 'struct punto {\n    int x, y;\n};\n\nstatic const struct punto ORIGEN = {0, 0};\n' > punto.h
+$ printf '#include "punto.h"\n\nstruct linea {\n    struct punto a, b;\n};\n' > linea.h
+$ printf '#include "punto.h"\n#include "linea.h"\n\nint main(void) {\n    struct linea l = {ORIGEN, {3, 4}};\n    return l.b.x;\n}\n' > main.c
+$ gcc -Wall -Wextra main.c -o mal 2>&1 | grep -E "error|note"
+punto.h:5:27: error: redefinition of 'ORIGEN'
+punto.h:5:27: note: previous definition of 'ORIGEN' with type 'const struct punto'
+$ gcc -E main.c | grep -c 'struct punto {'
+2
+$ printf '#ifndef PUNTO_H\n#define PUNTO_H\n\nstruct punto {\n    int x, y;\n};\n\nstatic const struct punto ORIGEN = {0, 0};\n\n#endif\n' > punto.h
+$ cat punto.h
+#ifndef PUNTO_H
+#define PUNTO_H
+
+struct punto {
+    int x, y;
+};
+
+static const struct punto ORIGEN = {0, 0};
+
+#endif
+$ gcc -Wall -Wextra main.c -o bien; ./bien; echo $?
+3
+$ gcc -E main.c | grep -c 'struct punto {'
+1

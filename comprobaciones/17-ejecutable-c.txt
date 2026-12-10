@@ -1,0 +1,29 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Los tres archivos los crean las órdenes
+(código de salida 0)
+$ printf 'int doble(int x);\n' > doble.h
+$ printf '#include "doble.h"\n\nint doble(int x) {\n    return 2 * x;\n}\n' > doble.c
+$ printf '#include <stdio.h>\n#include "doble.h"\n\nint main(void) {\n    int a = doble(21);\n    printf("%%d\\n", a);\n    return 0;\n}\n' > main.c
+$ cat main.c
+#include <stdio.h>
+#include "doble.h"
+
+int main(void) {
+    int a = doble(21);
+    printf("%d\n", a);
+    return 0;
+}
+$ gcc -Wall -Wextra -c main.c && gcc -Wall -Wextra -c doble.c && ls *.o
+doble.o
+main.o
+$ nm main.o
+                 U doble
+0000000000000000 T main
+                 U printf
+$ nm doble.o
+0000000000000000 T doble
+$ gcc main.o doble.o -o programa2 && ./programa2
+42
+$ gcc -Wall -Wextra main.c doble.c -o programa3 && ./programa3
+42

@@ -5,6 +5,7 @@ Después de cada paso (cada línea del programa) guarda:
   - la pila: un marco por cada llamada del programa, y en cada marco sus variables, con su tipo,
     su tamaño, su dirección, sus bytes tal como están en la memoria y su valor,
   - el montón: los bloques que ha pedido el programa con malloc, calloc o realloc, y si se han liberado,
+  - las variables globales y static, que no viven en la pila, con la sección del ejecutable en la que están,
   - lo que ha escrito el programa hasta ese momento.
 
 Lo lee todo de la memoria del programa de verdad: no calcula nada.
@@ -146,6 +147,70 @@ def lee_zonas():
             permisos = next((x for x in partes[2:] if len(x) == 4 and x[0] in "r-" and x[1] in "w-"), None)
             if permisos:
                 ZONAS.append((int(partes[0], 16), int(partes[1], 16), permisos, partes[-1] if not partes[-1].startswith("0x") and not partes[-1].isdigit() else ""))
+
+
+SECCIONES = []   # (desde, hasta, nombre) de las secciones del ejecutable (.text, .rodata, .data, .bss…)
+
+
+def lee_secciones():
+    """Dónde ha quedado cada sección del ejecutable en la memoria («info files», solo las del programa)."""
+    SECCIONES.clear()
+    texto = gdb.execute("info files", to_string=True)
+    for linea in texto.splitlines():
+        m = re.match(r"\s*(0x[0-9a-f]+) - (0x[0-9a-f]+) is (\.\S+)$", linea)
+        if m:
+            SECCIONES.append((int(m.group(1), 16), int(m.group(2), 16), m.group(3)))
+
+
+def seccion(direccion):
+    for desde, hasta, nombre in SECCIONES:
+        if desde <= direccion < hasta:
+            return nombre
+    return None
+
+
+GLOBALES = []    # (símbolo, función) de las variables globales y static del programa (función: None si es global)
+
+
+def busca_globales():
+    """Las variables que no viven en la pila: las globales y las static de fuera de las funciones, y
+    las static de dentro de una función (las de su bloque principal), en el orden en que se declaran."""
+    GLOBALES.clear()
+    bloque = gdb.selected_frame().block()
+    vistos = set()
+    for b in (bloque.global_block, bloque.static_block):
+        for s in b:
+            if s.is_variable and s.symtab is not None and s.symtab.fullname() == FUENTE and s.name not in vistos:
+                vistos.add(s.name)
+                GLOBALES.append((s, None))
+    for nombre in funciones_del_programa():
+        try:
+            f = gdb.lookup_global_symbol(nombre) or gdb.lookup_static_symbol(nombre)
+            b = gdb.block_for_pc(int(f.value().address))
+        except (gdb.error, AttributeError):
+            continue
+        while b is not None and b.function is None:
+            b = b.superblock
+        if b is None:
+            continue
+        for s in b:
+            if s.is_variable and s.addr_class == gdb.SYMBOL_LOC_STATIC:
+                GLOBALES.append((s, nombre))
+    GLOBALES.sort(key=lambda x: x[0].line)
+
+
+def globales():
+    out = []
+    for s, funcion in GLOBALES:
+        v = valor(s.value())
+        v["nombre"], v["linea"] = s.name, s.line
+        if funcion:
+            v["funcion"] = funcion
+        sec = seccion(v["dir"]) if v.get("dir") is not None else None
+        if sec:
+            v["seccion"] = sec
+        out.append(v)
+    return out
 
 
 def zona(direccion):
@@ -309,6 +374,11 @@ def valor(v, profundidad=0):
             z = zona(d["valor"])
             if z:
                 d["zona"] = z
+            # en los programas con variables globales, también la sección del ejecutable a la que apunta
+            if GLOBALES:
+                sec = seccion(d["valor"])
+                if sec:
+                    d["seccion"] = sec
     elif codigo == gdb.TYPE_CODE_FLT:
         d["clase"] = "real"
         crudo = bytes.fromhex(d["bytes"]) if "bytes" in d else None
@@ -347,7 +417,7 @@ def marcos():
         variables, vistos = [], set()
         while bloque is not None:
             for s in bloque:
-                if (s.is_variable or s.is_argument) and s.name not in vistos:
+                if (s.is_variable or s.is_argument) and s.name not in vistos and s.addr_class != gdb.SYMBOL_LOC_STATIC:
                     vistos.add(s.name)
                     var = valor(s.value(f))
                     var["nombre"], var["linea"] = s.name, s.line
@@ -372,7 +442,7 @@ def marcos():
     return out
 
 
-def bloques_del_monton(pila):
+def bloques_del_monton(pila, glob=()):
     """Los bloques del montón, con el tipo de lo que hay dentro si algún puntero los señala: desde la
     pila o desde otro bloque (en una lista, cada nodo dice el tipo del siguiente). Se repite hasta
     que no aparece ningún tipo nuevo."""
@@ -387,6 +457,8 @@ def bloques_del_monton(pila):
     for m in pila:
         for var in m["variables"]:
             busca(var)
+    for var in glob:
+        busca(var)
     leidos = {}
     while True:
         nuevos = [d for d in tipos if d not in leidos and monton[d]["vivo"]]
@@ -420,6 +492,8 @@ redir = f" < {ENTRADA}" if ENTRADA else " < /dev/null"
 gdb.execute(f"run{redir} > {SALIDA} 2>&1", to_string=True)
 vigila_el_monton()
 lee_zonas()
+lee_secciones()
+busca_globales()
 # una parada en cada función del programa: así gdb también se para en las que llama la biblioteca de C
 # (el comparador que recibe qsort), que «step» se saltaría junto con la función de la biblioteca
 for nombre in funciones_del_programa():
@@ -457,10 +531,13 @@ while len(pasos) < MAX and vivo():
     # la parada en la llave de apertura de main (antes de su primera línea) no es un paso del programa
     if es_del_programa(sal) and not (funcion is not None and sal.line == funcion.line):
         pila = marcos()
+        glob = globales() if GLOBALES else []
         with open(SALIDA, "rb") as s:
             escrito = s.read().decode("utf-8", "replace")
-        paso = {"linea": sal.line, "pila": pila, "monton": bloques_del_monton(pila),
+        paso = {"linea": sal.line, "pila": pila, "monton": bloques_del_monton(pila, glob),
                 "escribe": escrito[len(escrito_antes):], "eventos": eventos[:]}
+        if glob:
+            paso["globales"] = glob
         archivos = archivos_de_la_carpeta()
         if archivos:
             paso["archivos"] = archivos
@@ -519,5 +596,9 @@ except (gdb.error, TypeError):
 with open(SALIDA, "rb") as s:
     final = s.read().decode("utf-8", "replace")
 with open(os.environ["RASTRO_JSON"], "w", encoding="utf-8") as j:
-    json.dump({"pasos": pasos, "salida": final, "codigo_salida": codigo_salida, "senal": senal,
-               "cortado": len(pasos) >= MAX, "archivos": archivos_de_la_carpeta()}, j, ensure_ascii=False)
+    fin = {"pasos": pasos, "salida": final, "codigo_salida": codigo_salida, "senal": senal,
+           "cortado": len(pasos) >= MAX, "archivos": archivos_de_la_carpeta()}
+    if GLOBALES:
+        # dónde están las secciones principales del ejecutable, para el mapa de la memoria
+        fin["secciones"] = [{"nombre": n, "desde": a, "hasta": b} for a, b, n in SECCIONES if n in (".text", ".rodata", ".data", ".bss")]
+    json.dump(fin, j, ensure_ascii=False)

@@ -1,0 +1,15 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+Los archivos los crean las órdenes
+(código de salida 0)
+$ printf 'int suma(int a, int b);\n' > suma.h
+$ printf '#include "suma.h"\n\nint suma(int a, int b) {\n    return a + b;\n}\n' > suma.c
+$ printf '#include <stdio.h>\n#include "suma.h"\n\nint main(void) {\n    printf("%%d\\n", suma(2, 3));\n    return 0;\n}\n' > main.c
+$ gcc -Wall -Wextra main.c suma.c -o bien && ./bien
+5
+$ gcc -Wall -Wextra main.c -o sin_suma 2>&1 | grep -oE "undefined reference to .suma.|ld returned 1 exit status"
+undefined reference to `suma'
+ld returned 1 exit status
+$ printf '#include <stdio.h>\n\nint main(void) {\n    printf("%%d\\n", suma(2, 3));\n    return 0;\n}\n' > sin_h.c
+$ gcc -Wall -Wextra sin_h.c suma.c -o sin_h 2>&1 | grep -E "error"
+sin_h.c:4:20: error: implicit declaration of function 'suma' [-Wimplicit-function-declaration]

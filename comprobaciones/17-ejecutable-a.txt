@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+5 9
+(código de salida 0)
+$ gcc -E programa.c | tail -7
+# 6 "programa.c"
+int main(void) {
+    int a = 1 + 2 * 1 + 2;
+    int b = ((1 + 2) * (1 + 2));
+    printf("%d %d\n", a, b);
+    return 0;
+}

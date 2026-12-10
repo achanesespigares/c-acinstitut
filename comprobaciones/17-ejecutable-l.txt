@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+uno
+dos
+tres
+(código de salida 0)
+$ strace -e trace=write ./programa > salida.txt 2> llamadas.txt; grep -c '^write(1' llamadas.txt; grep '^write(1' llamadas.txt
+1
+write(1, "uno\ndos\ntres\n", 13)        = 13
+$ printf '#include <stdio.h>\n\nint main(void) {\n    printf("uno\\n");\n    fflush(stdout);\n    printf("dos\\n");\n    fflush(stdout);\n    printf("tres\\n");\n    return 0;\n}\n' > vaciando.c && gcc -Wall -Wextra vaciando.c -o vaciando
+$ strace -e trace=write ./vaciando > salida2.txt 2> llamadas2.txt; grep -c '^write(1' llamadas2.txt
+3

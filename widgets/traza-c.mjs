@@ -6,7 +6,7 @@
 // el visualizador no calcula nada, solo lo cuenta.
 const ESTILOS = `
 .tc{ --acento:#7A1F36; --suave:#F6F0EE; --oscuro:#5A1628; --banda:#6B6B6B; --filete:#9A9A9A; --fila:#D4D4D4;
-  --fondo:#F4F4F4; --sub:#333; --tinta:#111; --si:#2D5A48; --sisuave:#E6EFEA; --monton:#1E4A6B; --montonsuave:#E8EFF5;
+  --fondo:#F4F4F4; --sub:#333; --tinta:#111; --si:#2D5A48; --sisuave:#E6EFEA; --monton:#1E4A6B; --montonsuave:#E8EFF5; --glob:#5A4A1E;
   --titulo:"Montserrat","Helvetica Neue",Arial,sans-serif; --texto:"Arimo","Liberation Sans",Arial,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   font:400 15px/1.55 var(--texto); color:var(--tinta); background:#fff; display:flex; flex-direction:column; gap:16px;
@@ -82,6 +82,9 @@ pre.tc-term .lee{ color:#F2D38A; }
 .tc .ptr{ color:var(--acento); font-weight:700; }
 .tc .ptr.mon{ color:var(--monton); }
 .tc .ptr.mal{ color:#8A5A00; }
+.tc-glob{ border:2px solid var(--glob); border-radius:6px; overflow:hidden; }
+.tc-glob-cab{ background:var(--glob); color:#fff; font:600 12.5px/1.2 var(--mono); padding:5px 10px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.tc-var .secc{ font:600 11px/1 var(--mono); color:var(--glob); border:1px solid var(--glob); border-radius:3px; padding:1px 4px; }
 .tc-bloque{ border:2px solid var(--monton); border-radius:6px; overflow:hidden; }
 .tc-bloque.libre{ border-style:dashed; border-color:var(--filete); }
 .tc-bloque-cab{ background:var(--monton); color:#fff; font:600 12.5px/1.2 var(--mono); padding:5px 10px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
@@ -219,6 +222,9 @@ function dibuja(el, C, D) {
   const mensajes = (D.compilacion.mensajes || "").split("\n").filter(Boolean);
   const lineasMensaje = {};
   mensajes.forEach(m => { const r = m.match(/^programa\.c:(\d+):\d+: (warning|error)/); if (r && lineasMensaje[r[1]] !== "error") lineasMensaje[r[1]] = r[2]; });
+  // los del enlazador: «…/programa.c:7:(.text+0x19): undefined reference to `doble'»
+  mensajes.forEach(m => { const r = m.match(/(?:^|\/)programa\.c:(\d+):\(/); if (r) lineasMensaje[r[1]] = "error"; });
+  const enlazador = mensajes.some(m => /collect2: error: ld returned|^\/usr\/bin\/ld: /.test(m));
   const compila = D.compilacion.ok;
   const pasos = compila ? D.pasos.slice() : [];
   // el último paso: el programa ha terminado (o se ha roto)
@@ -229,6 +235,7 @@ function dibuja(el, C, D) {
   function mapa(paso) {
     const sitios = [];
     paso.pila.forEach((m, i) => m.variables.forEach(v => sitios.push({ nombre: v.nombre, v, dir: v.dir, tam: v.tam, marco: i, f: m.funcion })));
+    (paso.globales || []).forEach(v => sitios.push({ nombre: v.nombre, v, dir: v.dir, tam: v.tam, global: true }));
     (paso.monton || []).forEach((b, i) => sitios.push({ nombre: "bloque " + (i + 1), v: b, dir: b.dir, tam: b.tam, monton: true, vivo: b.vivo, n: i + 1 }));
     return sitios;
   }
@@ -261,8 +268,8 @@ function dibuja(el, C, D) {
     const d = destino(v.valor, sitios, v.tam_destino);
     if (!d || d.fuera) {
       if (v.archivo) return ' <span class="ptr' + (v.archivo.cerrado ? " mal" : "") + '">→ el archivo ' + esc(v.archivo.nombre) + (v.archivo.cerrado ? " (cerrado)" : "") + "</span>";
-      if (v.funcion !== undefined) return ' <span class="ptr">→ la función ' + esc(v.funcion) + "</span>";
-      if (v.cadena !== undefined) return ' <span class="ptr">→ "' + esc(v.cadena) + '"' + (v.zona ? " (solo lectura)" : "") + "</span>";
+      if (v.funcion !== undefined) return ' <span class="ptr">→ la función ' + esc(v.funcion) + (v.seccion ? " (en " + esc(v.seccion) + ")" : "") + "</span>";
+      if (v.cadena !== undefined) return ' <span class="ptr">→ "' + esc(v.cadena) + '"' + (v.zona ? " (solo lectura" + (v.seccion ? ", en " + esc(v.seccion) : "") + ")" : "") + "</span>";
       return ' <span class="ptr mal">→ ¿?</span>';
     }
     // al principio de un bloque del montón: «bloque 3», no «bloque 3[0]»
@@ -329,7 +336,7 @@ function dibuja(el, C, D) {
 
   function pintaTerminal(hasta, fin) {
     let h = '<span class="prompt">$ </span>' + esc(D.compilacion.orden) + "\n";
-    mensajes.forEach(m => { h += '<span class="' + (/: error/.test(m) ? "err" : /: warning|: note/.test(m) ? "avi" : "") + '">' + esc(m) + "</span>\n"; });
+    mensajes.forEach(m => { h += '<span class="' + (/: error|undefined reference|multiple definition/.test(m) ? "err" : /: warning|: note/.test(m) ? "avi" : "") + '">' + esc(m) + "</span>\n"; });
     if (!compila) { q(".tc-term").innerHTML = h + '<span class="fin">(no se ha creado el programa)</span>'; return; }
     h += '<span class="prompt">$ </span>./programa\n';
     // lo que escribe el programa, paso a paso, con lo que teclea el usuario donde lo lee
@@ -438,6 +445,7 @@ function dibuja(el, C, D) {
     };
     // una variable aún no declarada guarda restos, que pueden parecer una dirección: no cuenta
     paso.pila.forEach(m => m.variables.forEach(v => { if (!sinDeclarar(k, m, v)) recoge(v); }));
+    (paso.globales || []).forEach(recoge);
     for (let cambio = true; cambio;) {
       cambio = false;
       for (const b of vivos)
@@ -460,7 +468,27 @@ function dibuja(el, C, D) {
     const sitios = mapa(paso);
     const previa = {};
     if (antes) antes.pila.forEach(m => m.variables.forEach(v => { previa[m.marco + "/" + v.nombre] = v; }));
-    let h = '<p class="tc-sec">Pila</p>';
+    let h = "";
+    if ((paso.globales || []).length) {
+      // las globales y las static: fuera de la pila, en una sección del ejecutable (.data, .bss, .rodata)
+      const previas = {};
+      if (antes) (antes.globales || []).forEach(v => { previas[(v.funcion || "") + "/" + v.nombre] = v; });
+      h += '<p class="tc-sec">Fuera de la pila · globales y static</p><div class="tc-glob"><div class="tc-glob-cab"><span>todo el programa</span><span>' +
+        lista([...new Set(paso.globales.map(v => v.seccion).filter(Boolean))]) + "</span></div>";
+      paso.globales.forEach(v => {
+        const antesV = previas[(v.funcion || "") + "/" + v.nombre];
+        const cambia = antesV && antesV.bytes !== v.bytes;
+        h += '<div class="tc-var' + (cambia && !(elementos(v) || campos(v)) ? " cambia" : "") + '"><div class="l1"><span class="ty">' + esc(nombreTipo(v.tipo)) + '</span><span class="nm">' + esc(v.nombre) + "</span>" +
+          '<span class="vl">' + (campos(v) || elementos(v) && campos(v.elementos[0]) ? "" : "= " + esc(texto(v)) + flecha(v, sitios)) + "</span>" +
+          (v.funcion ? '<span class="nota">static de ' + esc(v.funcion) + "</span>" : "") + "</div>" +
+          '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + "</span>" + (v.seccion ? '<span class="secc">' + esc(v.seccion) + "</span>" : "") +
+          (elementos(v) || campos(v) ? "" : '<span class="bytes">' + bytesHtml(v.bytes) + "</span>") +
+          (exacto(v) ? '<span class="exacto">exactamente ' + esc(exacto(v)) + "</span>" : "") + "</div>" +
+          (elementos(v) ? filasElementos(v, antesV, false, sitios) : campos(v) ? filasCampos(v, antesV, false, sitios) : "") + "</div>";
+      });
+      h += "</div>";
+    }
+    h += '<p class="tc-sec">Pila</p>';
     paso.pila.forEach((m, i) => {
       h += '<div class="tc-marco' + (i ? " viejo" : "") + '"><div class="tc-marco-cab"><span>' + esc(m.funcion) + "</span><span>" + (i ? "esperando en la línea " + m.linea : "línea " + m.linea) + "</span></div>";
       if (!m.variables.length) h += '<div class="tc-var"><span class="tc-vacio">sin variables</span></div>';
@@ -491,6 +519,7 @@ function dibuja(el, C, D) {
         // las variables de la pila (ya declaradas) que guardan la dirección del bloque
         const suyos = [];
         if (b.vivo) paso.pila.forEach(m => m.variables.forEach(v => { if (v.clase === "puntero" && v.valor === b.dir && !sinDeclarar(kPaso, m, v) && !suyos.includes(v.nombre)) suyos.push(v.nombre); }));
+        if (b.vivo) (paso.globales || []).forEach(v => { if (v.clase === "puntero" && v.valor === b.dir && !suyos.includes(v.nombre)) suyos.push(v.nombre); });
         h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (perdido ? " perdido" : "") + (!viejos.has(b.dir) ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" +
           b.tam + " bytes" + (b.vivo ? "" : " · liberado") + (perdido ? " · perdido" : "") + (suyos.length ? " · ← " + esc(suyos.join(", ")) : "") + "</span></div>";
         if (b.vivo) {
@@ -513,7 +542,7 @@ function dibuja(el, C, D) {
       });
     }
     mem.innerHTML = h;
-    q(".tc-mem-tam").textContent = paso.pila.length + (paso.pila.length === 1 ? " marco" : " marcos") + (bloques.filter(b => b.vivo).length ? " · " + bloques.filter(b => b.vivo).length + " en el montón" : "");
+    q(".tc-mem-tam").textContent = ((paso.globales || []).length ? paso.globales.length + ((paso.globales.length === 1) ? " global · " : " globales · ") : "") + paso.pila.length + (paso.pila.length === 1 ? " marco" : " marcos") + (bloques.filter(b => b.vivo).length ? " · " + bloques.filter(b => b.vivo).length + " en el montón" : "");
   }
 
   // ── la narración: lo que ha cambiado desde el paso anterior ──
@@ -568,6 +597,17 @@ function dibuja(el, C, D) {
   const lineaSenal = () => D.senal.linea || (pasos.length ? pasos[pasos.length - 1].linea : "?");
 
   function narra(i) {
+    if (!compila && enlazador && !mensajes.some(m => /^programa\.c:\d+:\d+: error/.test(m))) {
+      // GCC ha traducido el programa, pero el enlazador no puede montar el ejecutable
+      const falta = [...new Set(mensajes.map(m => (m.match(/undefined reference to `([^']+)'/) || [])[1]).filter(Boolean))];
+      const doble = [...new Set(mensajes.map(m => (m.match(/multiple definition of `([^']+)'/) || [])[1]).filter(Boolean))];
+      const donde = Object.keys(lineasMensaje).filter(l => lineasMensaje[l] === "error").map(Number);
+      return "GCC ha traducido el programa a código máquina sin ningún error. El fallo llega al final, al montar el ejecutable: el <b>enlazador</b> (" + cod("ld") + ") " +
+        (falta.length ? "busca " + lista(falta.map(cod)) + " y no " + (falta.length === 1 ? "la" : "las") + " encuentra en ninguna parte: ni en este programa ni en la biblioteca de C. " +
+          (donde.length ? "La línea " + lista(donde.map(String)) + " " + (falta.length === 1 ? "la" : "las") + " llama, pero solo hay una declaración, que promete que existe; nadie " + (falta.length === 1 ? "la" : "las") + " define. " : "")
+          : doble.length ? "encuentra " + lista(doble.map(cod)) + " definida dos veces, y no sabe con cuál quedarse. " : "no puede terminar. ") +
+        "Sin ejecutable no hay programa que ejecutar.";
+    }
     if (!compila) {
       const errores = mensajes.filter(m => /: error/.test(m)).length;
       return "GCC no ha podido traducir el programa: " + (errores === 1 ? "hay un error" : "hay " + errores + " errores") +
@@ -592,6 +632,10 @@ function dibuja(el, C, D) {
       const vs = p.pila[0].variables.map(v => cod(v.nombre));
       partes.push("El programa empieza por " + cod("main") + ". Su <b>marco</b> ya está en la pila" +
         (vs.length ? ", con sitio para " + lista(vs) + ". Lo que hay ahora en esos bytes es lo que había antes en la memoria: todavía no son valores del programa." : ", sin variables."));
+      const gs = p.globales || [];
+      if (gs.length) partes.push("Fuera de la pila ya están, desde que se cargó el programa, " +
+        lista(gs.map(v => cod(v.nombre + " = " + conTexto(v)) + (v.funcion ? " (la " + cod("static") + " de " + cod(v.funcion) + ")" : "") + (v.seccion ? " en " + cod(v.seccion) : ""))) +
+        ". No esperan a su línea: existen, con su valor, durante todo el programa.");
     } else {
       const sitios = mapa(p);
       if (p.vuelve) partes.push(cod(p.vuelve.funcion) + " termina" + (p.vuelve.valor ? " y devuelve " + cod(texto(p.vuelve.valor)) : "") + ": su marco desaparece de la pila.");
@@ -674,9 +718,9 @@ function dibuja(el, C, D) {
       const dice = v => {
         if (v.clase === "puntero" && v.valor) {
           const d = destino(v.valor, sitios, v.tam_destino);
-          if ((!d || d.fuera) && v.funcion !== undefined) return cod(hex(v.valor)) + ", la dirección de la función " + cod(v.funcion);
+          if ((!d || d.fuera) && v.funcion !== undefined) return cod(hex(v.valor)) + ", la dirección de la función " + cod(v.funcion) + (v.seccion ? ", en " + cod(v.seccion) : "");
           if ((!d || d.fuera) && v.archivo) return cod(hex(v.valor)) + ", la dirección del " + cod("FILE") + " con el que el programa usa " + cod(v.archivo.nombre);
-          if (!d || d.fuera) return cod(hex(v.valor)) + (v.cadena !== undefined ? ", la dirección del texto " + cod('"' + v.cadena + '"') + (v.zona ? ", en una zona de la memoria de solo lectura" : "") : "");
+          if (!d || d.fuera) return cod(hex(v.valor)) + (v.cadena !== undefined ? ", la dirección del texto " + cod('"' + v.cadena + '"') + (v.zona ? ", en una zona de la memoria de solo lectura" + (v.seccion ? " (" + cod(v.seccion) + ")" : "") : "") : "");
           const inicio = d.monton && /^bloque \d+(\[0\])?$/.test(d.nombre);
           return cod(hex(v.valor)) + (inicio ? ", la dirección del " + cod(d.nombre.replace(/\[0\]$/, "")) : ", la dirección de " + cod(d.nombre));
         }
@@ -734,6 +778,18 @@ function dibuja(el, C, D) {
           }
         });
         if (m === p.pila[0]) van = ma.variables.filter(v => !nuevas[v.nombre]).map(v => cod(v.nombre));
+      });
+      // las globales y las static que cambian
+      const glAntes = {};
+      (a.globales || []).forEach(v => { glAntes[(v.funcion || "") + "/" + v.nombre] = v; });
+      (p.globales || []).forEach(v => {
+        const w = glAntes[(v.funcion || "") + "/" + v.nombre];
+        if (!w || w.bytes === v.bytes) return;
+        const nombre = v.funcion ? cod(v.nombre) + " (la " + cod("static") + " de " + cod(v.funcion) + ")" : cod(v.nombre);
+        if (elementos(v) && w.elementos && w.elementos.length === v.elementos.length && v.texto === undefined)
+          v.elementos.forEach((e, j) => { if (w.elementos[j].bytes !== e.bytes) anota(quien, cod(v.nombre + "[" + j + "]") + atraves(e) + " pasa a valer " + dice(e)); });
+        else if (campos(v) && w.campos && w.campos.length === v.campos.length) anota(quien, cambiosCampos(v, w));
+        else anota(quien, nombre + atraves(v) + " pasa a valer " + dice(v));
       });
       // el montón: los elementos que cambian, con el nombre del puntero que los señala
       (p.monton || []).forEach((b, n) => {

@@ -15,6 +15,8 @@ printf…), y una parte depende de la máquina aunque la biblioteca de C sea la 
 su tipo y su tamaño sí se comparan. Una variable no ha llegado a su declaración si su marco aún no
 ha pasado de esa línea (los argumentos tienen valor desde el principio).
 
+Tampoco se compara el nombre del objeto temporal (/tmp/ccXXXXXX.o) que citan los errores del enlazador.
+
 Uso:  python3 herramientas/coincide.py        (sale con 1 si algo no coincide)
 """
 import json
@@ -59,6 +61,18 @@ def sin_medidas(t):
 CONTENIDO = ("bytes", "valor", "exacto", "elementos", "campos", "texto", "cadena", "zona")
 
 
+TEMPORAL = re.compile(r"/tmp/cc\w+\.o")
+
+
+def sin_temporales(traza):
+    """Los errores del enlazador citan el objeto temporal que creó GCC (/tmp/ccXXXXXX.o), con un nombre al
+    azar en cada compilación: ese nombre no se compara."""
+    c = traza.get("compilacion", {})
+    if "mensajes" in c:
+        c["mensajes"] = TEMPORAL.sub("/tmp/ccXXXXXX.o", c["mensajes"])
+    return traza
+
+
 def sin_restos(traza):
     """La traza sin el contenido de las variables que aún no han llegado a su declaración."""
     for paso in traza.get("pasos", []):
@@ -101,9 +115,9 @@ def main():
             if nuevo == viejo:
                 continue
             if ruta.endswith(".json"):
-                ok = valores(json.loads(viejo), json.loads(nuevo))
+                ok = valores(sin_temporales(json.loads(viejo)), sin_temporales(json.loads(nuevo)))
                 if not ok and ruta.startswith("datos/trazas/"):
-                    ok = valores(sin_restos(json.loads(viejo)), sin_restos(json.loads(nuevo)))
+                    ok = valores(sin_restos(sin_temporales(json.loads(viejo))), sin_restos(sin_temporales(json.loads(nuevo))))
                     if ok:
                         print(f"{ruta}: cambian solo los restos de antes de alguna declaración")
                         continue

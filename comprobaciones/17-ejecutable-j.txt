@@ -1,0 +1,13 @@
+$ gcc -Wall -Wextra -g -O0 programa.c -o programa
+$ ./programa
+1
+(código de salida 0)
+$ printf 'int grande[1000000] = {1};\n\nint main(void) {\n    return grande[0];\n}\n' > lleno.c && gcc -O0 lleno.c -o lleno
+$ printf 'int grande[1000000];\n\nint main(void) {\n    return grande[0];\n}\n' > vacio.c && gcc -O0 vacio.c -o vacio
+$ stat -c '%n %s' vacio lleno
+vacio 15808
+lleno 4015824
+$ size vacio lleno
+   text	   data	    bss	    dec	    hex	filename
+   1229	    544	4000032	4001805	 3d100d	vacio
+   1229	4000560	      8	4001797	 3d1005	lleno

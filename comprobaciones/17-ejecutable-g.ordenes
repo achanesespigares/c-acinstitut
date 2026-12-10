@@ -1,0 +1,3 @@
+printf 'int a = 1;\nint b;\nconst int c = 2;\nstatic int d = 3;\nint otra(void);\n\nint f(void) {\n    return a + b + c + d + otra();\n}\n' > letras.c
+cat letras.c
+gcc -c letras.c && nm letras.o
