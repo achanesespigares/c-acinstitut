@@ -12,7 +12,7 @@ void free(void *p) {
     b->sig = libres;
     libres = b;
 }
-$ gcc -g -O0 lifo.c palabras.c -o lifo && gcc-15 -g -O0 palabras.c -o glibc && ./lifo > l.txt && ./glibc > g.txt && grep -v '^~' l.txt > l2.txt && grep -v '^~' g.txt > g2.txt && diff l2.txt g2.txt && echo 'Escriben lo mismo' && grep '^~' l.txt g.txt
+$ gcc -g -O0 lifo.c palabras.c -o lifo && gcc-15 -g -O0 palabras.c -o glibc && ./lifo > l.txt && ./glibc > g.txt && grep -v '^~' l.txt > l2.txt && grep -v '^~' g.txt > g2.txt && diff l2.txt g2.txt && echo 'Escriben lo mismo' && sed -n 's/^~ todo/~ con este free/p' l.txt && sed -n 's/^~ todo/~ con el de glibc/p' g.txt
 Escriben lo mismo
-l.txt:~ todo: 52 ms
-g.txt:~ todo: 49 ms
+~ con este free: 61 ms
+~ con el de glibc: 50 ms
