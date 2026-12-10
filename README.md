@@ -27,6 +27,12 @@ Cada visualizador lleva justo encima su programa, en un bloque ```` ```c ````. E
 
 Para que las direcciones sean siempre las mismas, cada programa se compila y se ejecuta en la misma carpeta (`/tmp/mirar-y-ver-c`), con el entorno vacío y sin direcciones al azar (`disable-randomization` de gdb).
 
+## El laboratorio
+
+`capitulos/laboratorio.md` ejecuta C en el navegador con un intérprete propio, `lab/c/` (JavaScript, con tree-sitter para leer el C; ver `lab/vendor/LEEME.md`). Ejecuta el programa sobre una memoria de bytes con las direcciones del programa compilado con GCC 15 y la enseña con el mismo visualizador de los capítulos (`widgets/laboratorio.mjs` y `widgets/traza-c.mjs`). Lo que no sabe hacer lanza `NoSoportado`: el laboratorio se para y lo dice.
+
+`herramientas/conformidad.mjs` (`npm run conformidad`) ejecuta con el intérprete cada programa de `datos/trazas/` y compara su traza con la de GCC y gdb, paso a paso. Escribe el resumen en `lab/conformidad.json`, que da los ejemplos del laboratorio. `lab/diferencias-conocidas.json` lista las diferencias explicadas, de las que el laboratorio avisa. En cada push lo comprueba `.github/workflows/conformidad.yml`.
+
 ## Trabajar con el libro
 
 Requisitos: Node 18 o superior y, para las trazas, GCC 15, gdb y Python 3 (Linux x86-64; el libro se comprueba en Ubuntu 24.04).
@@ -38,6 +44,7 @@ python3 herramientas/extraer.py        # programas de los capítulos
 python3 herramientas/trazar.py         # trazas (GCC=gcc-15 por defecto)
 python3 herramientas/comprobar.py      # comprobaciones
 python3 herramientas/coincide.py       # ¿coincide con lo guardado?
+npm run conformidad                    # ¿el intérprete del laboratorio da lo mismo que GCC?
 ```
 
 ## Licencia

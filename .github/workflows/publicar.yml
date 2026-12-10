@@ -34,11 +34,16 @@ jobs:
         run: npm ci
       - name: Construir el libro
         run: npx myst build --html
-      - name: Copiar las trazas
+      - name: Copiar las trazas y el laboratorio
         run: |
           # las trazas de los visualizadores
           mkdir -p _build/html/datos
           cp -r datos/. _build/html/datos/
+          # el laboratorio: el intérprete, tree-sitter y el visualizador (que el laboratorio carga
+          # desde /lab/ porque MyST publica los widgets con un nombre con hash)
+          mkdir -p _build/html/lab
+          cp -r lab/. _build/html/lab/
+          cp widgets/traza-c.mjs _build/html/lab/traza-c.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./_build/html

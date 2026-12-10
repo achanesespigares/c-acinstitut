@@ -1,0 +1,158 @@
+// laboratorio.mjs · el laboratorio del libro (AC Institut · anywidget)
+// Un editor de C que se ejecuta en el navegador con el intérprete propio del libro (lab/c/interprete.mjs)
+// y se enseña con el mismo visualizador de los capítulos (traza-c.mjs). El intérprete se comprueba con
+// las trazas de GCC 15 + gdb (herramientas/conformidad.mjs): lo que no sabe hacer, lo dice y se para.
+const ESTILOS = `
+.lab{ --acento:#7A1F36; --suave:#F6F0EE; --banda:#6B6B6B; --fila:#D4D4D4; --fondo:#F4F4F4; --sub:#333; --tinta:#111;
+  --titulo:"Montserrat","Helvetica Neue",Arial,sans-serif; --texto:"Arimo","Liberation Sans",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  font:400 15px/1.55 var(--texto); color:var(--tinta); display:flex; flex-direction:column; gap:14px;
+  padding:16px; border:1px solid var(--fila); border-radius:10px; margin:1.25rem 0; background:#fff; }
+.lab *{ box-sizing:border-box; min-width:0; }
+.lab p{ margin:0; }
+.lab-cab{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.lab-tit{ font:700 18px/1.2 var(--titulo); }
+.lab-etq{ font:600 10.5px/1 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--acento);
+  border:1.5px solid var(--acento); border-radius:6px; padding:5px 8px; }
+.lab label{ font:600 11px/1.2 var(--titulo); letter-spacing:.08em; text-transform:uppercase; color:var(--banda); display:block; margin-bottom:4px; }
+.lab select{ width:100%; font:400 15px/1.3 var(--texto); padding:8px; border:1.5px solid var(--fila); border-radius:6px; background:#fff; }
+.lab textarea{ width:100%; min-height:16em; font:400 14px/1.6 var(--mono); padding:10px 12px; border:2px solid var(--tinta);
+  border-radius:0; background:var(--fondo); color:var(--tinta); resize:vertical; tab-size:4; white-space:pre; overflow:auto; }
+.lab-mandos{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.lab button{ font:600 14px/1 var(--titulo); padding:10px 14px; border-radius:6px; border:1.5px solid var(--tinta); background:#fff; color:var(--tinta); cursor:pointer; }
+.lab button.pri{ background:var(--acento); border-color:var(--acento); color:#fff; }
+.lab button:disabled{ opacity:.5; cursor:default; }
+.lab a.fuera{ font:500 14px/1.3 var(--texto); color:var(--acento); }
+.lab-estado{ color:var(--sub); font-size:14px; }
+.lab-conf{ color:var(--sub); font-size:14px; border-left:4px solid var(--acento); padding:2px 0 2px 12px; }
+.lab-conf:empty{ display:none; }
+.lab-aviso{ border-left:4px solid #B8862B; background:#FBF0D5; padding:8px 12px; font-size:14.5px; }
+.lab-aviso.para{ border-left-color:var(--acento); background:var(--suave); }
+.lab-salida:empty{ display:none; }
+`;
+
+const PLANTILLA = `
+<div class="lab-cab"><p class="lab-tit">C en el navegador</p><span class="lab-etq">Laboratorio</span></div>
+<div><label for="lab-ej">Empieza por un ejemplo del libro</label><select id="lab-ej" class="lab-ej"><option>Cargando…</option></select></div>
+<div><label for="lab-cod">Tu programa</label><textarea id="lab-cod" class="lab-cod" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+<div class="lab-mandos"><button class="pri lab-ejecuta">Ejecutar ▶</button><button class="lab-restaura">Volver al ejemplo</button>
+  <a class="fuera lab-nube" target="_blank" rel="noopener">Ábrelo con GCC 15.2 en Compiler Explorer ↗</a></div>
+<p class="lab-conf"></p>
+<p class="lab-estado" aria-live="polite"></p>
+<div class="lab-salida"></div>
+`;
+
+const CAPITULOS = ["Compilar", "Variables", "Expresiones", "Decidir", "Funciones", "Punteros", "Arrays", "Cadenas", "struct",
+  "malloc", "Listas", "Pilas", "Árboles", "Hash", "qsort", "Archivos", "El ejecutable", "Bits", "Indefinido", "La pila",
+  "El optimizador", "gdb", "Sanitizers", "Pruebas", "Rendimiento", "Palabras", "Tu malloc"];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const base = new URL("../", import.meta.url);
+
+// Compiler Explorer abre un estado codificado en la dirección (/clientstate/<base64>), con GCC 15.2 y
+// las mismas opciones que el libro, compilando y ejecutando
+function enLaNube(codigo) {
+  const estado = { sessions: [{ id: 1, language: "c", source: codigo,
+    compilers: [{ id: "cg152", options: "-Wall -Wextra -g -O0" }],
+    executors: [{ arguments: "", stdin: "", compiler: { id: "cg152", libs: [], options: "-Wall -Wextra -g -O0" } }] }] };
+  const json = JSON.stringify(estado).replace(/[\u007F-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  return "https://godbolt.org/clientstate/" + encodeURIComponent(btoa(json));
+}
+
+let motor = null;   // el intérprete y el visualizador, que se cargan una vez
+async function cargaMotor() {
+  if (motor) return motor;
+  const [interprete, traza] = await Promise.all([import(new URL("lab/c/interprete.mjs", base).href), import(new URL("lab/traza-c.mjs", base).href)]);
+  await interprete.prepara(new URL("lab/vendor/", base).href);
+  motor = { ...interprete, dibuja: traza.dibuja };
+  return motor;
+}
+
+function render({ model, el }) {
+  const C = model.get("config") || {};
+  el.innerHTML = "<style>" + ESTILOS + '</style><div class="lab">' + PLANTILLA + "</div>";
+  const q = s => el.querySelector(s);
+  const sel = q(".lab-ej"), cod = q(".lab-cod"), estado = q(".lab-estado"), salida = q(".lab-salida");
+  const guarda = () => { try { localStorage.setItem("lab-c-codigo", cod.value); localStorage.setItem("lab-c-ejemplo", sel.value); } catch (e) { /* sin almacenamiento */ } };
+  const nube = () => { q(".lab-nube").href = enLaNube(cod.value); };
+  let ejemplos = {};
+
+  // el tabulador escribe cuatro espacios en vez de salir del editor
+  cod.addEventListener("keydown", e => {
+    if (e.key !== "Tab" || e.shiftKey) return;
+    e.preventDefault();
+    const a = cod.selectionStart, b = cod.selectionEnd;
+    cod.value = cod.value.slice(0, a) + "    " + cod.value.slice(b);
+    cod.selectionStart = cod.selectionEnd = a + 4;
+  });
+  cod.addEventListener("input", () => { guarda(); nube(); });
+
+  async function ponEjemplo(id) {
+    if (!ejemplos[id]) {
+      const r = await fetch(new URL("datos/trazas/" + id + ".json", base));
+      ejemplos[id] = (await r.json()).codigo;
+    }
+    cod.value = ejemplos[id];
+    salida.innerHTML = "";
+    estado.textContent = "";
+    guarda(); nube();
+  }
+  sel.addEventListener("change", () => ponEjemplo(sel.value));
+  q(".lab-restaura").addEventListener("click", () => ponEjemplo(sel.value));
+
+  q(".lab-ejecuta").addEventListener("click", async () => {
+    const boton = q(".lab-ejecuta");
+    boton.disabled = true;
+    estado.textContent = "Ejecutando…";
+    try {
+      const m = await cargaMotor();
+      let traza;
+      try {
+        traza = m.ejecuta(cod.value);
+      } catch (e) {
+        if (!(e instanceof m.NoSoportado)) throw e;
+        // algo que el intérprete no sabe ni siquiera leer: no hay traza
+        salida.innerHTML = '<p class="lab-aviso para">El laboratorio todavía no sabe hacer <b>' + esc(e.message) + "</b>" +
+          (e.linea ? " (línea " + e.linea + ")" : "") + ". No se inventa el resultado: ejecútalo con GCC en Compiler Explorer (el enlace de arriba) o en tu ordenador.</p>";
+        estado.textContent = "";
+        return;
+      }
+      salida.innerHTML = "";
+      const avisos = [];
+      if (traza.noSoportado) avisos.push(["para", "Se ha parado en la línea " + traza.noSoportado.linea + ": todavía no sabe hacer <b>" + esc(traza.noSoportado.que) +
+        "</b>. Hasta ahí, lo enseña; lo demás, ejecútalo con GCC en Compiler Explorer o en tu ordenador."]);
+      for (const a of traza.avisos || []) avisos.push(["", esc(a)]);
+      if (traza.compilacion.ok && traza.pasos.some(p => p.pila.some(f => f.variables.some(v => v.sinValor))))
+        avisos.push(["", "<b>¿?</b> es memoria que el programa aún no ha escrito. En el de verdad tendría restos de antes, distintos en cada ejecución; el laboratorio no se los inventa."]);
+      for (const [cl, t] of avisos) salida.insertAdjacentHTML("beforeend", '<p class="lab-aviso ' + cl + '">' + t + "</p>");
+      const caja = document.createElement("div");
+      salida.appendChild(caja);
+      m.dibuja(caja, { titulo: "Tu programa", etiqueta: "Intérprete del libro", idea: C.idea || "" }, traza);
+      estado.textContent = traza.compilacion.ok ? traza.pasos.length + " pasos." : "";
+    } catch (e) {
+      estado.textContent = "";
+      salida.innerHTML = '<p class="lab-aviso para">El laboratorio ha fallado (' + esc(e.message) + "). Ejecútalo con GCC en Compiler Explorer o en tu ordenador.</p>";
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  // los ejemplos: los programas de los capítulos que el intérprete ya hace igual que GCC, paso a paso
+  return fetch(new URL("lab/conformidad.json", base))
+    .then(r => r.json())
+    .then(async c => {
+      q(".lab-conf").textContent = "Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en " + c.coincide.length + " de los " + c.total +
+        " programas del libro. En los demás se para donde llega a algo que aún no sabe hacer, y lo dice.";
+      sel.innerHTML = c.coincide.map(id => {
+        const n = Number(id.slice(0, 2));
+        return '<option value="' + esc(id) + '">' + n + " · " + esc(CAPITULOS[n - 1] || "") + " · programa " + esc(id.split("-").pop()) + "</option>";
+      }).join("");
+      let guardado = null, ej = null;
+      try { guardado = localStorage.getItem("lab-c-codigo"); ej = localStorage.getItem("lab-c-ejemplo"); } catch (e) { /* sin almacenamiento */ }
+      if (ej && c.coincide.includes(ej)) sel.value = ej;
+      if (guardado) { cod.value = guardado; nube(); } else await ponEjemplo(sel.value);
+    })
+    .catch(() => { sel.innerHTML = "<option>No se han podido cargar los ejemplos</option>"; });
+}
+
+export default { render };

@@ -164,11 +164,13 @@ function colorea(linea) {
 // ── los valores, en palabras y en bytes ─────────────────────────────────────────────────────────────
 function texto(v, donde) {
   if (!v) return "?";
+  // en el laboratorio: memoria que el programa aún no ha escrito (en el de verdad habría restos de antes)
+  if (v.sinValor && !v.elementos) return "¿?";
   if (v.clase === "puntero") return v.valor === 0 ? "NULL" : hex(v.valor);
   if (v.clase === "char" && /unsigned/.test(v.tipo)) return String(v.valor);
   if (v.clase === "char") return v.valor + (v.valor >= 32 && v.valor < 127 ? " '" + String.fromCharCode(v.valor) + "'" : v.valor === 0 ? " '\\0'" : "");
   if (v.clase === "array") {
-    if (v.texto !== undefined && v.elementos.length && v.elementos[0].clase === "char") return '"' + v.texto.replace(/\n/g, "↵") + '"';
+    if (v.texto !== undefined && !v.sinValor && v.elementos.length && v.elementos[0].clase === "char") return '"' + v.texto.replace(/\n/g, "↵") + '"';
     return "{" + v.elementos.map(e => texto(e, donde)).join(", ") + "}";
   }
   if (v.clase === "struct" || v.clase === "union") return "{" + v.campos.map(c => "." + c.nombre + " = " + texto(c, donde)).join(", ") + "}";
@@ -384,7 +386,8 @@ function dibuja(el, C, D) {
       const resto = D.ejecucion.salida.slice(escrito.length);
       h += esc(resto);
       if (!h.endsWith("\n")) h += "\n";
-      h += '<span class="fin">' + (D.senal ? "(el programa se para: " + esc(D.senal.senal) + ")" : "(el programa termina con el código " + D.ejecucion.codigo_salida + ")") + "</span>";
+      h += '<span class="fin">' + (D.noSoportado ? "(el laboratorio se para aquí: todavía no sabe hacer " + esc(D.noSoportado.que) + ")" :
+        D.senal ? "(el programa se para: " + esc(D.senal.senal) + ")" : "(el programa termina con el código " + D.ejecucion.codigo_salida + ")") + "</span>";
     }
     q(".tc-term").innerHTML = h;
   }
@@ -713,6 +716,9 @@ function dibuja(el, C, D) {
         ". Sin traducción no hay programa que ejecutar: la terminal enseña qué ha encontrado y en qué línea.";
     }
     if (i === pasos.length) {
+      if (D.noSoportado) return "Hasta aquí llega el laboratorio: " + (D.noSoportado.linea ? "en la línea " + D.noSoportado.linea + " " : "") + "el programa usa " + esc(D.noSoportado.que) +
+        ", que el intérprete todavía no sabe hacer. No se inventa lo que pasaría: para verlo entero, ejecútalo con GCC en la nube o en tu ordenador.";
+      if (D.cortado) return "El laboratorio se para a los " + pasos.length + " pasos, como el visualizador de los capítulos: el programa podría seguir, pero ya no se cuenta.";
       if (D.senal && /stack smashing detected/.test(D.ejecucion.salida || ""))
         return "Al salir de " + cod(pasos[pasos.length - 1].pila[0].funcion) + ", el programa comprueba el <b>canario</b> que GCC puso detrás de sus variables, y no es el mismo: alguien ha escrito donde no debía. Escribe " + cod("*** stack smashing detected ***") + " y se aborta a sí mismo con la señal " + cod(D.senal.senal) + ".";
       const glibc = D.senal && /^((?:free|malloc|realloc|calloc)\(\): [^\n]*)$/m.exec(D.ejecucion.salida || "");
@@ -1038,10 +1044,12 @@ function dibuja(el, C, D) {
   function pinta() {
     const fin = compila && k === pasos.length;
     const paso = compila ? pasos[Math.min(k, pasos.length - 1)] : null;
-    pintaCodigo(!compila ? null : fin ? (D.senal ? lineaSenal() : null) : paso.linea, fin && D.senal ? "error" : null);
-    q(".tc-donde").textContent = !compila ? "no compila" : fin ? (D.senal ? "se para" : "ha terminado") : "va a ejecutar la línea " + paso.linea;
+    // en el laboratorio, si el intérprete llega a algo que no sabe hacer: se queda en esa línea, con la memoria de entonces
+    const corta = fin && D.noSoportado;
+    pintaCodigo(!compila ? null : corta ? D.noSoportado.linea : fin ? (D.senal ? lineaSenal() : null) : paso.linea, fin && (D.senal || corta) ? "error" : null);
+    q(".tc-donde").textContent = !compila ? "no compila" : corta ? "el laboratorio se para" : fin ? (D.senal ? "se para" : "ha terminado") : "va a ejecutar la línea " + paso.linea;
     pintaTerminal(compila ? (fin ? pasos.length : k + 1) : 0, fin);
-    if (fin && !D.senal) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La pila está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
+    if (fin && !D.senal && !corta) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La pila está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
     else pintaMemoria(paso, compila && k > 0 && !fin ? pasos[k - 1] : null, fin ? pasos.length - 1 : k);
     if (compila) pintaDisco(paso, k > 0 && !fin ? pasos[k - 1] : null, fin);
     const n = q(".tc-narr");
@@ -1064,4 +1072,5 @@ function dibuja(el, C, D) {
   pinta();
 }
 
+export { dibuja };
 export default { render };

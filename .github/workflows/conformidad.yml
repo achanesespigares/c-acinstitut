@@ -1,0 +1,21 @@
+# Conformidad del laboratorio. En cada push, el intérprete del navegador (lab/c/interprete.mjs)
+# ejecuta los programas del libro y su traza se compara, paso a paso, con la de GCC 15 + gdb que
+# guarda datos/trazas (y que la comprobación «Comprobación con GCC» mantiene al día con GCC de verdad).
+# Falla si algún programa que el intérprete dice saber hacer no da lo mismo que GCC.
+name: Conformidad del laboratorio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  conformidad:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comparar el intérprete con GCC 15 + gdb
+        run: |
+          node herramientas/conformidad.mjs
+          git diff --exit-code lab/conformidad.json || { echo "::error::lab/conformidad.json no está al día: ejecuta npm run conformidad y guárdalo"; exit 1; }

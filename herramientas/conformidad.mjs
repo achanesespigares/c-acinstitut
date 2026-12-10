@@ -1,0 +1,107 @@
+// conformidad.mjs · compara el intérprete del laboratorio con las trazas de verdad (GCC 15 + gdb).
+//
+//   node herramientas/conformidad.mjs [prefijo…]        (sin prefijo: todas las trazas)
+//
+// Para cada programa de datos/trazas, lo ejecuta con lab/c/interprete.mjs y compara paso a paso:
+// la línea, la pila (funciones, líneas, marcos), cada variable visible (dirección, bytes, valor),
+// lo que escribe, lo que devuelve cada función y cómo acaba. No compara los bytes de las variables
+// antes de su declaración (son restos de la pila) ni el texto de los avisos del compilador.
+// Un programa que usa algo que el intérprete no sabe hacer cuenta como «no soportado», no como fallo.
+// Sale con 1 si algún programa soportado no coincide.
+
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const { prepara, ejecuta, NoSoportado } = await import(join(raiz, "lab/c/interprete.mjs"));
+await prepara(join(raiz, "lab/vendor/"));
+
+const prefijos = process.argv.slice(2).filter(a => !a.startsWith("--"));
+const detalle = process.argv.includes("--detalle");
+const nombres = readdirSync(join(raiz, "datos/trazas")).filter(n => n.endsWith(".json"))
+  .filter(n => !prefijos.length || prefijos.some(p => n.startsWith(p))).sort();
+
+// Lo comparable de una variable: si el intérprete dice que (parte de) su memoria no se ha escrito
+// todavía, en la de verdad hay restos y solo cuentan su nombre, su tipo, su dirección y las partes escritas
+function variable(real, mia) {
+  if (!mia) return [real, null];
+  const { sinValor, ...m } = mia;
+  if (!sinValor) return [real, m];
+  const recorta = x => ({ nombre: x.nombre, tipo: x.tipo, dir: x.dir });
+  if (!m.elementos || m.elementos.every(e => e.sinValor)) return [recorta(real), recorta(m)];
+  const els = m.elementos.map((e, i) => variable(real.elementos?.[i], e));
+  return [{ ...recorta(real), elementos: els.map(x => x[0]) }, { ...recorta(m), elementos: els.map(x => x[1]) }];
+}
+
+function normaliza(real, mio) {
+  const r = [], m = [];
+  for (const [x, y] of [[real, r], [mio, m]]) y.push({ linea: x.linea, escribe: x.escribe, vuelve: x.vuelve ?? null, nmarcos: x.pila.length });
+  real.pila.forEach((mr, i) => {
+    const mm = mio.pila[i];
+    if (!mm) return;
+    const pares = mr.variables.map((v, j) => variable(v, mm.variables[j]));
+    r.push({ funcion: mr.funcion, linea: mr.linea, marco: mr.marco, variables: pares.map(p => p[0]) });
+    m.push({ funcion: mm.funcion, linea: mm.linea, marco: mm.marco, variables: pares.map(p => p[1]).concat(mm.variables.slice(mr.variables.length)) });
+  });
+  return [r, m];
+}
+
+function primeraDiferencia(a, b, ruta = "") {
+  if (JSON.stringify(a) === JSON.stringify(b)) return null;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null)
+    return `${ruta}: gdb ${JSON.stringify(a)} · intérprete ${JSON.stringify(b)}`;
+  const claves = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of claves) {
+    const d = primeraDiferencia(a[k], b[k], ruta + "." + k);
+    if (d) return d;
+  }
+  return null;
+}
+
+function compara(real, mia) {
+  if (real.compilacion.ok !== mia.compilacion.ok) return `compila: gdb ${real.compilacion.ok} · intérprete ${mia.compilacion.ok}`;
+  if (!real.compilacion.ok) return null;
+  const n = Math.min(real.pasos.length, mia.pasos.length);
+  for (let i = 0; i < n; i++) {
+    const [a, b] = normaliza(real.pasos[i], mia.pasos[i]);
+    const d = primeraDiferencia(a, b, `paso ${i + 1}`);
+    if (d) return d;
+  }
+  if (real.pasos.length !== mia.pasos.length) return `pasos: gdb ${real.pasos.length} · intérprete ${mia.pasos.length}`;
+  const e = primeraDiferencia(
+    { salida: real.ejecucion.salida, codigo: real.ejecucion.codigo_salida, senal: real.senal ?? null, cortado: !!real.cortado },
+    { salida: mia.ejecucion.salida, codigo: mia.ejecucion.codigo_salida, senal: mia.senal ?? null, cortado: !!mia.cortado }, "final");
+  return e;
+}
+
+// Diferencias que se conocen y se explican en el laboratorio (el intérprete avisa de ellas)
+const conocidas = JSON.parse(readFileSync(join(raiz, "lab/diferencias-conocidas.json"), "utf8"));
+const resumen = { coincide: [], falla: [], noSoportado: [], conocidas: [] };
+for (const nombre of nombres) {
+  const real = JSON.parse(readFileSync(join(raiz, "datos/trazas", nombre), "utf8"));
+  const id = nombre.replace(/\.json$/, "");
+  let mia;
+  try {
+    mia = ejecuta(real.codigo);
+  } catch (e) {
+    if (e instanceof NoSoportado) { resumen.noSoportado.push(`${id}: ${e.message}${e.linea ? " (línea " + e.linea + ")" : ""}`); continue; }
+    resumen.falla.push(`${id}: error del intérprete: ${e.stack.split("\n").slice(0, 3).join(" | ")}`);
+    continue;
+  }
+  if (mia.noSoportado) { resumen.noSoportado.push(`${id}: ${mia.noSoportado.que} (línea ${mia.noSoportado.linea}, tras ${mia.pasos.length} pasos)`); continue; }
+  const d = compara(real, mia);
+  if (d && conocidas[id]) resumen.conocidas.push(`${id}: ${conocidas[id]} (${d})`);
+  else if (d) resumen.falla.push(`${id}: ${d}`);
+  else resumen.coincide.push(id);
+}
+
+const total = nombres.length;
+console.log(`Conformidad con GCC 15 + gdb: ${resumen.coincide.length} de ${total} coinciden paso a paso, ` +
+  `${resumen.noSoportado.length} no soportados, ${resumen.conocidas.length} con una diferencia conocida, ${resumen.falla.length} distintos.`);
+if (resumen.conocidas.length) { console.log("\nDiferencias conocidas:"); for (const f of resumen.conocidas) console.log("  ~ " + f); }
+if (resumen.falla.length) { console.log("\nDistintos:"); for (const f of resumen.falla) console.log("  ✗ " + f); }
+if (detalle || resumen.noSoportado.length <= 40) { console.log("\nNo soportados:"); for (const f of resumen.noSoportado) console.log("  · " + f); }
+if (detalle) { console.log("\nCoinciden:"); for (const f of resumen.coincide) console.log("  ✓ " + f); }
+writeFileSync(join(raiz, "lab/conformidad.json"), JSON.stringify({ total, ...resumen }, null, 1) + "\n");
+process.exit(resumen.falla.length ? 1 : 0);
