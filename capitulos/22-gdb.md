@@ -11,7 +11,7 @@ subtitle: Parar el programa y preguntarle
 
 Todos los visualizadores del libro están hechos con el mismo instrumento. Por debajo, cada uno es una sesión de **gdb**, el depurador de GNU: un programa que ejecuta otro, lo para donde le digas y te deja mirar dentro. Las pilas por dentro del capítulo 20, las globales del 17, el montón del 10… todo eso lo preguntó gdb.
 
-Ahora lo vas a usar tú. Con tus programas no habrá visualizador hecho a medida, pero gdb sí estará.
+Ahora lo vas a usar tú. Tus programas los puedes ver en el [Laboratorio](laboratorio.md), mientras su intérprete sepa ejecutarlos. gdb sirve con todos, también con los programas de verdad, de muchos archivos y con sus bibliotecas.
 
 ## La pregunta
 

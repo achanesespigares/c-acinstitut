@@ -276,6 +276,6 @@ En el apartado 3, `x` leyó el 42 de una función que ya había terminado, porqu
 
 ::::{div}
 :class: afondo
-7. Con `-O0` da 31 vueltas: `j` llega a 2³⁰, y al doblarse se pasa y da la vuelta a un negativo, que corta el bucle. Con `-O2` no termina, y `timeout` lo para (código 124). GCC razona que un `int` positivo multiplicado por 2 no se puede pasar, así que `j > 0` es siempre verdad, y quita la condición. La solución está en `comprobaciones/19-indefinido-j.c`.
+7. Con `-O0` da 31 vueltas: `j` llega a 2³⁰, y al doblarse se pasa y da la vuelta a un negativo, que corta el bucle. Con `-O2` no termina, y `timeout` lo para (código 124). GCC razona que un `int` positivo multiplicado por 2 no se puede pasar, así que `j > 0` es siempre verdad, y quita la condición. La solución está en [`comprobaciones/19-indefinido-j.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/comprobaciones/19-indefinido-j.c).
 8. Con `-O0`, 1073741824: los bytes del `2.0f` leídos como `int`. Con `-O2`, 1. Escribir a través de un `float *` no puede cambiar un `int`, según las reglas de C, así que GCC devuelve directamente el 1 que acaba de guardar. Es la regla de **aliasing estricto**, que GCC aplica desde `-O2`. Con `-fno-strict-aliasing` deja de aplicarla y vuelve a dar 1073741824. Para mirar los bytes de un `float` como entero se usa `memcpy` (capítulo 18).
 ::::

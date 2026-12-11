@@ -337,5 +337,5 @@ Todos los programas hasta aquí traen sus datos dentro del código. Las palabras
 ::::{div}
 :class: afondo
 7. Una función `int cociente(int a, int b) { return a / b; }` y una fila más, `{'/', cociente}`: `calcula` no cambia, solo su `n`. `calcula(ops, 4, '/', 7, 2)` da 3. Con 0, la división entera por cero termina el programa con `SIGFPE`, como en el capítulo 4: conviene que `cociente` lo compruebe antes.
-8. `int por_texto(const void *clave, const void *elemento) { return strcmp((const char *) clave, ((const struct palabra *) elemento)->texto); }`, con `bsearch("mar", lista, 5, sizeof(struct palabra), por_texto)`. Funciona porque `bsearch` siempre pasa la clave como primer argumento: los dos argumentos pueden ser de tipos distintos. La solución completa está en `comprobaciones/15-qsort-h.c`.
+8. `int por_texto(const void *clave, const void *elemento) { return strcmp((const char *) clave, ((const struct palabra *) elemento)->texto); }`, con `bsearch("mar", lista, 5, sizeof(struct palabra), por_texto)`. Funciona porque `bsearch` siempre pasa la clave como primer argumento: los dos argumentos pueden ser de tipos distintos. La solución completa está en [`comprobaciones/15-qsort-h.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/comprobaciones/15-qsort-h.c).
 ::::

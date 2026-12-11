@@ -29,9 +29,9 @@ Para que las direcciones sean siempre las mismas, cada programa se compila y se 
 
 ## El laboratorio
 
-`capitulos/laboratorio.md` ejecuta C en el navegador con un intérprete propio, `lab/c/` (JavaScript, con tree-sitter para leer el C; ver `lab/vendor/LEEME.md`). Ejecuta el programa sobre una memoria de bytes con las direcciones del programa compilado con GCC 15 y la enseña con el mismo visualizador de los capítulos (`widgets/laboratorio.mjs` y `widgets/traza-c.mjs`). Lo que no sabe hacer lanza `NoSoportado`: el laboratorio se para y lo dice.
+`capitulos/laboratorio.md` ejecuta C en el navegador con un intérprete propio, `lab/c/` (JavaScript, con tree-sitter para leer el C; ver `lab/vendor/LEEME.md`). Ejecuta el programa sobre una memoria de bytes con las direcciones del programa compilado con GCC 15 y la enseña con el mismo visualizador de los capítulos (`widgets/laboratorio.mjs` y `widgets/traza-c.mjs`). Lo que no sabe hacer lanza `NoSoportado`: el laboratorio se para y lo dice. Al compilar da los mismos errores y avisos que GCC 15 con `-Wall -Wextra`, letra a letra (`lab/c/avisos.mjs`, con los nombres de glibc en `lab/c/glibc.mjs`), y `lab/c/explica.mjs` explica cada uno en castellano.
 
-`herramientas/conformidad.mjs` (`npm run conformidad`) ejecuta con el intérprete cada programa de `datos/trazas/` y compara su traza con la de GCC y gdb, paso a paso. Escribe el resumen en `lab/conformidad.json`, que da los ejemplos del laboratorio. `lab/diferencias-conocidas.json` lista las diferencias explicadas, de las que el laboratorio avisa. En cada push lo comprueba `.github/workflows/conformidad.yml`.
+`herramientas/conformidad.mjs` (`npm run conformidad`) ejecuta con el intérprete cada programa de `datos/trazas/` y compara su traza con la de GCC y gdb, paso a paso. Escribe el resumen en `lab/conformidad.json`, que da los ejemplos del laboratorio. `lab/diferencias-conocidas.json` lista las diferencias explicadas, de las que el laboratorio avisa. También compara los mensajes de compilación con los de GCC: los de los programas del libro, los de las comprobaciones y los de `lab/avisos/`, programas hechos para provocarlos (`herramientas/avisos.py` guarda lo que dice GCC de cada uno), y falla si alguno se queda sin explicar. En cada push lo comprueba `.github/workflows/conformidad.yml`.
 
 ## Trabajar con el libro
 
@@ -43,6 +43,7 @@ npx myst start                         # vista previa local
 python3 herramientas/extraer.py        # programas de los capítulos
 python3 herramientas/trazar.py         # trazas (GCC=gcc-15 por defecto)
 python3 herramientas/comprobar.py      # comprobaciones
+python3 herramientas/avisos.py         # lo que dice GCC de lab/avisos/
 python3 herramientas/coincide.py       # ¿coincide con lo guardado?
 npm run conformidad                    # ¿el intérprete del laboratorio da lo mismo que GCC?
 ```

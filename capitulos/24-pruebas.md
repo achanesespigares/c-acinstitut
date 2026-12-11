@@ -334,7 +334,7 @@ Este capítulo escribe las pruebas a mano, con `COMPRUEBA`. En un proyecto de ve
 
 Las pruebas al azar tienen una versión automática, el *fuzzing*: un programa que genera entradas sin parar, mirando con la cobertura cuáles llegan a líneas nuevas, para quedarse con esas. Clang lo trae con `-fsanitize=fuzzer`; GCC no lo tiene (ejercicio 8). Y la cobertura puede contar también las ramas de cada `if`, con `gcov -b`.
 
-Lo importante es que las pruebas se ejecuten siempre, solas. Este libro lo hace: en cada cambio, GitHub vuelve a compilar y ejecutar todos los programas, con GCC y gdb, y comprueba que dan exactamente lo mismo que la última vez. Si un cambio rompe algo de un capítulo anterior, se ve antes de publicarlo. Es una **prueba de regresión**: comprueba que lo que funcionaba sigue funcionando.
+Lo importante es que las pruebas se ejecuten siempre, solas. Este libro lo hace: en cada cambio, GitHub vuelve a compilar y ejecutar todos los programas, con GCC y gdb, y comprueba que dan exactamente lo mismo que la última vez. Si un cambio rompe algo de un capítulo anterior, se ve antes de publicarlo. Es una **prueba de regresión**: comprueba que lo que funcionaba sigue funcionando. El intérprete del [Laboratorio](laboratorio.md) se prueba de otra manera: cada programa del libro lo ejecutan él y GCC, y las dos trazas tienen que coincidir paso a paso. Comparar con un programa que se sabe correcto también es probar.
 ::::
 
 :::{admonition} La misma idea en tres lenguajes
@@ -343,7 +343,7 @@ Lo importante es que las pruebas se ejecuten siempre, solas. Este libro lo hace:
 |---|---|---|---|
 | Comprobar dentro | `assert(n > 0)`; desaparece con `-DNDEBUG` | `assert n > 0`; desaparece con `python3 -O` | `assert!(n > 0)`, siempre; `debug_assert!(n > 0)` desaparece con `rustc -O` |
 | Escribir pruebas | A mano, como aquí, o con una biblioteca | `unittest`, que viene con Python | `#[test]` encima de una función, y `cargo test` |
-| Cuando falla | `Assertion `n > 0' failed.` y `SIGABRT` | `AssertionError` | `assertion failed: n > 0`, y un *panic* |
+| Cuando falla | ``Assertion `n > 0' failed.`` y `SIGABRT` | `AssertionError` | `assertion failed: n > 0`, y un *panic* |
 
 Comprobado con Python 3.13 y Rust 1.97. En Rust, `assert_eq!(a, b)` escribe además los dos valores cuando no son iguales.
 :::

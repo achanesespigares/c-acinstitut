@@ -42,3 +42,7 @@ Todo el código del libro se ha compilado con **GCC 15** en Linux (Ubuntu 24.04,
 ## La misma idea en tres lenguajes
 
 En algunos capítulos hay un recuadro con el mismo problema resuelto en C, en Python y en Rust. Python es el lenguaje que esconde la memoria. Rust es el lenguaje que la deja a la vista, como C, pero vigila desde el compilador que no la uses mal. Sirve para ver qué es propio de C y qué decisiones toma cada lenguaje.
+
+## Tus propios programas
+
+En el [Laboratorio](laboratorio.md) puedes ejecutar los programas del libro, cambiarlos o escribir los tuyos, y verlos con el mismo visualizador, sin instalar nada. Al compilar dice lo mismo que GCC, y explica en castellano cada error y cada aviso.

@@ -296,5 +296,5 @@ El `FILE` es una ficha de la biblioteca de C, pero no es quien habla con el disc
 ::::{div}
 :class: afondo
 7. El de texto mide 17 bytes, `Ana 8.5↵Biel 7.0↵`, y el binario 32. Aquí gana el texto, porque los números son cortos y los nombres no ocupan sus 8 bytes. Y el de texto lo lee igual cualquier programa en cualquier ordenador; el binario solo uno que tenga el mismo `struct`, con los mismos tamaños, el mismo relleno y el mismo orden de bytes.
-8. `fseek(f, 0, SEEK_END); long tam = ftell(f);` da 32, y 32 / `sizeof(struct nota)` = 2 registros. La solución completa está en `comprobaciones/16-archivos-h.c`.
+8. `fseek(f, 0, SEEK_END); long tam = ftell(f);` da 32, y 32 / `sizeof(struct nota)` = 2 registros. La solución completa está en [`comprobaciones/16-archivos-h.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/comprobaciones/16-archivos-h.c).
 ::::

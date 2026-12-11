@@ -513,6 +513,6 @@ Un árbol equilibrado encuentra cualquier dato en unos 20 pasos entre un millón
 
 ::::{div}
 :class: afondo
-7. Con dos hijos, el mínimo del subárbol derecho es el siguiente en orden: si se pone en el sitio del borrado, la regla se sigue cumpliendo. Al borrar el 30 del árbol del apartado 1, su sitio lo ocupa el 40, y el recorrido en orden queda `20 40 50 70`. La solución completa, comprobada, está en `comprobaciones/13-arboles-g.c`, en el repositorio del libro.
+7. Con dos hijos, el mínimo del subárbol derecho es el siguiente en orden: si se pone en el sitio del borrado, la regla se sigue cumpliendo. Al borrar el 30 del árbol del apartado 1, su sitio lo ocupa el 40, y el recorrido en orden queda `20 40 50 70`. La solución completa, comprobada, está en [`comprobaciones/13-arboles-g.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/comprobaciones/13-arboles-g.c), en el repositorio del libro.
 8. `int es_busqueda(const struct arbol *a, int min, int max) { if (a == NULL) return 1; if (a->valor < min || a->valor > max) return 0; return es_busqueda(a->izq, min, a->valor - 1) && es_busqueda(a->der, a->valor, max); }`, y se llama con `INT_MIN` e `INT_MAX`, de `<limits.h>`. Comparar con los hijos no basta: en un árbol con raíz 50, un 30 a su izquierda y un 60 a la derecha del 30, cada nodo cumple con sus hijos, pero el 60 está a la izquierda del 50.
 ::::

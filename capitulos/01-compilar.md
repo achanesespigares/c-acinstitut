@@ -130,7 +130,7 @@ GCC no ha creado el programa, así que no hay nada que ejecutar: no hay pila, ni
 - `error: expected ';' before 'return'` es el error: esperaba un punto y coma antes de `return`.
 - Debajo copia la línea y marca la columna con `^`. Incluso propone el arreglo: el `;` que falta.
 
-GCC escribe sus mensajes en inglés. En este libro los verás tal cual, como los verás en tu ordenador. Y lee siempre **el primer error** primero: un error puede provocar otros detrás.
+GCC escribe sus mensajes en inglés. En este libro los verás tal cual, como los verás en tu ordenador. En el [Laboratorio](laboratorio.md), además, cada uno sale explicado en castellano. Y lee siempre **el primer error** primero: un error puede provocar otros detrás.
 
 ### 4 · Sin `#include`
 

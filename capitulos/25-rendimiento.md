@@ -31,7 +31,7 @@ De ahí sale la regla de este capítulo: un programa va rápido si usa los datos
 
 Los visualizadores de este capítulo enseñan el programa con dos columnas a la izquierda de cada línea, que salen de Cachegrind:
 
-- **instr.**, las instrucciones que ha ejecutado esa línea;
+- **instr.**, las instrucciones que ha ejecutado esa línea.
 - **L1**, los fallos en la caché L1 de datos, la más pequeña y más cercana: las veces que un dato que ha leído o escrito no estaba en ella. Cuantos más fallos, más oscura.
 - **últ.**, en algunos visualizadores, los fallos en la última caché, la más grande.
 

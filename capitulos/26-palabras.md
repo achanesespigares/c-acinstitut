@@ -752,7 +752,7 @@ int main(void) {
 {"archivo":"datos/rendimiento/26-palabras-6.json","config":{"etiqueta":"tabla","idea":"Con 1024 cubetas fijas, cada cubeta tiene unas 22 palabras, y cada búsqueda recorre muchas: strcmp ejecuta diez veces más instrucciones y falla casi veinte veces más en la caché.","titulo":"Crecer o no crecer","lineas":[83,112],"ejecuciones":[{"nombre":"La tabla crece"},{"nombre":"Fija, 1024 cubetas","opciones":["-DCRECE=0","-DINICIAL=1024"]}],"notas":{"1":"La tabla acaba con 32 768 cubetas, y casi todas tienen una palabra o ninguna. La línea 83, la del hash, se lleva más instrucciones que la búsqueda.","2":"Con 1024 cubetas, cada búsqueda recorre una lista de unas 22 entradas, cada una en otro sitio del montón: es la lista enlazada del capítulo 25."}}}
 ```
 
-Con `-DCRECE=0 -DINICIAL=1024`, la tabla empieza con 1024 cubetas y no crece nunca. Hay unas 22 palabras en cada cubeta, y cada búsqueda va comparando con `strcmp` por su lista. La línea 112, la de `strcmp`, pasa de unos 4 millones de instrucciones a más de 41, y de unos 229 000 fallos de caché a más de 4 millones: cada entrada de la lista está en otro sitio del montón, como en el apartado 4 del capítulo 25. Contar tarda bastante más.
+Con `-DCRECE=0 -DINICIAL=1024`, la tabla empieza con 1024 cubetas y no crece nunca. Hay unas 22 palabras en cada cubeta, y cada búsqueda va comparando con `strcmp` por su lista. La línea 112, la de `strcmp`, pasa de unos 4 millones de instrucciones a más de 41 millones, y de unos 229 000 fallos de caché a más de 4 millones: cada entrada de la lista está en otro sitio del montón, como en el apartado 4 del capítulo 25. Contar tarda bastante más.
 
 Crecer también cuesta: cada vez, `crece` vuelve a calcular el hash de todas las palabras que hay. Por eso la línea 83 ejecuta más instrucciones en la tabla que crece. Pero como el tamaño se duplica, solo crece 15 veces, y en total cuesta mucho menos que buscar en listas largas.
 
@@ -782,7 +782,7 @@ Comprobado con Python 3.13 y Rust 1.97: con el *Quijote*, los dos escriben exact
 
 - Los capítulos 10, 14, 15 y 16 dieron las piezas: `realloc`, la tabla hash, `qsort` y los archivos.
 - Los capítulos 23, 24 y 25 dieron las herramientas: los sanitizers y Valgrind, las pruebas, y Cachegrind para medir.
-- Los libros de Rust, Haskell y Go hacen el mismo proyecto, con el mismo libro y la misma salida.
+- Los libros de [Rust](https://rust.antonychanes.com/capitulos/palabras), [Haskell](https://haskell.antonychanes.com) y [Go](https://go.antonychanes.com) hacen el mismo proyecto, con el mismo libro y la misma salida.
 
 ## La grieta
 

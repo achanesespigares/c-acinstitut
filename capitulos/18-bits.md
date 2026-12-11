@@ -277,6 +277,6 @@ Dos veces en este capítulo ha salido lo mismo: correr un número 32 sitios o m�
 
 ::::{div}
 :class: afondo
-7. `1.0f` es `3F800000`: signo 0, exponente 127, mantisa 0, y (1 + 0) · 2⁰ = 1. `-2.5f` es `C0200000`: signo 1, exponente 128, mantisa `0x200000`, que es 0,25 · 2²³. Da −(1 + 0,25) · 2¹ = −2,5. La solución completa está en `comprobaciones/18-bits-h.c`.
+7. `1.0f` es `3F800000`: signo 0, exponente 127, mantisa 0, y (1 + 0) · 2⁰ = 1. `-2.5f` es `C0200000`: signo 1, exponente 128, mantisa `0x200000`, que es 0,25 · 2²³. Da −(1 + 0,25) · 2¹ = −2,5. La solución completa está en [`comprobaciones/18-bits-h.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/comprobaciones/18-bits-h.c).
 8. `int es_little_endian(void) { unsigned int uno = 1; unsigned char *b = (unsigned char *) &uno; return b[0] == 1; }` da 1 en x86-64. `htonl(258)` tiene los bytes `00 00 01 02`, con el de más peso primero, y `ntohl` lo devuelve a 258. En un ordenador que ya guarde los números así, las dos funciones no cambian nada.
 ::::

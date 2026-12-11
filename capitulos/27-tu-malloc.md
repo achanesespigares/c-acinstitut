@@ -670,7 +670,7 @@ Comprobado con Python 3.13 y Rust 1.97. En Python, `sys._debugmallocstats()` esc
 
 ## La grieta
 
-Aquí termina el libro, pero queda una grieta, y es la de todo C. En cada capítulo, alguien tenía que acordarse de liberar cada bloque, una vez y solo una, y de no usarlo después. Cuando se olvidaba, pasaba lo de los capítulos 19 y 23: fugas, bloques usados después de liberarlos, montones rotos como el del apartado 4. ¿Y si el lenguaje se encargara de liberar? C++ lo hace con los destructores: cada objeto libera lo suyo al acabar su bloque. Rust va más allá, y el compilador no deja usar un bloque después de liberarlo. Son los siguientes libros de esta colección.
+Aquí termina el libro, pero queda una grieta, y es la de todo C. En cada capítulo, alguien tenía que acordarse de liberar cada bloque, una vez y solo una, y de no usarlo después. Cuando se olvidaba, pasaba lo de los capítulos 19 y 23: fugas, bloques usados después de liberarlos, montones rotos como el del apartado 4. ¿Y si el lenguaje se encargara de liberar? C++ lo hace con los destructores: cada objeto libera lo suyo al acabar su bloque. Rust va más allá, y el compilador no deja usar un bloque después de liberarlo. Son los siguientes libros de esta colección: [C++](https://cpp.antonychanes.com) y [Rust](https://rust.antonychanes.com).
 
 ## Ejercicios
 
