@@ -1,0 +1,28 @@
+programa.c: In function 'main':
+programa.c:5:29: error: 'totl' undeclared (first use in this function); did you mean 'total'?
+    5 |     for (i = 0; i < 3; i++) totl += i;
+      |                             ^~~~
+      |                             total
+programa.c:5:29: note: each undeclared identifier is reported only once for each function it appears in
+programa.c:6:20: error: 'totla' undeclared (first use in this function); did you mean 'total'?
+    6 |     printf("%d\n", totla);
+      |                    ^~~~~
+      |                    total
+programa.c:8:5: error: implicit declaration of function 'strcpi'; did you mean 'strcpy'? [-Wimplicit-function-declaration]
+    8 |     strcpi(s, "a");
+      |     ^~~~~~
+      |     strcpy
+programa.c:9:5: error: implicit declaration of function 'fprint'; did you mean 'fprintf'? [-Wimplicit-function-declaration]
+    9 |     fprint("x");
+      |     ^~~~~~
+      |     fprintf
+programa.c:10:5: error: implicit declaration of function 'sprnitf'; did you mean 'sprintf'? [-Wimplicit-function-declaration]
+   10 |     sprnitf(s, "x");
+      |     ^~~~~~~
+      |     sprintf
+programa.c:11:12: error: 'lenght' undeclared (first use in this function)
+   11 |     return lenght;
+      |            ^~~~~~
+programa.c:4:9: warning: unused variable 'total' [-Wunused-variable]
+    4 |     int total = 0, i;
+      |         ^~~~~

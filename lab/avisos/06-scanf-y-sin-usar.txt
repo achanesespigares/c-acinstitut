@@ -1,0 +1,70 @@
+programa.c: In function 'main':
+programa.c:9:13: warning: format '%d' expects argument of type 'int *', but argument 2 has type 'int' [-Wformat=]
+    9 |     scanf("%d", n);
+      |            ~^   ~
+      |             |   |
+      |             |   int
+      |             int *
+programa.c:10:13: warning: format '%s' expects argument of type 'char *', but argument 2 has type 'char (*)[10]' [-Wformat=]
+   10 |     scanf("%s", &s);
+      |            ~^   ~~
+      |             |   |
+      |             |   char (*)[10]
+      |             char *
+programa.c:11:13: warning: format '%f' expects argument of type 'float *', but argument 2 has type 'double *' [-Wformat=]
+   11 |     scanf("%f", &d);
+      |            ~^   ~~
+      |             |   |
+      |             |   double *
+      |             float *
+      |            %lf
+programa.c:12:13: warning: format '%d' expects argument of type 'int *', but argument 2 has type 'long int *' [-Wformat=]
+   12 |     scanf("%d", &l);
+      |            ~^   ~~
+      |             |   |
+      |             |   long int *
+      |             int *
+      |            %ld
+programa.c:13:12: warning: too many arguments for format [-Wformat-extra-args]
+   13 |     printf("hola\n", n);
+      |            ^~~~~~~~
+programa.c:14:14: warning: format '%d' expects a matching 'int' argument [-Wformat=]
+   14 |     printf("%d\n");
+      |             ~^
+      |              |
+      |              int
+programa.c:15:14: warning: unknown conversion type character 'y' in format [-Wformat=]
+   15 |     printf("%y\n", 3);
+      |              ^
+programa.c:15:12: warning: too many arguments for format [-Wformat-extra-args]
+   15 |     printf("%y\n", 3);
+      |            ^~~~~~
+programa.c:20:11: warning: unused variable 'p' [-Wunused-variable]
+   20 |     char *p = malloc(3);
+      |           ^
+programa.c:18:23: warning: variable 'q' set but not used [-Wunused-but-set-variable]
+   18 |     struct { int x; } q;
+      |                       ^
+programa.c:16:9: warning: variable 'a' set but not used [-Wunused-but-set-variable]
+   16 |     int a[3];
+      |         ^
+programa.c: In function 'sum':
+programa.c:25:13: warning: parameter 'a' set but not used [-Wunused-but-set-parameter]
+   25 | int sum(int a, int b) { a = 3; return 0; }
+      |         ~~~~^
+programa.c:25:20: warning: unused parameter 'b' [-Wunused-parameter]
+   25 | int sum(int a, int b) { a = 3; return 0; }
+      |                ~~~~^
+programa.c: In function 'main':
+programa.c:9:5: warning: 'n' is used uninitialized [-Wuninitialized]
+    9 |     scanf("%d", n);
+      |     ^~~~~~~~~~~~~~
+programa.c:5:9: note: 'n' was declared here
+    5 |     int n;
+      |         ^
+programa.c:22:6: warning: 'r' is used uninitialized [-Wuninitialized]
+   22 |     r++;
+      |     ~^~
+programa.c:21:9: note: 'r' was declared here
+   21 |     int r;
+      |         ^

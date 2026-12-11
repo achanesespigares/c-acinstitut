@@ -1,0 +1,34 @@
+programa.c: In function 'main':
+programa.c:33:17: warning: format '%d' expects argument of type 'int *', but argument 2 has type 'int' [-Wformat=]
+   33 |         scanf("%d", v[i]);
+      |                ~^   ~~~~
+      |                 |    |
+      |                 |    int
+      |                 int *
+programa.c:38:36: warning: format '%d' expects argument of type 'int', but argument 3 has type 'double' [-Wformat=]
+   38 |     printf("Hola, %s. La media es %d\n", nombre, media(v, n));
+      |                                   ~^             ~~~~~~~~~~~
+      |                                    |             |
+      |                                    int           double
+      |                                   %f
+programa.c:39:45: warning: format '%f' expects argument of type 'double', but argument 2 has type 'int' [-Wformat=]
+   39 |     printf("El máximo de los dos primeros: %f\n", maximo(v[0], v[1]));
+      |                                            ~^     ~~~~~~~~~~~~~~~~~~
+      |                                             |     |
+      |                                             |     int
+      |                                             double
+      |                                            %d
+programa.c:42:9: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+   42 |     if (n = 0)
+      |         ^
+programa.c: In function 'maximo':
+programa.c:24:1: warning: control reaches end of non-void function [-Wreturn-type]
+   24 | }
+      | ^
+programa.c: In function 'main':
+programa.c:46:10: warning: pointer 'p' used after 'free' [-Wuse-after-free]
+   46 |     p[0] = 1;
+      |     ~~~~~^~~
+programa.c:45:5: note: call to 'free' here
+   45 |     free(p);
+      |     ^~~~~~~

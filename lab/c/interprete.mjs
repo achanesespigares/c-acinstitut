@@ -12,6 +12,8 @@ import { preprocesa } from "./preproceso.mjs";
 import * as N from "./numeros.mjs";
 import { Monton } from "./monton.mjs";
 import { Archivos } from "./archivos.mjs";
+import { avisos, escribe } from "./avisos.mjs";
+import { DECLARADOS, VARIABLES, OTROS } from "./glibc.mjs";
 
 export class NoSoportado extends Error { constructor(que, linea) { super(que); this.linea = linea; } }
 class Senal extends Error { constructor(senal, extra) { super(senal); this.senal = senal; this.extra = extra; } }
@@ -64,9 +66,15 @@ const DECLARADAS = {
   "ctype.h": "isalpha isdigit isalnum isspace isupper islower ispunct isprint isxdigit iscntrl isgraph toupper tolower",
   "math.h": "sin cos tan asin acos atan atan2 exp log log10 log2 fmod hypot cbrt trunc sinf cosf sqrtf powf fabsf expf logf isnan isinf fmax fmin",
   "time.h": "time clock difftime localtime gmtime strftime mktime",
-  "assert.h": "assert", "stdckdint.h": "ckd_add ckd_sub ckd_mul", "setjmp.h": "setjmp longjmp", "signal.h": "signal raise",
+  "assert.h": "assert", "stddef.h": "offsetof", "stdckdint.h": "ckd_add ckd_sub ckd_mul", "setjmp.h": "setjmp longjmp", "signal.h": "signal raise",
 };
 for (const [h, fs] of Object.entries(DECLARADAS)) for (const f of fs.split(" ")) if (!BIBLIOTECA[f]) BIBLIOTECA[f] = h;
+// las cabeceras de las que el laboratorio sabe todas las funciones (de las demás, solo algunas)
+const CONOCIDAS = new Set(["stdio.h", "stdlib.h", "string.h", "ctype.h", "math.h", "stdbool.h", "stddef.h", "limits.h", "stdint.h", "stdckdint.h", "assert.h"]);
+// las funciones de la biblioteca que devuelven int (las demás, en TIPO_DEVUELTO)
+const DEVUELVE_INT = new Set(("printf fprintf sprintf snprintf scanf fscanf sscanf puts putchar getchar fgetc getc fputc putc fputs fclose fflush " +
+  "feof ferror fseek remove rename ungetc abs atoi strcmp strncmp memcmp rand isalpha isdigit isalnum isspace isupper islower ispunct isprint " +
+  "isxdigit iscntrl isgraph toupper tolower").split(" "));
 const HECHAS = new Set(("malloc calloc realloc free printf puts putchar abs labs exit sqrt pow fabs floor ceil round strlen strcpy strcat strncpy strcmp strncmp strchr strrchr " +
   "memcpy memmove memset qsort bsearch strdup strndup fopen fclose fprintf fputs fputc putc fgets fgetc getc getchar ungetc fscanf scanf sscanf fwrite fread fseek ftell rewind feof ferror fflush perror sprintf snprintf isdigit isalpha isalnum isspace isupper islower ispunct isxdigit isprint iscntrl isgraph toupper tolower atoi atol").split(" "));
 
@@ -74,7 +82,8 @@ const TIPO_DEVUELTO = {
   labs: T.long, atol: T.long, strlen: TYPEDEFS.size_t, sqrt: T.double, pow: T.double, fabs: T.double, floor: T.double, ceil: T.double, round: T.double,
   strcpy: puntero(T.char), strcat: puntero(T.char), strncpy: puntero(T.char), strchr: puntero(T.char), strrchr: puntero(T.char),
   memcpy: puntero(T.void), memmove: puntero(T.void), memset: puntero(T.void), bsearch: puntero(T.void), qsort: T.void,
-  strdup: puntero(T.char), strndup: puntero(T.char), fgets: puntero(T.char), fopen: puntero(TIPO_FILE),
+  strdup: puntero(T.char), strndup: puntero(T.char), strerror: puntero(T.char), strstr: puntero(T.char), strtok: puntero(T.char),
+  atof: T.double, strtol: T.long, strtoul: T["unsigned long"], strtod: T.double, labs: T.long, fgets: puntero(T.char), fopen: puntero(TIPO_FILE),
   fread: TYPEDEFS.size_t, fwrite: TYPEDEFS.size_t, ftell: T.long, rewind: T.void, perror: T.void,
   malloc: puntero(T.void), calloc: puntero(T.void), realloc: puntero(T.void), free: T.void,
 };
@@ -197,6 +206,24 @@ const esStatic = d => d.children.some(c => c.type === "storage_class_specifier" 
 const esCharDe1 = t => t.k === "ent" && t.tam === 1;
 const verdad = x => (typeof x.v === "bigint" ? x.v !== 0n : x.v !== 0);
 
+// Solo compilar: lo que dice GCC (errores y avisos), sin ejecutar el programa
+export function compila(codigo) {
+  const pre = preprocesa(codigo, {});
+  for (const h of pre.incluidos) for (const m of [...(CABECERAS[h.nombre] || []), ...(MACROS_CABECERA[h.nombre] || [])])
+    if (!pre.macros.has(m)) pre.macros.set(m, { cuerpo: MACROS_DE[m] });
+  const texto = preprocesa(codigo, Object.fromEntries([...pre.macros].filter(([k, v]) => !v.linea).map(([k, v]) => [k, v.cuerpo]))).texto;
+  const arbol = parser.parse(texto);
+  const prog = new Programa(arbol, texto, pre.incluidos.map(h => h.nombre), {});
+  try {
+    prog.analiza();
+  } catch (e) {
+    if (e instanceof ErrorCompila) return { ok: false, mensajes: e.errores ? mensajesGcc(prog, arbol, codigo, texto, e.errores) : mensajeGcc(codigo, e) };
+    if (e instanceof ErrorEnlace) return { ok: false, mensajes: "" };
+    throw e;
+  }
+  return { ok: true, mensajes: mensajesGcc(prog, arbol, codigo, texto) };
+}
+
 // ── el intérprete ─────────────────────────────────────────────────────────────────────────────────────
 export function ejecuta(codigo, opciones = {}) {
   const traza = {
@@ -217,12 +244,13 @@ export function ejecuta(codigo, opciones = {}) {
     } catch (e) {
       if (e instanceof ErrorCompila) {
         traza.compilacion.ok = false;
-        traza.compilacion.mensajes = mensajeGcc(codigo, e);
+        traza.compilacion.mensajes = e.errores ? mensajesGcc(prog, arbol, codigo, texto, e.errores) : mensajeGcc(codigo, e);
         return traza;
       }
       if (e instanceof ErrorEnlace) {   // compila, pero el enlazador no encuentra la función
         traza.compilacion.ok = false;
-        traza.compilacion.mensajes = `/usr/bin/ld: programa.o: in function \`${e.desde}':\nprograma.c:${e.linea}:(.text): undefined reference to \`${e.message}'\ncollect2: error: ld returned 1 exit status\n`;
+        // el objeto temporal y el sitio exacto dentro del código máquina no se saben: GCC los cambia en cada compilación
+        traza.compilacion.mensajes = `/usr/bin/ld: /tmp/ccXXXXXX.o: in function \`${e.desde}':\n/tmp/mirar-y-ver-c/programa.c:${e.linea}:(.text+0x…): undefined reference to \`${e.message}'\ncollect2: error: ld returned 1 exit status\n`;
         return traza;
       }
       throw e;
@@ -233,10 +261,10 @@ export function ejecuta(codigo, opciones = {}) {
     if (prog.alineaNecesaria <= alinea) break;
     alinea = prog.alineaNecesaria;
   }
-  traza.compilacion.mensajes = prog.avisos.join("");
+  traza.compilacion.mensajes = mensajesGcc(prog, arbol, codigo, texto);
   Object.assign(traza, r);
-  const avisos = prog.avisosLab();
-  if (avisos.length) traza.avisos = avisos;
+  const avisosLab = prog.avisosLab();
+  if (avisosLab.length) traza.avisos = avisosLab;
   return traza;
 }
 
@@ -287,7 +315,10 @@ class Programa {
       const l = ant.endPosition.row + 1, c = ant.endPosition.column + 1;
       if (malo.isMissing) {
         const sig = siguienteHoja(raiz, malo.endIndex);
-        throw new ErrorCompila(`expected '${malo.type}'` + (sig ? ` before '${sig.text}'` : ""), l, c, { nodo: malo, ancho: 1, arreglo: malo.type });
+        // cómo nombra GCC lo que viene detrás: 'return' (una palabra), '}' token, numeric constant…
+        const ante = !sig ? " at end of input" : sig.type === "number_literal" ? " before numeric constant" : sig.type === "string_literal" || sig.parent?.type === "string_literal" ? " before string constant"
+          : /^[A-Za-z_]\w*$/.test(sig.text) ? ` before '${sig.text}'` : ` before '${sig.text}' token`;
+        throw new ErrorCompila(`expected '${malo.type}'` + ante, l, c, { nodo: malo, ancho: 1, arreglo: malo.type, siguiente: sig });
       }
       throw new ErrorCompila("el programa no se puede leer: error de sintaxis", linea(malo), malo.startPosition.column + 1);
     }
@@ -324,7 +355,8 @@ class Programa {
     // cada función, con una dirección propia para los punteros a función; la de verdad depende del
     // código máquina que genera GCC, y el laboratorio no la sabe (la enseña como ¿?)
     [...this.funciones.values()].forEach((f, i) => { this.dirFuncion.set(f.nombre, TEXTO + 16 * i); this.funcionEn.set(TEXTO + 16 * i, f); });
-    // llamadas a funciones sin declarar antes: GCC 15 da un error
+    // llamadas a funciones sin declarar antes: GCC 15 da un error (y sigue leyendo: los da todos)
+    const errores = [], implicitas = new Set(), sugeridas = new Set();
     for (const llamada of descendientes(raiz, "call_expression")) {
       const f = llamada.childForFieldName("function");
       if (f.type !== "identifier") continue;
@@ -333,9 +365,40 @@ class Programa {
       const decl = this.declaradas.get(nombre);
       if (decl !== undefined && decl < llamada.startIndex) continue;
       if (BIBLIOTECA[nombre] && this.incluidos.has(BIBLIOTECA[nombre])) continue;
-      throw new ErrorCompila(`implicit declaration of function '${nombre}' [-Wimplicit-function-declaration]`, linea(f), f.startPosition.column + 1,
-        { nodo: f, ancho: nombre.length, cabecera: BIBLIOTECA[nombre], funcion: nombre });
+      // con una cabecera que el laboratorio no conoce entera (time.h, unistd.h…), la función puede estar en ella
+      if (!BIBLIOTECA[nombre] && [...this.incluidos].some(h => !CONOCIDAS.has(h)) || nombre.startsWith("__builtin_")) continue;
+      if (implicitas.has(nombre)) continue;   // GCC solo lo dice la primera vez
+      implicitas.add(nombre);
+      const cabecera = BIBLIOTECA[nombre];
+      errores.push({ tipo: "implicita", nodo: f, nombre, cabecera, primera: !!cabecera && !sugeridas.has(cabecera), orden: f.endIndex });
+      if (cabecera) sugeridas.add(cabecera);
     }
+    // nombres sin declarar ('x' undeclared) y un '.' con un puntero: más errores de GCC, que también los da todos
+    const todoConocido = [...this.incluidos].every(h => CONOCIDAS.has(h));
+    for (const fn of raiz.namedChildren.filter(n => n.type === "function_definition")) {
+      const vistos = new Set();
+      for (const id of descendientes(fn.childForFieldName("body"), "identifier")) {
+        const p = id.parent, nombre = id.text;
+        if (!todoConocido || nombre.startsWith("__") || vistos.has(nombre)) continue;
+        if (p.childrenForFieldName("declarator").some(d => d.id === id.id)) continue;   // el nombre que se declara
+        if (p.type === "call_expression" && p.childForFieldName("function").id === id.id) continue;   // eso es «implicit declaration»
+        if (this.buscaSinEjecutar(nombre, id) || this.funciones.has(nombre) || this.declaradas.has(nombre) || this.enumeradores.has(nombre) || STD[nombre] !== undefined) continue;
+        if (BIBLIOTECA[nombre] && this.incluidos.has(BIBLIOTECA[nombre])) continue;
+        // lo que declara una cabecera incluida (aunque el laboratorio no lo sepa hacer), y los atributos [[…]]
+        if ([...this.incluidos].some(h => (DECLARADOS[h] || []).includes(nombre) || (VARIABLES[h] || []).includes(nombre) || (OTROS[h] || []).includes(nombre))) continue;
+        if (ancestros(id, fn).some(a => a.type.startsWith("attribute"))) continue;
+        vistos.add(nombre);
+        errores.push({ tipo: "nodeclarada", nodo: id, nombre, orden: id.endIndex });
+      }
+      for (const c of descendientes(fn.childForFieldName("body"), "field_expression")) {
+        const o = c.childForFieldName("operator"), a = c.childForFieldName("argument");
+        if (o.type !== "." || a.type !== "identifier") continue;
+        const t = this.tipoSinEjecutar(a);
+        if (t && sinConst(t).k === "ptr" && sinConst(sinConst(t).a).k === "struct")
+          errores.push({ tipo: "puntero", nodo: o, campo: c, nombre: a.text, orden: c.endIndex });
+      }
+    }
+    if (errores.length) throw new ErrorCompila("errores", linea(errores[0].nodo), 1, { errores });
     // un struct no se compara ni se suma: GCC da un error
     for (const b of descendientes(raiz, "binary_expression")) {
       const op = b.childForFieldName("operator");
@@ -641,7 +704,7 @@ class Programa {
         const a = ft.align;
         al = Math.max(al, a);
         const desp = union ? 0 : Math.ceil(off / a) * a;
-        campos.push({ nombre: r.nombre, tipo: ft, desp });
+        campos.push({ nombre: r.nombre, tipo: ft, desp, nodo: r.nodo });
         off = union ? Math.max(off, ft.tam) : desp + ft.tam;
       }
     }
@@ -657,7 +720,7 @@ class Programa {
     let t = nombre ? this.structs.get(clave) : null;
     const cuerpo = n.childForFieldName("body");
     if (!t) {
-      t = { k: "ent", nombre: nombre ? clave : "enum {...}", tam: 4, align: 4, sig: false, enum: true };
+      t = { k: "ent", nombre: nombre ? clave : "enum {...}", tam: 4, align: 4, sig: false, enum: true, valoresEnum: new Map() };
       if (nombre) this.structs.set(clave, t);
     }
     if (cuerpo) {
@@ -666,6 +729,7 @@ class Programa {
         const val = e.childForFieldName("value");
         if (val) v = this.evalua(val).v;
         this.enumeradores.set(e.childForFieldName("name").text, v);
+        t.valoresEnum?.set(e.childForFieldName("name").text, v);
         if (v < 0n) t.sig = true;
         v += 1n;
       }
@@ -1587,6 +1651,12 @@ class Programa {
         if (["&&", "||", "==", "!=", "<", ">", "<=", ">="].includes(op)) return T.int;
         const a = this.tipoDe(n.childForFieldName("left")), b = this.tipoDe(n.childForFieldName("right"));
         if (op === "<<" || op === ">>") return promueve(a);
+        // aritmética de punteros: puntero ± entero es un puntero; puntero − puntero, un ptrdiff_t
+        const ap = sinConst(a).k === "ptr" || sinConst(a).k === "arr", bp = sinConst(b).k === "ptr" || sinConst(b).k === "arr";
+        const decae = t => (sinConst(t).k === "arr" ? puntero(sinConst(t).de) : t);
+        if (ap && bp && op === "-") return TYPEDEFS.ptrdiff_t;
+        if (ap && (op === "+" || op === "-")) return decae(a);
+        if (bp && op === "+") return decae(b);
         return comun(a, b);
       }
       case "unary_expression": return n.child(0).type === "!" ? T.int : promueve(this.tipoDe(n.childForFieldName("argument")));
@@ -1598,10 +1668,73 @@ class Programa {
       case "call_expression": {
         const f = this.funciones.get(n.childForFieldName("function").text);
         if (f) return f.tipo.ret;
+        // sin ejecutar, de una función de la biblioteca que no conoce no se sabe qué devuelve
+        if (this.estricto && !TIPO_DEVUELTO[n.childForFieldName("function").text] && !DEVUELVE_INT.has(n.childForFieldName("function").text))
+          throw new NoSoportado("lo que devuelve " + n.childForFieldName("function").text, linea(n));
         return TIPO_DEVUELTO[n.childForFieldName("function").text] || T.int;
       }
       default: throw new NoSoportado("el tipo de " + n.type, linea(n));
     }
+  }
+
+  // ── sin ejecutar (para los avisos de GCC): las variables de cada función, a qué se refiere cada
+  // nombre y el tipo de cada expresión ──
+  variablesDe(fn) {
+    this._variables ||= new Map();
+    if (this._variables.has(fn.id)) return this._variables.get(fn.id);
+    const out = [];
+    let fd = fn.childForFieldName("declarator");
+    while (fd && fd.type !== "function_declarator") fd = fd.childForFieldName("declarator");
+    if (fd) for (const p of fd.childForFieldName("parameters").namedChildren) {
+      if (p.type !== "parameter_declaration" || !p.childForFieldName("declarator")) continue;
+      try {
+        const r = this.declarador(p.childForFieldName("declarator"), this.tipoBase(p.childForFieldName("type"), p));
+        let t = arregla(r.tipo);
+        const eraArray = t.k === "arr";
+        if (t.k === "arr") t = puntero(t.de);
+        if (t.k === "fun") t = puntero(t);
+        if (r.nombre) out.push({ nombre: r.nombre, tipo: t, nodoNombre: r.nodo, declaracion: p, decl: p, param: true, eraArray, ambito: null, indice: p.startIndex });
+      } catch (e) { if (!(e instanceof NoSoportado)) throw e; }
+    }
+    for (const d of descendientes(fn.childForFieldName("body"), "declaration")) {
+      let bt;
+      try { bt = this.tipoBase(d.childForFieldName("type"), d); } catch (e) { if (e instanceof NoSoportado) continue; throw e; }
+      for (const c of d.childrenForFieldName("declarator")) {
+        try {
+          const r = this.declarador(c, bt);
+          const t = arregla(r.tipo, c.type === "init_declarator" ? c.childForFieldName("value") : null, this);
+          if (t.k === "fun") continue;
+          out.push({ nombre: r.nombre, tipo: t, nodoNombre: r.nodo, decl: c, declaracion: d, ambito: ambitoDe(d), indice: c.startIndex, static: esStatic(d), local: true });
+        } catch (e) { if (!(e instanceof NoSoportado)) throw e; }
+      }
+    }
+    this._variables.set(fn.id, out);
+    return out;
+  }
+
+  buscaSinEjecutar(nombre, nodo) {
+    let f = nodo;
+    while (f && f.type !== "function_definition") f = f.parent;
+    if (f) {
+      let mejor = null;
+      for (const v of this.variablesDe(f))
+        if (v.nombre === nombre && (v.param || ((!v.ambito || dentro(nodo, v.ambito)) && v.indice < nodo.startIndex)) && (!mejor || v.indice > mejor.indice)) mejor = v;
+      if (mejor) return mejor;
+    }
+    const g = this.globalesPorNombre && this.globalesPorNombre.get(nombre);
+    return g ? { nombre, tipo: g.tipo, global: true, static: true } : null;
+  }
+
+  tipoSinEjecutar(n) {
+    const v = Object.create(this);
+    v.busca = (nombre, nodo) => this.buscaSinEjecutar(nombre, nodo);
+    v.estricto = true;
+    try { return v.tipoDe(n); } catch (e) { return null; }
+  }
+
+  valorEnum(n) {
+    if (n.type === "identifier" && this.enumeradores.has(n.text)) return this.enumeradores.get(n.text);
+    try { return numero(n.text, linea(n)).v; } catch (e) { return null; }
   }
 
   tipoNombre(n) {   // type_descriptor
@@ -2248,6 +2381,17 @@ class Programa {
 }
 
 // Un error como lo escribe GCC: la función, la línea con el sitio señalado y, si la hay, la nota
+// Los errores y avisos de GCC (avisos.mjs). Si algo falla al buscarlos, el laboratorio no se rompe:
+// sin avisos, y de los errores, al menos dónde están
+function mensajesGcc(prog, arbol, codigo, texto, errores) {
+  try { return escribe(avisos(prog, arbol, codigo, texto, errores), codigo, texto); }
+  catch (e) {
+    if (!errores) return "";
+    return errores.map(x => `programa.c:${linea(x.nodo)}:${x.nodo.startPosition.column + 1}: error: ` +
+      (x.tipo === "implicita" ? `implicit declaration of function '${x.nombre}' [-Wimplicit-function-declaration]` : x.tipo === "nodeclarada" ? `'${x.nombre}' undeclared (first use in this function)` : `'${x.nombre}' is a pointer; did you mean to use '->'?`) + "\n").join("");
+  }
+}
+
 function mensajeGcc(codigo, e) {
   const lineas = codigo.split("\n");
   const num = n => String(n).padStart(5) + " | ";
@@ -2260,6 +2404,13 @@ function mensajeGcc(codigo, e) {
     m += num(e.linea) + (lineas[e.linea - 1] || "") + "\n";
     m += "      | " + " ".repeat(e.col - 1) + "^" + "~".repeat(Math.max(0, (e.ancho || 1) - 1)) + "\n";
     if (e.arreglo) m += "      | " + " ".repeat(e.col - 1) + e.arreglo + "\n";
+    // GCC enseña también la línea de lo que viene detrás, marcado con ~ (y rellena hasta la columna del ^)
+    const s = e.siguiente;
+    if (s && s.startPosition.row + 1 > e.linea) {
+      const c = s.startPosition.column + 1, w = s.endPosition.row === s.startPosition.row ? s.text.length : 1;
+      m += num(s.startPosition.row + 1) + (lineas[s.startPosition.row] || "") + "\n";
+      m += ("      | " + " ".repeat(c - 1) + "~".repeat(w)).padEnd(8 + Math.max(e.col, c - 1 + w), " ") + "\n";
+    }
   }
   if (e.cabecera) {
     m += `programa.c:1:1: note: include '<${e.cabecera}>' or provide a declaration of '${e.funcion}'\n`;

@@ -144,6 +144,8 @@ function render({ model, el }) {
       const avisos = [];
       if (traza.noSoportado) avisos.push(["para", "Se ha parado en la línea " + traza.noSoportado.linea + ": todavía no sabe hacer <b>" + esc(traza.noSoportado.que) +
         "</b>. Hasta ahí, lo enseña; lo demás, ejecútalo con GCC en Compiler Explorer o en tu ordenador."]);
+      if (traza.compilacion.ok && /: warning: /.test(traza.compilacion.mensajes || ""))
+        avisos.push(["", "GCC avisa de algo: lo tienes en la terminal y, en ocre, en las líneas del programa. Compila y se ejecuta igual, pero un aviso suele ser un error de verdad. Léelo antes de seguir."]);
       for (const a of traza.avisos || []) avisos.push(["", esc(a)]);
       // las variables de todos los pasos (pila y globales), con sus elementos y campos
       const todas = p => [...p.pila.flatMap(f => f.variables), ...(p.globales || [])];
@@ -171,7 +173,9 @@ function render({ model, el }) {
     .then(r => r.json())
     .then(async c => {
       q(".lab-conf").textContent = c.coincide.length === c.total
-        ? "Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en los " + c.total + " programas del libro. Con los tuyos, si llega a algo que aún no sabe hacer, se para y lo dice."
+        ? "Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en los " + c.total + " programas del libro" +
+          (c.avisos && c.avisos.coincide.length === c.avisos.total ? ", y al compilar da los mismos errores y avisos que GCC, letra a letra, en " + (c.total + c.avisos.total) + " programas" : "") +
+          ". Con los tuyos, si llega a algo que aún no sabe hacer, se para y lo dice."
         : "Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en " + c.coincide.length + " de los " + c.total +
           " programas del libro. En los demás se para donde llega a algo que aún no sabe hacer, y lo dice.";
       sel.innerHTML = c.coincide.map(id => {

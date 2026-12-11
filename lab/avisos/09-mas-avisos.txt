@@ -1,0 +1,84 @@
+programa.c: In function 'mal':
+programa.c:10:12: warning: function returns address of local variable [-Wreturn-local-addr]
+   10 |     return arr;
+      |            ^~~
+programa.c: In function 'w':
+programa.c:14:30: warning: 'sizeof' on array function parameter 'v' will return size of 'int *' [-Wsizeof-array-argument]
+   14 |     printf("%zu %d\n", sizeof(v) / sizeof(v[0]), n);
+      |                              ^
+programa.c:13:12: note: declared here
+   13 | void w(int v[], int n) {
+      |        ~~~~^~~
+programa.c: In function 'main':
+programa.c:18:5: warning: missing initializer for field 'y' of 'punto' [-Wmissing-field-initializers]
+   18 |     punto p = {1};
+      |     ^~~~~
+programa.c:5:29: note: 'y' declared here
+    5 | typedef struct { int x; int y; } punto;
+      |                             ^
+programa.c:19:12: warning: missing initializer for field 'b' of 'struct par' [-Wmissing-field-initializers]
+   19 |     struct par q = {1};
+      |            ^~~
+programa.c:6:27: note: 'b' declared here
+    6 | struct par { int a; char *b; };
+      |                           ^
+programa.c:21:24: warning: unsigned conversion from 'int' to 'unsigned char' changes value from '300' to '44' [-Woverflow]
+   21 |     unsigned char uc = 300;
+      |                        ^~~
+programa.c:22:16: warning: overflow in conversion from 'int' to 'short int' changes value from '70000' to '4464' [-Woverflow]
+   22 |     short sh = 70000;
+      |                ^~~~~
+programa.c:23:22: warning: overflow in conversion from 'int' to 'signed char' changes value from '-200' to '56' [-Woverflow]
+   23 |     signed char sc = -200;
+      |                      ^
+programa.c:29:11: warning: suggest parentheses around comparison in operand of '&' [-Wparentheses]
+   29 |     if (x & 2 == 2) puts("a");
+      |           ^
+programa.c:30:11: warning: suggest parentheses around comparison in operand of '|' [-Wparentheses]
+   30 |     if (x | 1 != 0) puts("b");
+      |           ^
+programa.c:31:16: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+   31 |     if (x || x && x) puts("c");
+      |              ~~^~~~
+programa.c:32:11: warning: suggest parentheses around '+' inside '<<' [-Wparentheses]
+   32 |     if (x << 1 + 1) puts("d");
+      |           ^~
+programa.c:32:11: warning: '<<' in boolean context, did you mean '<'? [-Wint-in-bool-context]
+   32 |     if (x << 1 + 1) puts("d");
+      |         ~~^~~~~~~~
+programa.c:33:5: warning: statement with no effect [-Wunused-value]
+   33 |     x;
+      |     ^
+programa.c:34:5: warning: statement with no effect [-Wunused-value]
+   34 |     5;
+      |     ^
+programa.c:35:7: warning: statement with no effect [-Wunused-value]
+   35 |     x + 1;
+      |     ~~^~~
+programa.c:37:11: warning: comparison with string literal results in unspecified behavior [-Waddress]
+   37 |     if (s != "hola") puts("e");
+      |           ^~
+programa.c:38:11: warning: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]
+   38 |     if (x >= 0u) puts("f");
+      |           ^~
+programa.c:40:11: warning: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]
+   40 |     if (v >= 0) puts("g");
+      |           ^~
+programa.c:41:11: warning: comparison of unsigned expression in '< 0' is always false [-Wtype-limits]
+   41 |     if (v < 0) puts("h");
+      |           ^
+programa.c:42:22: warning: right shift count >= width of type [-Wshift-count-overflow]
+   42 |     printf("%d\n", 1 >> 33);
+      |                      ^~
+programa.c:43:22: warning: division by zero [-Wdiv-by-zero]
+   43 |     printf("%d\n", x % 0);
+      |                      ^
+programa.c:44:24: warning: left shift count >= width of type [-Wshift-count-overflow]
+   44 |     printf("%ld\n", 1L << 70);
+      |                        ^~
+programa.c:17:14: warning: unused parameter 'argc' [-Wunused-parameter]
+   17 | int main(int argc, char *argv[]) {
+      |          ~~~~^~~~
+programa.c:17:26: warning: unused parameter 'argv' [-Wunused-parameter]
+   17 | int main(int argc, char *argv[]) {
+      |                    ~~~~~~^~~~~~

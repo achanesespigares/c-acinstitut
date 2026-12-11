@@ -1,0 +1,107 @@
+programa.c: In function 'main':
+programa.c:14:14: warning: format '%d' expects argument of type 'int', but argument 2 has type 'size_t' {aka 'long unsigned int'} [-Wformat=]
+   14 |     printf("%d %d %d %d\n", n, ul, ll, p);
+      |             ~^              ~
+      |              |              |
+      |              int            size_t {aka long unsigned int}
+      |             %ld
+programa.c:14:17: warning: format '%d' expects argument of type 'int', but argument 3 has type 'long unsigned int' [-Wformat=]
+   14 |     printf("%d %d %d %d\n", n, ul, ll, p);
+      |                ~^              ~~
+      |                 |              |
+      |                 int            long unsigned int
+      |                %ld
+programa.c:14:20: warning: format '%d' expects argument of type 'int', but argument 4 has type 'long long int' [-Wformat=]
+   14 |     printf("%d %d %d %d\n", n, ul, ll, p);
+      |                   ~^               ~~
+      |                    |               |
+      |                    int             long long int
+      |                   %lld
+programa.c:14:23: warning: format '%d' expects argument of type 'int', but argument 5 has type 'int *' [-Wformat=]
+   14 |     printf("%d %d %d %d\n", n, ul, ll, p);
+      |                      ~^                ~
+      |                       |                |
+      |                       int              int *
+      |                      %ls
+programa.c:15:14: warning: format '%s' expects argument of type 'char *', but argument 2 has type 'int' [-Wformat=]
+   15 |     printf("%s %f %c %u\n", c, s, t, f);
+      |             ~^              ~
+      |              |              |
+      |              char *         int
+      |             %d
+programa.c:15:17: warning: format '%f' expects argument of type 'double', but argument 3 has type 'int' [-Wformat=]
+   15 |     printf("%s %f %c %u\n", c, s, t, f);
+      |                ~^              ~
+      |                 |              |
+      |                 double         int
+      |                %d
+programa.c:15:20: warning: format '%c' expects argument of type 'int', but argument 4 has type 'char *' [-Wformat=]
+   15 |     printf("%s %f %c %u\n", c, s, t, f);
+      |                   ~^              ~
+      |                    |              |
+      |                    int            char *
+      |                   %s
+programa.c:15:23: warning: format '%u' expects argument of type 'unsigned int', but argument 5 has type 'double' [-Wformat=]
+   15 |     printf("%s %f %c %u\n", c, s, t, f);
+      |                      ~^              ~
+      |                       |              |
+      |                       unsigned int   double
+      |                      %f
+programa.c:16:15: warning: format '%zu' expects argument of type 'size_t', but argument 2 has type 'unsigned int' [-Wformat=]
+   16 |     printf("%zu %lu %x\n", u, c, 2.0);
+      |             ~~^            ~
+      |               |            |
+      |               |            unsigned int
+      |               long unsigned int
+      |             %u
+programa.c:16:19: warning: format '%lu' expects argument of type 'long unsigned int', but argument 3 has type 'int' [-Wformat=]
+   16 |     printf("%zu %lu %x\n", u, c, 2.0);
+      |                 ~~^           ~
+      |                   |           |
+      |                   |           int
+      |                   long unsigned int
+      |                 %u
+programa.c:16:22: warning: format '%x' expects argument of type 'unsigned int', but argument 4 has type 'double' [-Wformat=]
+   16 |     printf("%zu %lu %x\n", u, c, 2.0);
+      |                     ~^           ~~~
+      |                      |           |
+      |                      |           double
+      |                      unsigned int
+      |                     %f
+programa.c:17:14: warning: format '%d' expects argument of type 'int', but argument 2 has type 'char *' [-Wformat=]
+   17 |     printf("%d %d\n", t);
+      |             ~^        ~
+      |              |        |
+      |              int      char *
+      |             %s
+programa.c:17:17: warning: format '%d' expects a matching 'int' argument [-Wformat=]
+   17 |     printf("%d %d\n", t);
+      |                ~^
+      |                 |
+      |                 int
+programa.c:18:14: warning: format '%p' expects argument of type 'void *', but argument 2 has type 'unsigned int' [-Wformat=]
+   18 |     printf("%p\n", u);
+      |             ~^     ~
+      |              |     |
+      |              |     unsigned int
+      |              void *
+      |             %d
+programa.c:20:15: warning: format '%lu' expects argument of type 'long unsigned int', but argument 2 has type 'long long int' [-Wformat=]
+   20 |     printf("%lu\n", ll);
+      |             ~~^     ~~
+      |               |     |
+      |               |     long long int
+      |               long unsigned int
+      |             %llu
+programa.c:21:17: warning: format '%d' expects argument of type 'int', but argument 2 has type 'double' [-Wformat=]
+   21 |     printf("%5.2d %-3s\n", f, u);
+      |             ~~~~^          ~
+      |                 |          |
+      |                 int        double
+      |             %5.2f
+programa.c:21:22: warning: format '%s' expects argument of type 'char *', but argument 3 has type 'unsigned int' [-Wformat=]
+   21 |     printf("%5.2d %-3s\n", f, u);
+      |                   ~~~^        ~
+      |                      |        |
+      |                      char *   unsigned int
+      |                   %-3d

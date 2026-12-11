@@ -29,7 +29,7 @@ import subprocess
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-CARPETAS = ["datos/trazas", "datos/ensamblador", "datos/gdb", "datos/vigilancia", "datos/pruebas", "datos/rendimiento", "comprobaciones"]
+CARPETAS = ["datos/trazas", "datos/ensamblador", "datos/gdb", "datos/vigilancia", "datos/pruebas", "datos/rendimiento", "comprobaciones", "lab/avisos"]
 NUMERO = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 REL, ABS = 1e-6, 1e-12
 

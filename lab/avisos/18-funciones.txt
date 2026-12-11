@@ -1,0 +1,15 @@
+programa.c: In function 'ignora':
+programa.c:9:39: warning: unused parameter 'b' [-Wunused-parameter]
+    9 | int ignora(const void *a, const void *b) {
+      |                           ~~~~~~~~~~~~^
+programa.c: In function 'veces':
+programa.c:16:16: warning: unused variable 'sin' [-Wunused-variable]
+   16 |     static int sin;
+      |                ^~~
+programa.c: In function 'main':
+programa.c:35:5: warning: '__builtin_memcpy' writing 17 bytes into a region of size 10 overflows the destination [-Wstringop-overflow=]
+   35 |     strcat(s, " mundo, qué tal");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+programa.c:33:10: note: destination object 's' of size 10
+   33 |     char s[10];
+      |          ^

@@ -1,0 +1,55 @@
+programa.c: In function 'main':
+programa.c:3:5: error: implicit declaration of function 'printf' [-Wimplicit-function-declaration]
+    3 |     printf("%d\n", x);
+      |     ^~~~~~
+programa.c:1:1: note: include '<stdio.h>' or provide a declaration of 'printf'
+  +++ |+#include <stdio.h>
+    1 | int main(void) {
+programa.c:3:5: warning: incompatible implicit declaration of built-in function 'printf' [-Wbuiltin-declaration-mismatch]
+    3 |     printf("%d\n", x);
+      |     ^~~~~~
+programa.c:3:5: note: include '<stdio.h>' or provide a declaration of 'printf'
+programa.c:4:5: error: implicit declaration of function 'puts' [-Wimplicit-function-declaration]
+    4 |     puts("a");
+      |     ^~~~
+programa.c:4:5: note: include '<stdio.h>' or provide a declaration of 'puts'
+programa.c:5:15: error: implicit declaration of function 'malloc' [-Wimplicit-function-declaration]
+    5 |     char *m = malloc(3);
+      |               ^~~~~~
+programa.c:1:1: note: include '<stdlib.h>' or provide a declaration of 'malloc'
+  +++ |+#include <stdlib.h>
+    1 | int main(void) {
+programa.c:5:15: warning: incompatible implicit declaration of built-in function 'malloc' [-Wbuiltin-declaration-mismatch]
+    5 |     char *m = malloc(3);
+      |               ^~~~~~
+programa.c:5:15: note: include '<stdlib.h>' or provide a declaration of 'malloc'
+programa.c:6:13: error: implicit declaration of function 'abs' [-Wimplicit-function-declaration]
+    6 |     int k = abs(-3);
+      |             ^~~
+programa.c:6:13: note: include '<stdlib.h>' or provide a declaration of 'abs'
+programa.c:7:16: error: implicit declaration of function 'sqrt' [-Wimplicit-function-declaration]
+    7 |     double q = sqrt(2.0);
+      |                ^~~~
+programa.c:1:1: note: include '<math.h>' or provide a declaration of 'sqrt'
+  +++ |+#include <math.h>
+    1 | int main(void) {
+programa.c:7:16: warning: incompatible implicit declaration of built-in function 'sqrt' [-Wbuiltin-declaration-mismatch]
+    7 |     double q = sqrt(2.0);
+      |                ^~~~
+programa.c:7:16: note: include '<math.h>' or provide a declaration of 'sqrt'
+programa.c:8:12: error: implicit declaration of function 'strlen' [-Wimplicit-function-declaration]
+    8 |     return strlen("ab") + k;
+      |            ^~~~~~
+programa.c:1:1: note: include '<string.h>' or provide a declaration of 'strlen'
+  +++ |+#include <string.h>
+    1 | int main(void) {
+programa.c:8:12: warning: incompatible implicit declaration of built-in function 'strlen' [-Wbuiltin-declaration-mismatch]
+    8 |     return strlen("ab") + k;
+      |            ^~~~~~
+programa.c:8:12: note: include '<string.h>' or provide a declaration of 'strlen'
+programa.c:7:12: warning: unused variable 'q' [-Wunused-variable]
+    7 |     double q = sqrt(2.0);
+      |            ^
+programa.c:5:11: warning: unused variable 'm' [-Wunused-variable]
+    5 |     char *m = malloc(3);
+      |           ^

@@ -1,0 +1,32 @@
+programa.c: In function 'mal':
+programa.c:6:12: warning: function returns address of local variable [-Wreturn-local-addr]
+    6 |     return &v;
+      |            ^~
+programa.c: In function 'main':
+programa.c:10:14: warning: overflow in conversion from 'int' to 'char' changes value from '300' to '44' [-Woverflow]
+   10 |     char c = 300;
+      |              ^~~
+programa.c:13:31: warning: division 'sizeof (int *) / sizeof (int)' does not compute the number of array elements [-Wsizeof-pointer-div]
+   13 |     printf("%zu\n", sizeof(p) / sizeof(p[0]));
+      |                               ^
+programa.c:12:10: note: first 'sizeof' operand was declared here
+   12 |     int *p = a;
+      |          ^
+programa.c:14:22: warning: left shift count >= width of type [-Wshift-count-overflow]
+   14 |     printf("%d\n", 1 << 40);
+      |                      ^~
+programa.c:15:22: warning: division by zero [-Wdiv-by-zero]
+   15 |     printf("%d\n", 5 / 0);
+      |                      ^
+programa.c:16:20: warning: using integer absolute value function 'abs' when argument is of floating-point type 'double' [-Wabsolute-value]
+   16 |     printf("%d\n", abs(2.5));
+      |                    ^~~
+programa.c:18:5: warning: format not a string literal and no format arguments [-Wformat-security]
+   18 |     printf(t);
+      |     ^~~~~~
+programa.c:20:5: warning: 'free' called on unallocated object 'k' [-Wfree-nonheap-object]
+   20 |     free(&k);
+      |     ^~~~~~~~
+programa.c:19:9: note: declared here
+   19 |     int k;
+      |         ^

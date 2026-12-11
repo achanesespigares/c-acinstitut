@@ -1,0 +1,13 @@
+programa.c: In function 'main':
+programa.c:12:5: warning: '__builtin_memcpy' writing 8 bytes into a region of size 6 overflows the destination [-Wstringop-overflow=]
+   12 |     strcat(u, "1234567");
+      |     ^~~~~~~~~~~~~~~~~~~~
+programa.c:11:10: note: destination object 'u' of size 6
+   11 |     char u[6];
+      |          ^
+programa.c:14:5: warning: '__builtin_memcpy' writing 5 bytes into a region of size 4 overflows the destination [-Wstringop-overflow=]
+   14 |     strcpy(w, "abcd");
+      |     ^~~~~~~~~~~~~~~~~
+programa.c:13:10: note: destination object 'w' of size 4
+   13 |     char w[4];
+      |          ^

@@ -1,0 +1,9 @@
+programa.c: In function 'main':
+programa.c:2:5: error: implicit declaration of function 'prinft' [-Wimplicit-function-declaration]
+    2 |     prinft("x");
+      |     ^~~~~~
+programa.c:4:5: error: 'cosaa' undeclared (first use in this function); did you mean 'cosa'?
+    4 |     cosaa = 2;
+      |     ^~~~~
+      |     cosa
+programa.c:4:5: note: each undeclared identifier is reported only once for each function it appears in

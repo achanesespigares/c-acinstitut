@@ -1,0 +1,39 @@
+programa.c: In function 'h':
+programa.c:13:13: warning: unused variable 'q' [-Wunused-variable]
+   13 |         int q;
+      |             ^
+programa.c:12:13: warning: unused variable 't' [-Wunused-variable]
+   12 |         int t = 1;
+      |             ^
+programa.c:10:12: warning: unused parameter 'a' [-Wunused-parameter]
+   10 | void h(int a, char *s) {
+      |        ~~~~^
+programa.c:10:21: warning: unused parameter 's' [-Wunused-parameter]
+   10 | void h(int a, char *s) {
+      |               ~~~~~~^
+programa.c: In function 'main':
+programa.c:23:12: warning: missing initializer for field 'y' of 'struct p' [-Wmissing-field-initializers]
+   23 |     struct p a = {1};
+      |            ^
+programa.c:7:23: note: 'y' declared here
+    7 | struct p { int x; int y; };
+      |                       ^
+programa.c:26:5: warning: enumeration value 'AZUL' not handled in switch [-Wswitch]
+   26 |     switch (c) {
+      |     ^~~~~~
+programa.c:32:6: warning: array subscript has type 'char' [-Wchar-subscripts]
+   32 |     v[ch] = 1;
+      |      ^
+programa.c:34:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   34 |     if (x > 2)
+      |     ^~
+programa.c:36:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   36 |         puts("b");
+      |         ^~~~
+programa.c: At top level:
+programa.c:4:12: warning: 'g_sin' defined but not used [-Wunused-variable]
+    4 | static int g_sin;
+      |            ^~~~~
+programa.c:3:12: warning: 'nadie' defined but not used [-Wunused-function]
+    3 | static int nadie(void) { return 1; }
+      |            ^~~~~

@@ -1,0 +1,31 @@
+programa.c: In function 'main':
+programa.c:61:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   61 |     if (a > 1)
+      |     ^~
+programa.c:63:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   63 |         a = 3;
+      |         ^
+programa.c:67:5: warning: this 'while' clause does not guard... [-Wmisleading-indentation]
+   67 |     while (a)
+      |     ^~~~~
+programa.c:69:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'while'
+   69 |         puts("x");
+      |         ^~~~
+programa.c: In function 'nota':
+programa.c:8:13: warning: this statement may fall through [-Wimplicit-fallthrough=]
+    8 |     case 8: puts("bien");
+      |             ^~~~~~~~~~~~
+programa.c:9:5: note: here
+    9 |     case 7: return 'C';
+      |     ^~~~
+programa.c: In function 'fin':
+programa.c:23:1: warning: control reaches end of non-void function [-Wreturn-type]
+   23 | }
+      | ^
+programa.c: In function 'h':
+programa.c:55:9: warning: 'y' may be used uninitialized [-Wmaybe-uninitialized]
+   55 |         printf("%d\n", y);
+      |         ^~~~~~~~~~~~~~~~~
+programa.c:52:9: note: 'y' was declared here
+   52 |     int y;
+      |         ^

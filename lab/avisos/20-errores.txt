@@ -1,0 +1,53 @@
+programa.c: In function 'main':
+programa.c:17:7: warning: operation on 'i' may be undefined [-Wsequence-point]
+   17 |     i = i++;
+      |     ~~^~~~~
+programa.c:18:13: warning: operation on 'i' may be undefined [-Wsequence-point]
+   18 |     a[i] = i++;
+      |            ~^~
+programa.c:19:20: warning: operation on 'i' may be undefined [-Wsequence-point]
+   19 |     int k = i++ + i++;
+      |                   ~^~
+programa.c:20:14: warning: operation on 'i' may be undefined [-Wsequence-point]
+   20 |     k = i + i++;
+      |             ~^~
+programa.c:21:17: warning: initializer-string for array of 'char' truncates NUL terminator but destination lacks 'nonstring' attribute (5 chars into 4 available) [-Wunterminated-string-initialization]
+   21 |     char s[4] = "Hola";
+      |                 ^~~~~~
+programa.c:22:17: warning: initializer-string for array of 'char' is too long (5 chars into 3 available)
+   22 |     char t[3] = "Hola";
+      |                 ^~~~~~
+programa.c:24:6: error: 'q' is a pointer; did you mean to use '->'?
+   24 |     q.x = 3;
+      |      ^
+      |      ->
+programa.c:25:9: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+   25 |     if (a[0] = 2) puts("a");
+      |         ^
+programa.c:26:9: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+   26 |     if (v.x = 1) puts("b");
+      |         ^
+programa.c:27:5: error: implicit declaration of function 'prinft'; did you mean 'printf'? [-Wimplicit-function-declaration]
+   27 |     prinft("hola\n");
+      |     ^~~~~~
+      |     printf
+programa.c:28:5: error: implicit declaration of function 'Strlen'; did you mean 'strlen'? [-Wimplicit-function-declaration]
+   28 |     Strlen("a");
+      |     ^~~~~~
+      |     strlen
+programa.c:29:5: error: implicit declaration of function 'malocc'; did you mean 'malloc'? [-Wimplicit-function-declaration]
+   29 |     malocc(3);
+      |     ^~~~~~
+      |     malloc
+programa.c:30:5: error: 'cuneta' undeclared (first use in this function); did you mean 'cuenta'?
+   30 |     cuneta = 3;
+      |     ^~~~~~
+      |     cuenta
+programa.c:30:5: note: each undeclared identifier is reported only once for each function it appears in
+programa.c:31:5: error: implicit declaration of function 'putz'; did you mean 'puts'? [-Wimplicit-function-declaration]
+   31 |     putz("x");
+      |     ^~~~
+      |     puts
+programa.c:23:18: warning: variable 'q' set but not used [-Wunused-but-set-variable]
+   23 |     struct p v, *q = &v;
+      |                  ^

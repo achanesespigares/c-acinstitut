@@ -5,7 +5,8 @@
 // Para cada programa de datos/trazas, lo ejecuta con lab/c/interprete.mjs y compara paso a paso:
 // la línea, la pila (funciones, líneas, marcos), cada variable visible (dirección, bytes, valor),
 // lo que escribe, lo que devuelve cada función y cómo acaba. No compara los bytes de las variables
-// antes de su declaración (son restos de la pila) ni el texto de los avisos del compilador.
+// antes de su declaración (son restos de la pila). Los mensajes del compilador (errores y avisos) tienen que
+// ser los mismos, letra a letra.
 // Un programa que usa algo que el intérprete no sabe hacer cuenta como «no soportado», no como fallo.
 // Sale con 1 si algún programa soportado no coincide.
 
@@ -14,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
-const { prepara, ejecuta, NoSoportado } = await import(join(raiz, "lab/c/interprete.mjs"));
+const { prepara, ejecuta, compila, NoSoportado } = await import(join(raiz, "lab/c/interprete.mjs"));
 await prepara(join(raiz, "lab/vendor/"));
 
 const prefijos = process.argv.slice(2).filter(a => !a.startsWith("--"));
@@ -73,8 +74,20 @@ function primeraDiferencia(a, b, ruta = "") {
   return null;
 }
 
+// lo que el enlazador cambia en cada compilación: el objeto temporal y el sitio dentro del código máquina
+const sinAzar = m => (m || "").replace(/\/tmp\/cc\w{6}\.o/g, "/tmp/ccXXXXXX.o").replace(/\(\.text\+0x[0-9a-f…]+\)/g, "(.text+0x…)");
+
+// la primera línea en que no coinciden los mensajes del compilador
+function primeraLineaDistinta(a, b) {
+  const x = a.split("\n"), y = b.split("\n");
+  for (let i = 0; i < Math.max(x.length, y.length); i++)
+    if (x[i] !== y[i]) return `línea ${i + 1}: gcc ${JSON.stringify(x[i] ?? null)} · intérprete ${JSON.stringify(y[i] ?? null)}`;
+  return "";
+}
+
 function compara(real, mia) {
   if (real.compilacion.ok !== mia.compilacion.ok) return `compila: gdb ${real.compilacion.ok} · intérprete ${mia.compilacion.ok}`;
+  if (sinAzar(real.compilacion.mensajes) !== sinAzar(mia.compilacion.mensajes)) return `mensajes de GCC: ${primeraLineaDistinta(sinAzar(real.compilacion.mensajes), sinAzar(mia.compilacion.mensajes))}`;
   if (!real.compilacion.ok) return null;
   const n = Math.min(real.pasos.length, mia.pasos.length);
   for (let i = 0; i < n; i++) {
@@ -111,6 +124,34 @@ for (const nombre of nombres) {
   else resumen.coincide.push(id);
 }
 
+// Los errores y avisos de GCC: los programas de lab/avisos/, hechos para provocarlos, y lo que dice GCC 15 de
+// ellos (lab/avisos/NOMBRE.txt, que escribe herramientas/avisos.py). Tienen que ser iguales, letra a letra
+const avisos = { total: 0, coincide: [], falla: [] };
+if (!prefijos.length) for (const f of readdirSync(join(raiz, "lab/avisos")).filter(n => n.endsWith(".c")).sort()) {
+  const id = f.replace(/\.c$/, "");
+  avisos.total++;
+  const gcc = readFileSync(join(raiz, "lab/avisos", id + ".txt"), "utf8");
+  let mio;
+  try { mio = compila(readFileSync(join(raiz, "lab/avisos", f), "utf8")).mensajes; }
+  catch (e) { avisos.falla.push(`${id}: error del intérprete: ${e.message}`); continue; }
+  if (gcc === mio) avisos.coincide.push(id);
+  else avisos.falla.push(`${id}: ${primeraLineaDistinta(gcc, mio)}`);
+}
+// y las comprobaciones de los capítulos (comprobaciones/*.c): lo que dijo GCC al compilarlas está en su .txt,
+// entre «$ gcc …» y lo siguiente
+if (!prefijos.length) for (const f of readdirSync(join(raiz, "comprobaciones")).filter(n => n.endsWith(".c")).sort()) {
+  const id = "comprobaciones/" + f.replace(/\.c$/, "");
+  const txt = readFileSync(join(raiz, id + ".txt"), "utf8");
+  const m = txt.match(/^\$ gcc -Wall -Wextra -g -O0 programa\.c -o programa\n([\s\S]*?)(?=^\$ |^\(código|^\(no compila|$(?![\s\S]))/m);
+  if (!m) continue;
+  avisos.total++;
+  let mio;
+  try { mio = compila(readFileSync(join(raiz, "comprobaciones", f), "utf8")).mensajes; }
+  catch (e) { avisos.falla.push(`${id}: ${e instanceof NoSoportado ? "no soportado" : "error del intérprete"}: ${e.message}`); continue; }
+  if (sinAzar(m[1]) === sinAzar(mio)) avisos.coincide.push(id);
+  else avisos.falla.push(`${id}: ${primeraLineaDistinta(sinAzar(m[1]), sinAzar(mio))}`);
+}
+
 const total = nombres.length;
 console.log(`Conformidad con GCC 15 + gdb: ${resumen.coincide.length} de ${total} coinciden paso a paso, ` +
   `${resumen.noSoportado.length} no soportados, ${resumen.conocidas.length} con una diferencia conocida, ${resumen.falla.length} distintos.`);
@@ -118,5 +159,9 @@ if (resumen.conocidas.length) { console.log("\nDiferencias conocidas:"); for (co
 if (resumen.falla.length) { console.log("\nDistintos:"); for (const f of resumen.falla) console.log("  ✗ " + f); }
 if (detalle || resumen.noSoportado.length <= 40) { console.log("\nNo soportados:"); for (const f of resumen.noSoportado) console.log("  · " + f); }
 if (detalle) { console.log("\nCoinciden:"); for (const f of resumen.coincide) console.log("  ✓ " + f); }
-writeFileSync(join(raiz, "lab/conformidad.json"), JSON.stringify({ total, ...resumen }, null, 1) + "\n");
-process.exit(resumen.falla.length ? 1 : 0);
+if (avisos.total) {
+  console.log(`\nErrores y avisos de GCC (lab/avisos y comprobaciones): ${avisos.coincide.length} de ${avisos.total} programas con los mismos mensajes, letra a letra.`);
+  for (const f of avisos.falla) console.log("  ✗ " + f);
+}
+if (!prefijos.length) writeFileSync(join(raiz, "lab/conformidad.json"), JSON.stringify({ total, ...resumen, avisos }, null, 1) + "\n");
+process.exit(resumen.falla.length || avisos.falla.length ? 1 : 0);

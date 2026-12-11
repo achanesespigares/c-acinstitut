@@ -1,0 +1,65 @@
+programa.c: In function 'f':
+programa.c:5:9: warning: variable 'z' set but not used [-Wunused-but-set-variable]
+    5 |     int z = y + 1;
+      |         ^
+programa.c:3:11: warning: unused parameter 'x' [-Wunused-parameter]
+    3 | int f(int x) {
+      |       ~~~~^
+programa.c: In function 'main':
+programa.c:51:11: warning: suggest parentheses around '+' inside '<<' [-Wparentheses]
+   51 |     if (a + b << 2) puts("x");
+      |         ~~^~~
+programa.c:51:15: warning: '<<' in boolean context, did you mean '<'? [-Wint-in-bool-context]
+   51 |     if (a + b << 2) puts("x");
+      |         ~~~~~~^~~~
+programa.c:52:15: warning: comparison of constant '3' with boolean expression is always true [-Wbool-compare]
+   52 |     if (a < b < 3) puts("y");
+      |               ^
+programa.c:52:11: warning: comparisons like 'X<=Y<=Z' do not have their mathematical meaning [-Wparentheses]
+   52 |     if (a < b < 3) puts("y");
+      |         ~~^~~
+programa.c:53:9: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+   53 |     if (a = b) puts("z");
+      |         ^
+programa.c:54:12: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+   54 |     for (; a = 0;) puts("w");
+      |            ^
+programa.c:56:19: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+   56 |     do { } while (b = 0);
+      |                   ^
+programa.c: In function 'h':
+programa.c:26:10: warning: this statement may fall through [-Wimplicit-fallthrough=]
+   26 |         x--;
+      |         ~^~
+programa.c:27:5: note: here
+   27 |     case 3:
+      |     ^~~~
+programa.c:31:15: warning: this statement may fall through [-Wimplicit-fallthrough=]
+   31 |             x = 1;
+      |             ~~^~~
+programa.c:33:5: note: here
+   33 |     default:
+      |     ^~~~~~~
+programa.c: In function 'm':
+programa.c:47:1: warning: control reaches end of non-void function [-Wreturn-type]
+   47 | }
+      | ^
+programa.c: In function 'f':
+programa.c:5:9: warning: 'y' is used uninitialized [-Wuninitialized]
+    5 |     int z = y + 1;
+      |         ^
+programa.c:4:9: note: 'y' was declared here
+    4 |     int y;
+      |         ^
+programa.c:7:7: warning: 'w' is used uninitialized [-Wuninitialized]
+    7 |     z = w * 2;
+      |     ~~^~~~~~~
+programa.c:6:9: note: 'w' was declared here
+    6 |     int w;
+      |         ^
+programa.c:9:12: warning: 'v' is used uninitialized [-Wuninitialized]
+    9 |     return v;
+      |            ^
+programa.c:8:9: note: 'v' was declared here
+    8 |     int v;
+      |         ^

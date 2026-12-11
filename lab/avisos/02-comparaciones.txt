@@ -1,0 +1,36 @@
+programa.c: In function 'main':
+programa.c:8:11: warning: comparison of integer expressions of different signedness: 'int' and 'unsigned int' [-Wsign-compare]
+    8 |     if (x < u) printf("a\n");
+      |           ^
+programa.c:9:23: warning: comparison of integer expressions of different signedness: 'int' and 'size_t' {aka 'long unsigned int'} [-Wsign-compare]
+    9 |     for (int i = 0; i < strlen(s); i++) printf("%c", s[i]);
+      |                       ^
+programa.c:11:11: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+   11 |     if (a && b || c) printf("c\n");
+      |         ~~^~~~
+programa.c:12:11: warning: suggest parentheses around comparison in operand of '&' [-Wparentheses]
+   12 |     if (x & 1 == 0) printf("d\n");
+      |           ^
+programa.c:13:12: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+   13 |     while (x = 0) printf("e\n");
+      |            ^
+programa.c:14:11: warning: suggest braces around empty body in an 'if' statement [-Wempty-body]
+   14 |     if (x);
+      |           ^
+programa.c:15:7: warning: statement with no effect [-Wunused-value]
+   15 |     x == 5;
+      |     ~~^~~~
+programa.c:16:12: warning: comparison of constant '5' with boolean expression is always false [-Wbool-compare]
+   16 |     if (!x == 5) printf("f\n");
+      |            ^~
+programa.c:16:12: warning: logical not is only applied to the left hand side of comparison [-Wlogical-not-parentheses]
+programa.c:16:9: note: add parentheses around left hand side expression to silence this warning
+   16 |     if (!x == 5) printf("f\n");
+      |         ^~
+      |         ( )
+programa.c:17:11: warning: comparison of unsigned expression in '< 0' is always false [-Wtype-limits]
+   17 |     if (u < 0) printf("g\n");
+      |           ^
+programa.c:18:11: warning: comparison with string literal results in unspecified behavior [-Waddress]
+   18 |     if (s == "hola") printf("h\n");
+      |           ^~

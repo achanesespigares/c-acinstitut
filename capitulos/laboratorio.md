@@ -20,7 +20,9 @@ Ya ejecuta igual que GCC los 122 programas del libro. Sabe hacer variables, expr
 
 También lee y escribe archivos con `fopen`, `fprintf`, `fgets`, `fscanf`, `fread`, `fwrite`, `fseek` y `fclose`, con el búfer de cada `FILE` como el de glibc: ves qué espera en él y cuándo llega al disco. Cada ejemplo trae su carpeta, con los archivos que lee. Lo que teclearía quien usa el programa (lo que leen `scanf`, `getchar` o `fgets` de `stdin`) va en el cuadro **Entrada**.
 
-Da el error de GCC cuando falta un `#include` o una función, aunque todavía no da sus avisos (los `warning`). Y para el programa como lo para el sistema: una división entre cero, un puntero nulo, una cadena de solo lectura, un array que se pasa y pisa el canario o un `free` dos veces del mismo bloque.
+Al compilar, dice lo mismo que GCC, letra a letra. Da sus errores: falta un `;`, una función sin su `#include`, un nombre mal escrito (con su «did you mean…?»), un `.` donde va `->`. Y da los avisos (`warning`) más frecuentes de `-Wall -Wextra`: una variable sin usar o leída sin valor, un `printf` o un `scanf` con un tipo que no toca, un `=` donde querías `==`, un número con signo comparado con otro sin signo, un `case` sin `break`, una función que puede acabar sin `return`, un puntero usado después de `free` o un `strcpy` que no cabe. Se comprueba con los programas del libro y con otros hechos para provocarlos. Si GCC diera un aviso que el laboratorio todavía no conoce, aquí no saldría: Compiler Explorer los da todos.
+
+Y para el programa como lo para el sistema: una división entre cero, un puntero nulo, una cadena de solo lectura, un array que se pasa y pisa el canario o un `free` dos veces del mismo bloque.
 
 Cuando llega a algo que no sabe hacer, se para y te dice qué es. No se inventa lo que pasaría. Tampoco se inventa la memoria que el programa no ha escrito todavía, como una variable declarada sin valor. En el programa de verdad esa memoria tiene restos de antes, distintos en cada ejecución. El laboratorio la enseña como **¿?**.
 

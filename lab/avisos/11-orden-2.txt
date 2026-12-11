@@ -1,0 +1,50 @@
+programa.c: In function 'otra':
+programa.c:25:1: warning: control reaches end of non-void function [-Wreturn-type]
+   25 | }
+      | ^
+programa.c: At top level:
+programa.c:8:12: warning: 'v2' defined but not used [-Wunused-variable]
+    8 | static int v2 = 3;
+      |            ^~
+programa.c:7:12: warning: 'f2' defined but not used [-Wunused-function]
+    7 | static int f2(void) { return 2; }
+      |            ^~
+programa.c:6:12: warning: 'v1' defined but not used [-Wunused-variable]
+    6 | static int v1;
+      |            ^~
+programa.c:5:12: warning: 'f1' defined but not used [-Wunused-function]
+    5 | static int f1(void) { return 1; }
+      |            ^~
+programa.c: In function 'main':
+programa.c:15:33: warning: '%s' directive output truncated writing 9 bytes into a region of size 8 [-Wformat-truncation=]
+   15 |     snprintf(buf, sizeof(buf), "%s", "Barcelona");
+      |                                 ^~   ~~~~~~~~~~~
+programa.c:15:5: note: 'snprintf' output 10 bytes into a destination of size 8
+   15 |     snprintf(buf, sizeof(buf), "%s", "Barcelona");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+programa.c:18:5: warning: 'x' is used uninitialized [-Wuninitialized]
+   18 |     printf("%d %d\n", x, *p);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~
+programa.c:17:9: note: 'x' was declared here
+   17 |     int x;
+      |         ^
+programa.c:18:5: warning: pointer 'p' used after 'free' [-Wuse-after-free]
+   18 |     printf("%d %d\n", x, *p);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~
+programa.c:14:5: note: call to 'free' here
+   14 |     free(p);
+      |     ^~~~~~~
+programa.c: In function 'otra':
+programa.c:24:19: warning: 'y' may be used uninitialized [-Wmaybe-uninitialized]
+   24 |     if (n) return y;
+      |                   ^
+programa.c:23:9: note: 'y' was declared here
+   23 |     int y;
+      |         ^
+programa.c: In function 'main':
+programa.c:16:5: warning: '__builtin_memcpy' writing 10 bytes into a region of size 4 overflows the destination [-Wstringop-overflow=]
+   16 |     strcpy(c, "Barcelona");
+      |     ^~~~~~~~~~~~~~~~~~~~~~
+programa.c:12:10: note: destination object 'c' of size 4
+   12 |     char c[4];
+      |          ^
