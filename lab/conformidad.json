@@ -128,7 +128,7 @@
  "noSoportado": [],
  "conocidas": [],
  "avisos": {
-  "total": 272,
+  "total": 274,
   "coincide": [
    "01-sin-usar-y-formatos",
    "02-comparaciones",
@@ -154,6 +154,8 @@
    "22-recursion",
    "23-erratas",
    "24-recursion-2",
+   "25-falta-y-erratas",
+   "26-faltan-dos",
    "comprobaciones/01-compilar-a",
    "comprobaciones/01-compilar-b",
    "comprobaciones/01-compilar-c",
@@ -403,6 +405,7 @@
    "comprobaciones/27-tu-malloc-h",
    "comprobaciones/27-tu-malloc-i"
   ],
-  "falla": []
+  "falla": [],
+  "explicados": true
  }
 }

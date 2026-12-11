@@ -1,0 +1,22 @@
+programa.c: In function 'main':
+programa.c:4:9: error: 'totl' undeclared (first use in this function); did you mean 'total'?
+    4 |         totl += i;
+      |         ^~~~
+      |         total
+programa.c:4:9: note: each undeclared identifier is reported only once for each function it appears in
+programa.c:5:5: error: implicit declaration of function 'printf' [-Wimplicit-function-declaration]
+    5 |     printf("%d\n", total)
+      |     ^~~~~~
+programa.c:1:1: note: include '<stdio.h>' or provide a declaration of 'printf'
+  +++ |+#include <stdio.h>
+    1 | int main(void) {
+programa.c:5:5: warning: incompatible implicit declaration of built-in function 'printf' [-Wbuiltin-declaration-mismatch]
+    5 |     printf("%d\n", total)
+      |     ^~~~~~
+programa.c:5:5: note: include '<stdio.h>' or provide a declaration of 'printf'
+programa.c:5:26: error: expected ';' before 'return'
+    5 |     printf("%d\n", total)
+      |                          ^
+      |                          ;
+    6 |     return 0;
+      |     ~~~~~~                

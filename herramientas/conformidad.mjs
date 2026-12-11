@@ -152,6 +152,17 @@ if (!prefijos.length) for (const f of readdirSync(join(raiz, "comprobaciones")).
   else avisos.falla.push(`${id}: ${primeraLineaDistinta(sinAzar(m[1]), sinAzar(mio))}`);
 }
 
+// y que cada error y aviso tenga su explicación en castellano en el laboratorio (lab/c/explica.mjs)
+const { explica } = await import(join(raiz, "lab/c/explica.mjs"));
+const sinExplicar = [];
+if (!prefijos.length) {
+  const textos = [...nombres.map(n => [n, JSON.parse(readFileSync(join(raiz, "datos/trazas", n), "utf8")).compilacion.mensajes]),
+    ...readdirSync(join(raiz, "lab/avisos")).filter(n => n.endsWith(".txt")).map(n => ["lab/avisos/" + n, readFileSync(join(raiz, "lab/avisos", n), "utf8")]),
+    ...readdirSync(join(raiz, "comprobaciones")).filter(n => n.endsWith(".txt")).map(n => ["comprobaciones/" + n, readFileSync(join(raiz, "comprobaciones", n), "utf8")])];
+  for (const [n, t] of textos) for (const e of explica(t)) if (e.sinExplicar) sinExplicar.push(`${n}, línea ${e.linea}: ${e.flag || e.nivel}`);
+  avisos.explicados = sinExplicar.length ? false : true;
+}
+
 const total = nombres.length;
 console.log(`Conformidad con GCC 15 + gdb: ${resumen.coincide.length} de ${total} coinciden paso a paso, ` +
   `${resumen.noSoportado.length} no soportados, ${resumen.conocidas.length} con una diferencia conocida, ${resumen.falla.length} distintos.`);
@@ -163,5 +174,6 @@ if (avisos.total) {
   console.log(`\nErrores y avisos de GCC (lab/avisos y comprobaciones): ${avisos.coincide.length} de ${avisos.total} programas con los mismos mensajes, letra a letra.`);
   for (const f of avisos.falla) console.log("  ✗ " + f);
 }
+if (sinExplicar.length) { console.log("\nSin explicación en castellano:"); for (const f of sinExplicar) console.log("  ✗ " + f); }
 if (!prefijos.length) writeFileSync(join(raiz, "lab/conformidad.json"), JSON.stringify({ total, ...resumen, avisos }, null, 1) + "\n");
-process.exit(resumen.falla.length || avisos.falla.length ? 1 : 0);
+process.exit(resumen.falla.length || avisos.falla.length || sinExplicar.length ? 1 : 0);

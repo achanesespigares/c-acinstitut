@@ -58,9 +58,12 @@ const conSigno = t => { const b = base(sinConst(t)); return b && b.k === "ent" &
 // ── el árbol ──────────────────────────────────────────────────────────────────────────────────────
 const sinParentesis = n => { while (n && n.type === "parenthesized_expression") n = n.namedChildren[0]; return n; };
 const padre = n => { let p = n.parent; while (p && p.type === "parenthesized_expression") p = p.parent; return p; };
+// lo que GCC se salta al recuperarse de un error de sintaxis no cuenta para nada
+let SALTADOS = [];
+const saltado = x => SALTADOS.some(([a, b]) => x.startIndex >= a && x.endIndex <= b);
 function descendientes(n, ...tipos) {
   const out = [];
-  const visita = x => { if (tipos.includes(x.type)) out.push(x); for (const c of x.namedChildren) visita(c); };
+  const visita = x => { if (saltado(x)) return; if (tipos.includes(x.type)) out.push(x); for (const c of x.namedChildren) visita(c); };
   visita(n);
   return out;
 }
@@ -155,7 +158,8 @@ export function escribe(diags, codigo, texto) {
     const L = d.lugar;
     out += `programa.c:${L.l}:${L.c}: ${d.nivel}: ${d.msg}${d.flag ? ` [${d.flag}]` : ""}\n`;
     const clave = `${L.l}:${L.c}:${JSON.stringify(L.tramos || [])}`;
-    if (!d.sinFuente && clave !== ultimo) out += dibuja(d);
+    if (d.cuerpo) out += d.cuerpo;
+    else if (!d.sinFuente && clave !== ultimo) out += dibuja(d);
     ultimo = clave;
     if (d.extra) out += d.extra;
   }
@@ -211,6 +215,7 @@ function linea(m, ancho = 0) {
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
 export function avisos(P, arbol, codigo, texto, errores = []) {
   F = new Fuente(codigo, texto);
+  SALTADOS = P.saltados || [];
   const raiz = arbol.rootNode;
   const lectura = [];             // etapa 1: { orden, sub, d }
   const porFuncion = new Map();   // etapas 2, 4 y 5
@@ -246,6 +251,10 @@ export function avisos(P, arbol, codigo, texto, errores = []) {
         arreglo: quiza ? [{ col: pos(e.nodo).c, texto: quiza }] : null,
         notas: notaNoDeclarada ? [] : [nota(enNodo(e.nodo), "each undeclared identifier is reported only once for each function it appears in")] }, e.nodo);
       notaNoDeclarada = true;
+      continue;
+    }
+    if (e.tipo === "esperado") {   // el ';' que falta: el cuerpo (línea, ^, ';' y la línea siguiente) ya viene escrito
+      avisa(e.orden, { nivel: "error", lugar: { l: e.linea, c: e.col }, msg: e.msg, cuerpo: e.cuerpo }, e.nodo);
       continue;
     }
     if (e.tipo === "puntero") {

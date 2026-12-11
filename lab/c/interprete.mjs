@@ -214,6 +214,7 @@ export function compila(codigo) {
   const texto = preprocesa(codigo, Object.fromEntries([...pre.macros].filter(([k, v]) => !v.linea).map(([k, v]) => [k, v.cuerpo]))).texto;
   const arbol = parser.parse(texto);
   const prog = new Programa(arbol, texto, pre.incluidos.map(h => h.nombre), {});
+  prog.codigoOriginal = codigo;
   try {
     prog.analiza();
   } catch (e) {
@@ -239,6 +240,7 @@ export function ejecuta(codigo, opciones = {}) {
   let prog = null, alinea = 1;
   for (let vuelta = 0; vuelta < 3; vuelta++) {
     prog = new Programa(arbol, texto, pre.incluidos.map(h => h.nombre), { ...opciones, alineaRodata: alinea });
+    prog.codigoOriginal = codigo;
     try {
       prog.analiza();
     } catch (e) {
@@ -310,15 +312,33 @@ class Programa {
   analiza() {
     const raiz = this.arbol.rootNode;
     const malo = buscaError(raiz);
-    if (malo) {
+    // si solo faltan cosas (un ';', un ')'), GCC lo dice y sigue leyendo: da también los demás errores
+    this.erroresSintaxis = [];
+    this.saltados = [];
+    if (malo && soloFaltan(raiz)) {
+      for (const f of faltan(raiz)) {
+        const ant = anterior(f), sig = siguienteHoja(raiz, f.endIndex);
+        // al final de una declaración, GCC espera ',' o ';', señala lo que viene detrás y se salta hasta el
+        // siguiente ';' (lo de en medio no lo lee: ni sus llamadas ni sus variables)
+        if (f.type === ";" && f.parent.type === "declaration" && sig) {
+          let fin = sig;
+          while (fin && fin.type !== ";") fin = siguienteHoja(raiz, fin.endIndex);
+          this.saltados.push([sig.startIndex, fin ? fin.endIndex : raiz.endIndex]);
+          const e = { linea: sig.startPosition.row + 1, col: sig.startPosition.column + 1, ancho: sig.text.length, nodo: f, message: "expected ',' or ';'" + delante(sig) };
+          this.erroresSintaxis.push({ tipo: "esperado", nodo: f, orden: f.startIndex, linea: e.linea, col: e.col, msg: e.message, cuerpo: mensajeGcc(this.codigoOriginal, e, true) });
+          continue;
+        }
+        const e = { linea: ant.endPosition.row + 1, col: ant.endPosition.column + 1, ancho: 1, arreglo: f.type, siguiente: sig, nodo: f,
+          message: `expected '${f.type}'` + delante(sig) };
+        this.erroresSintaxis.push({ tipo: "esperado", nodo: f, orden: f.startIndex, linea: e.linea, col: e.col, msg: e.message,
+          cuerpo: mensajeGcc(this.codigoOriginal, e, true) });
+      }
+    } else if (malo) {
       const ant = malo.isMissing ? anterior(malo) : malo;
       const l = ant.endPosition.row + 1, c = ant.endPosition.column + 1;
       if (malo.isMissing) {
         const sig = siguienteHoja(raiz, malo.endIndex);
-        // cómo nombra GCC lo que viene detrás: 'return' (una palabra), '}' token, numeric constant…
-        const ante = !sig ? " at end of input" : sig.type === "number_literal" ? " before numeric constant" : sig.type === "string_literal" || sig.parent?.type === "string_literal" ? " before string constant"
-          : /^[A-Za-z_]\w*$/.test(sig.text) ? ` before '${sig.text}'` : ` before '${sig.text}' token`;
-        throw new ErrorCompila(`expected '${malo.type}'` + ante, l, c, { nodo: malo, ancho: 1, arreglo: malo.type, siguiente: sig });
+        throw new ErrorCompila(`expected '${malo.type}'` + delante(sig), l, c, { nodo: malo, ancho: 1, arreglo: malo.type, siguiente: sig });
       }
       throw new ErrorCompila("el programa no se puede leer: error de sintaxis", linea(malo), malo.startPosition.column + 1);
     }
@@ -356,10 +376,11 @@ class Programa {
     // código máquina que genera GCC, y el laboratorio no la sabe (la enseña como ¿?)
     [...this.funciones.values()].forEach((f, i) => { this.dirFuncion.set(f.nombre, TEXTO + 16 * i); this.funcionEn.set(TEXTO + 16 * i, f); });
     // llamadas a funciones sin declarar antes: GCC 15 da un error (y sigue leyendo: los da todos)
-    const errores = [], implicitas = new Set(), sugeridas = new Set();
+    const errores = [...this.erroresSintaxis], implicitas = new Set(), sugeridas = new Set();
     for (const llamada of descendientes(raiz, "call_expression")) {
       const f = llamada.childForFieldName("function");
       if (f.type !== "identifier") continue;
+      if (this.saltado(llamada)) continue;
       const nombre = f.text;
       if (this.esVariableVisible(llamada, nombre) || this.globalesPorNombre.has(nombre)) continue;
       const decl = this.declaradas.get(nombre);
@@ -379,6 +400,7 @@ class Programa {
       const vistos = new Set();
       for (const id of descendientes(fn.childForFieldName("body"), "identifier")) {
         const p = id.parent, nombre = id.text;
+        if (this.saltado(id)) continue;
         if (!todoConocido || nombre.startsWith("__") || vistos.has(nombre)) continue;
         if (p.childrenForFieldName("declarator").some(d => d.id === id.id)) continue;   // el nombre que se declara
         if (p.type === "call_expression" && p.childForFieldName("function").id === id.id) continue;   // eso es «implicit declaration»
@@ -1677,6 +1699,9 @@ class Programa {
     }
   }
 
+  // lo que GCC se salta al recuperarse de un error de sintaxis
+  saltado(n) { return (this.saltados || []).some(([a, b]) => n.startIndex >= a && n.endIndex <= b); }
+
   // ── sin ejecutar (para los avisos de GCC): las variables de cada función, a qué se refiere cada
   // nombre y el tipo de cada expresión ──
   variablesDe(fn) {
@@ -2392,14 +2417,22 @@ function mensajesGcc(prog, arbol, codigo, texto, errores) {
   }
 }
 
-function mensajeGcc(codigo, e) {
+// cómo nombra GCC lo que viene detrás de lo que falta: 'return' (una palabra), '}' token, numeric constant…
+function delante(sig) {
+  return !sig ? " at end of input" : sig.type === "number_literal" ? " before numeric constant" : sig.type === "string_literal" || sig.parent?.type === "string_literal" ? " before string constant"
+    : /^[A-Za-z_]\w*$/.test(sig.text) ? ` before '${sig.text}'` : ` before '${sig.text}' token`;
+}
+// todos los nodos que faltan (MISSING), y si no hay nada más mal (ERROR)
+function faltan(raiz) { const out = []; const v = n => { if (n.isMissing) out.push(n); for (const c of n.children) v(c); }; v(raiz); return out; }
+function soloFaltan(raiz) { let ok = true; const v = n => { if (n.type === "ERROR") ok = false; else for (const c of n.children) v(c); }; v(raiz); return ok && faltan(raiz).length > 0; }
+
+function mensajeGcc(codigo, e, soloCuerpo = false) {
   const lineas = codigo.split("\n");
   const num = n => String(n).padStart(5) + " | ";
   let f = e.nodo;
   while (f && f.type !== "function_definition") f = f.parent;
   const nombreF = f ? (descendientes(f.childForFieldName("declarator"), "identifier")[0] || {}).text : null;
-  let m = nombreF ? `programa.c: In function '${nombreF}':\n` : "";
-  m += `programa.c:${e.linea}:${e.col}: error: ${e.message}\n`;
+  let m = soloCuerpo ? "" : (nombreF ? `programa.c: In function '${nombreF}':\n` : "") + `programa.c:${e.linea}:${e.col}: error: ${e.message}\n`;
   if (e.nodo) {
     m += num(e.linea) + (lineas[e.linea - 1] || "") + "\n";
     m += "      | " + " ".repeat(e.col - 1) + "^" + "~".repeat(Math.max(0, (e.ancho || 1) - 1)) + "\n";

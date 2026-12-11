@@ -32,6 +32,16 @@ const ESTILOS = `
 .lab-aviso{ border-left:4px solid #B8862B; background:#FBF0D5; padding:8px 12px; font-size:14.5px; }
 .lab-aviso.para{ border-left-color:var(--acento); background:var(--suave); }
 .lab-salida:empty{ display:none; }
+.lab-gcc{ border:1.5px solid var(--tinta); border-radius:0; background:#fff; margin-bottom:14px; }
+.lab-gcc-cab{ font:600 12px/1 var(--titulo); letter-spacing:.08em; text-transform:uppercase; background:var(--tinta); color:#fff; padding:9px 12px; }
+.lab-gcc ul{ list-style:none; margin:0; padding:4px 12px 2px; }
+.lab-gcc li{ padding:10px 0; border-bottom:1px dashed #C9C9C9; font-size:15px; line-height:1.5; }
+.lab-gcc li:last-child{ border-bottom:0; }
+.lab-gcc-l{ font:600 13px/1 var(--titulo); margin-right:8px; white-space:nowrap; }
+.lab-gcc-t{ font:600 11px/1 var(--titulo); letter-spacing:.06em; text-transform:uppercase; padding:3px 6px; border-radius:3px; margin-right:8px; color:#fff; background:#B8862B; white-space:nowrap; }
+.lab-gcc li.error .lab-gcc-t{ background:var(--acento); }
+.lab-gcc code{ font-size:.92em; background:var(--fondo); padding:0 3px; }
+.lab-gcc-pie{ color:var(--sub); font-size:14px; padding:0 12px 10px; margin:0; }
 `;
 
 const PLANTILLA = `
@@ -67,9 +77,10 @@ function enLaNube(codigo, entrada = "") {
 let motor = null;   // el intérprete y el visualizador, que se cargan una vez
 async function cargaMotor() {
   if (motor) return motor;
-  const [interprete, traza] = await Promise.all([import(new URL("lab/c/interprete.mjs", base).href), import(new URL("lab/traza-c.mjs", base).href)]);
+  const [interprete, traza, gcc] = await Promise.all([import(new URL("lab/c/interprete.mjs", base).href), import(new URL("lab/traza-c.mjs", base).href),
+    import(new URL("lab/c/explica.mjs", base).href)]);
   await interprete.prepara(new URL("lab/vendor/", base).href);
-  motor = { ...interprete, dibuja: traza.dibuja };
+  motor = { ...interprete, dibuja: traza.dibuja, explica: gcc.explica };
   return motor;
 }
 
@@ -144,8 +155,6 @@ function render({ model, el }) {
       const avisos = [];
       if (traza.noSoportado) avisos.push(["para", "Se ha parado en la línea " + traza.noSoportado.linea + ": todavía no sabe hacer <b>" + esc(traza.noSoportado.que) +
         "</b>. Hasta ahí, lo enseña; lo demás, ejecútalo con GCC en Compiler Explorer o en tu ordenador."]);
-      if (traza.compilacion.ok && /: warning: /.test(traza.compilacion.mensajes || ""))
-        avisos.push(["", "GCC avisa de algo: lo tienes en la terminal y, en ocre, en las líneas del programa. Compila y se ejecuta igual, pero un aviso suele ser un error de verdad. Léelo antes de seguir."]);
       for (const a of traza.avisos || []) avisos.push(["", esc(a)]);
       // las variables de todos los pasos (pila y globales), con sus elementos y campos
       const todas = p => [...p.pila.flatMap(f => f.variables), ...(p.globales || [])];
@@ -156,6 +165,16 @@ function render({ model, el }) {
       if (pasos.some(p => alguna(todas(p), v => v.sinDireccion)))
         avisos.push(["", "Un puntero a función sale como <b>¿?</b> con la función a la que apunta. En el de verdad guarda la dirección del código máquina de esa función, que depende de cómo la compile GCC; el laboratorio no genera ese código y no se inventa la dirección."]);
       for (const [cl, t] of avisos) salida.insertAdjacentHTML("beforeend", '<p class="lab-aviso ' + cl + '">' + t + "</p>");
+      // lo que dice GCC (errores y avisos), explicado en castellano, línea a línea
+      const dichos = m.explica(traza.compilacion.mensajes).sort((a, b) => a.linea - b.linea);   // en el orden del programa
+      if (dichos.length) {
+        const errores = dichos.some(d => d.nivel === "error");
+        salida.insertAdjacentHTML("beforeend", '<div class="lab-gcc"><div class="lab-gcc-cab">Lo que dice GCC, en castellano</div><ul>' +
+          dichos.map(d => '<li class="' + d.nivel + '"><span class="lab-gcc-l">Línea ' + d.linea + '</span><span class="lab-gcc-t">' + d.nivel + "</span>" + d.texto + "</li>").join("") +
+          '</ul><p class="lab-gcc-pie">' + (errores
+            ? "Con un error, GCC no crea el programa: no hay nada que ejecutar hasta que lo arregles. Empieza por el primero: a veces los demás vienen de él."
+            : "Un aviso no para a GCC: el programa se crea y se ejecuta igual. Pero casi siempre señala un error de verdad. El mensaje original está en la terminal.") + "</p></div>");
+      }
       const caja = document.createElement("div");
       salida.appendChild(caja);
       m.dibuja(caja, { titulo: "Tu programa", etiqueta: "Intérprete del libro", idea: C.idea || "" }, traza);

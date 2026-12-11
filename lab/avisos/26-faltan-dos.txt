@@ -1,0 +1,14 @@
+programa.c: In function 'doble':
+programa.c:4:17: error: expected ';' before '}' token
+    4 |     return 2 * x
+      |                 ^
+      |                 ;
+    5 | }
+      | ~                
+programa.c: In function 'main':
+programa.c:9:5: error: expected ',' or ';' before 'printf'
+    9 |     printf("%d\n", n);
+      |     ^~~~~~
+programa.c:8:9: warning: unused variable 'n' [-Wunused-variable]
+    8 |     int n = doble(3)
+      |         ^
