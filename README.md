@@ -1,5 +1,7 @@
 # Mirar y ver · C · cómo piensa tu código
 
+[![DOI](https://zenodo.org/badge/github/1490052269.svg)](https://doi.org/10.5281/zenodo.25641600)
+
 Aprender C viendo cómo se ejecuta cada programa, línea a línea y con la memoria a la vista: la pila, el montón, las direcciones y los bytes. Es el octavo libro de la colección, después de los de Python, R, Julia, SageMath, Lean 4, MATLAB y SQL. Está hecho con Jupyter Book 2 (motor MyST) y se publica en GitHub Pages, en https://c.antonychanes.com.
 
 ## Las dos rutas
@@ -47,6 +49,12 @@ python3 herramientas/avisos.py         # lo que dice GCC de lab/avisos/
 python3 herramientas/coincide.py       # ¿coincide con lo guardado?
 npm run conformidad                    # ¿el intérprete del laboratorio da lo mismo que GCC?
 ```
+
+## Cómo citarlo
+
+Chanes Espigares, A. (2026). *Mirar y ver · C · cómo piensa tu código* (versión 0.1.0). AC Institut. <https://doi.org/10.5281/zenodo.25641602>
+
+Ese DOI lleva siempre a la 0.1.0. Para recomendar el libro en general, usa <https://doi.org/10.5281/zenodo.25641600>, que lleva a la última versión.
 
 ## Licencia
 
