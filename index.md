@@ -37,6 +37,12 @@ Veintisiete capítulos: cinco partes y dos proyectos al final, contar las palabr
 
 Y el [Laboratorio](capitulos/laboratorio.md), para escribir tus propios programas y verlos pensar en el navegador, con un intérprete hecho para este libro y comprobado con GCC. Al compilar, te dice lo mismo que GCC y te lo explica en castellano.
 
+:::{note} Cómo citar este libro
+Chanes Espigares, A. (2026). *Mirar y ver · C · cómo piensa tu código* (versión 0.1.0). AC Institut. [https://doi.org/10.5281/zenodo.25641602](https://zenodo.org/records/25641602)
+
+Esa versión está guardada en Zenodo y no cambia. Para recomendar el libro, usa [https://doi.org/10.5281/zenodo.25641600](https://zenodo.org/records/25641600), que lleva siempre a la última.
+:::
+
 :::{note} Licencia
 Texto, diagramas y diseño: [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es) © Antonio Chanes Espigares. Además, los programas de ejemplo del libro pueden copiarse, modificarse y compartirse libremente para aprender o enseñar.
 :::
