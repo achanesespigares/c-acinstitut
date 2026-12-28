@@ -1,0 +1,30 @@
+# Lo que se ha adaptado en vez de traducir, y por qué. Formato de compara.py: «archivo inglés | qué | por qué».
+# Con «qué» = una de las cuentas de compara.py (cifras, párrafos…), esa cuenta deja de comprobarse en ese capítulo; con «texto», solo se anota.
+00-how-to-read.md | texto | Se dice que lo que GitHub vuelve a comprobar en cada cambio es la edición original, en español.
+01-compiling.md | texto | La receta del ejemplo está en inglés y la amiga solo habla japonés (en el original, al revés). El laboratorio explica los mensajes de GCC «in plain words», no «en castellano».
+01-compiling.md | cifras | La columna del error pasa de 28 a 29: el texto de la línea tiene una letra más.
+03-expressions.md | texto | Se dice que las notas van de cero a diez, como en España, y que cinco es aprobado.
+04-deciding-and-repeating.md | texto | Lo mismo con las notas: de cero a diez, y cinco es aprobado.
+05-functions.md | texto | Lo que comprueban los servidores de GitHub es la edición original, en español.
+06-pointers.md | texto | La dirección del ejemplo es «12 Main Street».
+08-strings.md | texto | «Hola» → «Home» (cuatro letras), «Vic» → «Rio», «año» → «Zoë» (tres letras y cuatro bytes), «murciélago» → «education» (tiene las cinco vocales), «Mañana, café» → «Piñata, café».
+08-strings.md | cifras | Los bytes de las letras son los de las palabras nuevas.
+11-linked-lists.md | texto | Errata del original, apartado 3: dice que borrar cambia «otra vez dos flechas», y es una. En inglés, una.
+13-trees.md | texto | Errata del original, solución 6: el nodo que sustituye al borrado es el más a la izquierda del subárbol derecho, no siempre un hijo directo. En inglés se dice así.
+14-hash-tables.md | texto | Las palabras del ejemplo son otras (the, sun, and, sea, sky; star, moon, storm; spot, stop, post, tops; sky, fire, star, boat), elegidas para que choquen y se repartan como las del original.
+14-hash-tables.md | cifras | Con otras palabras, los números del hash y las cubetas son otros. Todos salen de los programas.
+15-qsort.md | texto | El campo «veces» se llama count.
+17-executable.md | cifras | Los textos del programa miden otra cosa («one», «two», «three»), y con ellos los bytes que se cuentan.
+20-stack-and-heap.md | cifras | «de 8 en 8 bytes» → «8 bytes at a time»: una cifra menos.
+21-optimizer.md | cifras | «de 2 en 2» → «goes up by 2»: una cifra menos.
+23-sanitizers.md | texto | «hola» y «adiós» → «soup» y «purée»: cuatro letras, y cinco letras en seis bytes, para que la fuga siga siendo de 7 bytes.
+23-sanitizers.md | cifras | Los tiempos del ejercicio 8 son los del ordenador en el que se han grabado los programas en inglés.
+24-testing.md | texto | Lo que GitHub vuelve a probar en cada cambio es la edición original, en español.
+25-performance.md | texto | Los tiempos son los del ordenador en el que se han grabado los programas en inglés: por columnas tarda menos del doble que por filas, así que se dice «takes longer» y no «varias veces más».
+25-performance.md | cifras | «de 1031 en 1031» → «1031 at a time», y los tiempos de la solución 1 son los de esta grabación.
+26-words.md | texto | El programa cuenta las palabras del Quijote en español, como en los otros libros de la colección que hacen el mismo proyecto; cada palabra lleva al lado lo que significa. «bien-hecho» → «well-made», «año 1605» → «year 1605». La primera frase del libro, en la traducción de John Ormsby (1885).
+26-words.md | avisos | Una nota más: por qué el texto está en español.
+26-words.md | párrafos | El de esa nota.
+26-words.md | cifras | En esa nota se cita el apartado 2.
+27-your-malloc.md | texto | «hola» → «home»; «Maximiliano de la Fuentes» → «Maximilian Harcourt-Jones» (25 letras, y acaba en s, que es lo que pisa el tamaño).
+27-your-malloc.md | cifras | Los bytes de «home» son 68 6f 6d 65, y leídos como un número dan otro.

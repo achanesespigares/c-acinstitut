@@ -24,6 +24,7 @@ RAIZ, OBRA = EN.parent, EN / "_obra"
 GRABA = OBRA / "graba"
 WIDGETS = [f"widgets/{n}.mjs" for n in ("traza-c", "ensamblador", "gdb", "vigilancia", "pruebas", "rendimiento", "laboratorio", "rutas")]
 GRABADO = ("trazas", "ensamblador", "gdb", "vigilancia", "pruebas", "rendimiento")
+RESTOS = ("bytes", "valor", "texto", "cadena", "zona")
 TITULO_A_FONDO = 'content:"A fondo"', 'content:"In depth"'
 
 # lo que cambia en cada herramienta: el nombre del programa, la carpeta y las frases que quedan en las comprobaciones
@@ -61,6 +62,50 @@ def archivo_en(nombre):
     """El nombre de un archivo que lee un programa: notas.txt → grades.txt."""
     tab = codigo.tabla(None)
     return tab.get(f'"{nombre}"', f'"{nombre}"')[1:-1] if f'"{nombre}"' in tab else codigo.traduce(nombre)
+
+
+def monta():
+    """El libro en inglés en en/_obra: capítulos, estilo, visualizadores, laboratorio y datos."""
+    shutil.copytree(EN / "chapters", OBRA / "chapters")
+    for f in ("index.md", "myst.yml"):
+        shutil.copy(EN / f, OBRA / f)
+    shutil.copytree(EN / "datos", OBRA / "datos")
+    shutil.copytree(RAIZ / "estilo", OBRA / "estilo")
+    css = OBRA / "estilo" / "ac-institut.css"
+    texto = css.read_text(encoding="utf-8")
+    if texto.count(TITULO_A_FONDO[0]) != 1:
+        raise SystemExit("estilo/ac-institut.css: ya no está la cápsula «A fondo»")
+    css.write_text(texto.replace(*TITULO_A_FONDO) + (EN / "estilo-en.css").read_text(encoding="utf-8"), encoding="utf-8")
+    (OBRA / "node_modules").symlink_to(RAIZ / "node_modules")
+    shutil.copy(RAIZ / "package.json", OBRA)
+    # los visualizadores y el intérprete del laboratorio (los módulos sin tabla no tienen frases)
+    traduce(WIDGETS)
+    modulos = sorted(f"lab/c/{p.name}" for p in (RAIZ / "lab" / "c").glob("*.mjs"))
+    con_tabla = [m for m in modulos if (EN / "textos" / (Path(m).name + ".txt")).exists()]
+    traduce(con_tabla)
+    for m in set(modulos) - set(con_tabla):
+        shutil.copy(RAIZ / m, OBRA / m)
+    shutil.copytree(RAIZ / "lab" / "vendor", OBRA / "lab" / "vendor")
+    # el laboratorio carga el visualizador desde /lab/, porque MyST publica los widgets con un nombre con hash
+    shutil.copy(OBRA / "widgets" / "traza-c.mjs", OBRA / "lab" / "traza-c.mjs")
+    shutil.copy(EN / "lab" / "conformidad.json", OBRA / "lab")                  # lo escribe en/comprobaciones/conformidad.py
+
+
+def web():
+    corre(RAIZ / "node_modules" / ".bin" / "myst", "build", "--html", cwd=OBRA, env={**os.environ, "BASE_URL": "/en"})
+    html = OBRA / "_build" / "html"
+    shutil.copytree(OBRA / "datos", html / "datos")
+    shutil.copytree(OBRA / "lab", html / "lab")
+    # todo lo que piden los visualizadores y el laboratorio tiene que estar en la web
+    pide = {(c.name, a) for c in (EN / "chapters").glob("*.md") for a in re.findall(r'"archivo":"([^"]+)"', c.read_text(encoding="utf-8"))}
+    pide |= {("lab.md", f"datos/trazas/{i}.json") for i in json.loads((EN / "lab" / "conformidad.json").read_text(encoding="utf-8"))["coincide"]}
+    pide |= {(m.name, f"lab/c/{x}") for m in (html / "lab" / "c").glob("*.mjs") for x in re.findall(r'from "\./([\w-]+\.mjs)"', m.read_text(encoding="utf-8"))}
+    # y las soluciones que enlazan los capítulos, en el repositorio
+    rutas = {(c.name, a) for c in (EN / "chapters").glob("*.md")
+             for a in re.findall(r"github\.com/achanesespigares/c-acinstitut/blob/main/([^)#]+)", c.read_text(encoding="utf-8"))}
+    rotos = [f"{c}: {a}" for c, a in sorted(pide) if not (html / a).exists()] + [f"{c}: {a}" for c, a in sorted(rutas) if not (RAIZ / a).exists()]
+    if rotos:
+        raise SystemExit("archivos que no están: " + ", ".join(rotos))
 
 
 def monta_graba(solo):
@@ -120,19 +165,34 @@ def grabado():
 
 
 def del_original():
-    """Dos resultados que se toman de la grabación del libro en español, con los nombres traducidos. El contenedor donde se grabó la
-    edición inglesa carga una biblioteca suya en todos los programas (/etc/ld.so.preload), y con ella ASan no se queja dentro de
-    Valgrind (23-g) y la suma sin valor inicial sale bien también con ASan (23-4). En un Ubuntu corriente pasa lo del original."""
+    """Tres resultados que se toman de la grabación del libro en español, con los nombres traducidos. El contenedor donde se grabó la
+    edición inglesa carga una biblioteca suya en todos los programas (/etc/ld.so.preload): con ella, ASan no se queja dentro de Valgrind
+    (23-g), la suma sin valor inicial sale bien también con ASan (23-4), y en la pila quedan otros restos, que se ven en el array sin
+    escribir de 26-palabras-2. En un Ubuntu corriente pasa lo del original."""
+    lee = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
+    guarda = lambda p, x: p.write_text(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")  # noqa: E731
     d = GRABA / "datos" / "vigilancia" / "23-sanitizers-4.json"
     if d.exists():
-        x, es = (json.loads(p.read_text(encoding="utf-8")) for p in (d, RAIZ / "datos" / "vigilancia" / d.name))
+        x, es = lee(d), lee(RAIZ / "datos" / "vigilancia" / d.name)
         x["ejecuciones"][1]["salida"] = json.loads(codigo.traduce(json.dumps(es["ejecuciones"][1]["salida"], ensure_ascii=False), "23-4"))
-        d.write_text(json.dumps(x, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        guarda(d, x)
     c = GRABA / "comprobaciones" / "23-sanitizers-g.txt"
     if c.exists():
         ultima = (RAIZ / "comprobaciones" / c.name).read_text(encoding="utf-8").splitlines()[-1]
         if ultima not in c.read_text(encoding="utf-8").splitlines():
             c.write_text(c.read_text(encoding="utf-8").rstrip("\n") + f"\n{ultima}\n", encoding="utf-8")
+    d = GRABA / "datos" / "trazas" / "26-palabras-2.json"
+    if d.exists():                                                   # el mismo programa con el mismo texto: lo que cambia son los restos
+        def restos(a, b):
+            if isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+                return [restos(x, y) for x, y in zip(a, b)]
+            if isinstance(a, dict) and isinstance(b, dict):
+                otras = {k: restos(v, b[k]) if k in b else v for k, v in a.items() if k not in RESTOS}
+                return {k: b[k] if k in RESTOS else otras[k] for k in [*a, *[k for k in RESTOS if k not in a]] if k in otras or k in b}
+            return a
+        x, es = lee(d), lee(RAIZ / "datos" / "trazas" / d.name)
+        x["pasos"] = [dict(p, pila=restos(p["pila"], q["pila"])) for p, q in zip(x["pasos"], es["pasos"], strict=True)]
+        guarda(d, x)
 
 
 def coinciden(viejo, nuevo):
@@ -170,3 +230,6 @@ if __name__ == "__main__":
             print(f"{len(nuevos)} archivos, iguales que los guardados")
         if solo:
             raise SystemExit
+    monta()
+    if "--web" in sys.argv:
+        web()
