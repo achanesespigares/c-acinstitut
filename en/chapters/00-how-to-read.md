@@ -37,7 +37,7 @@ Below the key programs there is a viewer. This is how you use it:
 
 ## Checked with GCC
 
-All the code in the book has been compiled with **GCC 15** on Linux (Ubuntu 24.04, on an x86-64 processor) and run for real. Every time the original Spanish edition changes, GitHub installs GCC and gdb, the GNU debugger, and compiles and runs all the programs again. The programs in this English edition are the same ones with their names translated, compiled and run with the same tools. gdb stops the program after each line and copies the stack, the heap and what it has printed. The viewers don't calculate anything: they only tell what gdb has seen. The addresses and the bytes are the ones from that run. On your computer they will be different, but the story is the same.
+All the code in the book has been compiled with **GCC 15** on Linux (Ubuntu 24.04, on an x86-64 processor) and run for real. Every time the original Spanish edition changes, GitHub installs GCC and gdb, the GNU debugger, and compiles and runs all the programs again. The programs in this English edition are the same ones with their names translated, compiled and run with the same tools. gdb stops the program after each line and copies the stack, the heap and what it has printed. The viewers don't calculate anything: they only show what gdb has seen. The addresses and the bytes are the ones from that run. On your computer they will be different, but the story is the same.
 
 ## The same idea in three languages
 

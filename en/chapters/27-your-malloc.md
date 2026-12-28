@@ -15,7 +15,7 @@ But `malloc` isn't magic: it is a C function, written in C, that belongs to the 
 
 ## The question
 
-Where does the memory that `malloc` returns come from? How does `free` know how big the block it is given is, if it only gets an address? What does it do with it so that it can be used again? And why is there sometimes plenty of free memory and even so a block doesn't fit?
+Where does the memory that `malloc` returns come from? How does `free` know the size of the block it is given, if all it gets is an address? What does it do with the block so that it can be used again? And why is it that sometimes there is plenty of free memory and a block still doesn't fit?
 
 ## The idea
 
@@ -24,11 +24,11 @@ A memory allocator is an administrator. It has a big piece of memory, the **heap
 To hand it out properly you need four ideas:
 
 1. **A header** in front of each block, with its size. That way `free` knows how big a block is just from its address: the header is right before it.
-2. **A free list**, which links the chunks of the heap that nobody is using. `malloc` searches it for a chunk where what is asked for fits, and `free` gives the blocks back to it.
+2. **A free list**, which links the chunks of the heap that nobody is using. `malloc` searches it for a chunk that is big enough, and `free` puts the blocks back in it.
 3. **Splitting and joining.** If the free chunk is bigger than needed, it is split, and what is left over stays free. When a block that is right next to another free chunk is freed, they are joined into a bigger one.
-4. **Aligning.** A `malloc` has to return addresses where any type fits: on x86-64, multiples of 16, which is the size of `alignof(max_align_t)` (chapter 9).
+4. **Aligning.** A `malloc` has to return addresses where any type fits: on x86-64, multiples of 16, which is the value of `alignof(max_align_t)` (chapter 9).
 
-It is the same idea that glibc's `malloc` uses, on a small scale. The form of this allocator, with the heap split into units the size of a header and a list sorted by address, comes from the one that Kernighan and Ritchie wrote in *The C Programming Language*.
+It is the same idea that glibc's `malloc` uses, on a small scale. The design of this allocator, with the heap split into units the size of a header and a list sorted by address, comes from the one that Kernighan and Ritchie wrote in *The C Programming Language*.
 
 ## Building it
 
@@ -88,9 +88,9 @@ The heap is an array of 64 bytes, `heap`, and `top` says how many have already b
 
 `alignas(max_align_t)` makes the array start at an address that is a multiple of 16. Since each block takes up a multiple of 16, they all start at a multiple of 16 too, and any type fits in them: an `int`, a `double`, a pointer. That is why the 12 bytes of `a` take up 16, and the 6 of `s`, another 16.
 
-The array is of `unsigned int` and not of `char` so that the viewer shows it as numbers, 4 bytes at a time. The three `int` of `a` land exactly on `heap[0]`, `heap[1]` and `heap[2]`: 10, 20 and 30. The rest aren't `int`. `"home"` makes `heap[4]` 1,701,670,760: those are the bytes `68 6f 6d 65`, the letters `h`, `o`, `m` and `e`, read as a number. And the `2.5` of `d` takes up `heap[8]` and `heap[9]`, which become 0 and 1,074,003,968. It is the same heap of bytes, seen as another type (chapter 9).
+The array is of `unsigned int` and not of `char` so that the viewer shows it as numbers, 4 bytes at a time. The three `int`s of `a` land exactly on `heap[0]`, `heap[1]` and `heap[2]`: 10, 20 and 30. The rest aren't `int`. `"home"` makes `heap[4]` 1,701,670,760: those are the bytes `68 6f 6d 65`, the letters `h`, `o`, `m` and `e`, read as a number. And the `2.5` of `d` takes up `heap[8]` and `heap[9]`, which become 0 and 1,074,003,968. It is the same heap of bytes, seen as another type (chapter 9).
 
-After three blocks, the top is at 48, and the 32 bytes of `b` don't fit in the 16 that are left: `my_malloc` returns `NULL`. And `my_free(a)` has been no use at all: this `my_free` doesn't know how big `a` was, nor does it have anywhere to note down that those 16 bytes are free again.
+After three blocks, the top is at 48, and the 32 bytes of `b` don't fit in the 16 that are left: `my_malloc` returns `NULL`. And `my_free(a)` has been no use at all: this `my_free` doesn't know how big `a` was, nor does it have anywhere to write down that those 16 bytes are free again.
 
 This allocator, which only moves a top up, really exists: it is called an **arena** allocator. It is extremely fast, and it is useful when everything is freed at the same time at the end, for example when a request has been processed. But a general-purpose `malloc` has to be able to reuse what is freed.
 
@@ -187,7 +187,7 @@ Now the heap is an array of **units** of 16 bytes, `struct unit`, and the unit i
 
 `my_free(a)` does the calculation the other way around: `(struct unit *) p - 1` is the header, and the size is in it. The free list is **sorted by address**, so `my_free` goes through it until it finds the block's place, between `prev` and `next`, and puts it there. Then it looks at both sides: if the block ends right where `next` starts, or starts right where `prev` ends, it **joins** them into one.
 
-With `a` freed, the list has two chunks: the one of `a`, of 2 units, and the one behind `s`, of 4. `my_malloc(4)` needs 2, and the first chunk in the list will do: `c` lands in unit 1, where `a` was. Look at that unit in memory: the viewer shows it as a header, but it isn't one. They are the `int` of `a` and of `c`, read as if they were `next` and `size`.
+With `a` freed, the list has two chunks: the one of `a`, of 2 units, and the one behind `s`, of 4. `my_malloc(4)` needs 2, and the first chunk in the list will do: `c` lands in unit 1, where `a` was. Look at that unit in memory: the viewer shows it as a header, but it isn't one. What it holds is the `int` values of `a` and `c`, read as if they were `next` and `size`.
 
 At the end, `my_free(s)` joins the block of `s` with the chunk of 4 that it had behind it, and `my_free(c)` joins its own with that one of 6. The list has a single chunk of 8 units again, as at the beginning.
 
@@ -385,7 +385,7 @@ int main(void) {
 
 `my_malloc(8)` gives `name` 2 units: the header and 16 bytes. But `"Maximilian Harcourt-Jones"` is 25 characters and the `'\0'`, 26 bytes. The 10 that are left over land in the next unit, which is the **header** of `grades`: 8 bytes go to its `next`, and the `s` lands in the first byte of its `size`, which goes from 2 to 115, the code of the `s`.
 
-Nothing fails yet: the name and the grades are printed correctly. But the heap is broken. `my_free(grades)` puts a chunk of 115 units into the list, and `my_free(name)` joins it with its own, of 2: according to the list, there are 121 free units in a heap of 8. `my_malloc(100)`, which needs 8, finds plenty of room, splits the chunk, and writes the header of the rest in unit 8, outside the array.
+Nothing fails yet: the name and the grades are printed correctly. But the heap is broken. `my_free(grades)` puts a chunk of 115 units into the list, and `my_free(name)` joins it with its own, of 2: according to the list, with the 4 that were still free, there are 121 free units in a heap of 8. `my_malloc(100)`, which needs 8, finds plenty of room, splits the chunk, and writes the header of the rest in unit 8, outside the array.
 
 ASan and Valgrind did find this mistake in chapter 23, with glibc's `malloc`. Here they don't see it, because they bring their own `malloc` and watch its blocks, not those of `my_malloc`. To them, `heap` is an array of 128 bytes, and `strcpy` writes inside it: that is correct. ASan only warns you when `my_malloc` writes **outside** the array, a `global-buffer-overflow` 8 bytes after `heap`, at the line that splits the chunk. It is the symptom, far from the cause. Valgrind doesn't even see that, because it doesn't check global arrays.
 
@@ -515,12 +515,12 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/pruebas.mjs
-{"archivo":"datos/pruebas/27-tu-malloc-5.json","config":{"etiqueta":"tests","idea":"Nine tests, one for each promise the allocator makes: aligning, not overlapping, reusing, saying NULL if it doesn't fit, keeping the contents in my_realloc and joining everything at the end. They pass, with the sanitizers too.","titulo":"What a malloc promises","ejecuciones":[{"nombre":"Tests"},{"nombre":"With sanitizers","opciones":["-fsanitize=address,undefined"]}]}}
+{"archivo":"datos/pruebas/27-tu-malloc-5.json","config":{"etiqueta":"tests","idea":"Nine tests, one for each promise the allocator makes: aligning, not overlapping, reusing, saying NULL if it doesn't fit, keeping the contents in my_realloc and getting every unit back at the end. They pass, with the sanitizers too.","titulo":"What a malloc promises","ejecuciones":[{"nombre":"Tests"},{"nombre":"With sanitizers","opciones":["-fsanitize=address,undefined"]}]}}
 ```
 
 A `malloc` makes few promises, but it has to keep them all. The block is aligned to 16, `alignof(max_align_t)`. Two live blocks don't overlap. What is freed is used again. If there is no room, it returns `NULL`. And `my_realloc` keeps what was in the block: if the new block fits in the old one, it leaves it where it is; if not, it allocates another one, copies and frees the old one.
 
-There are two tests that look inside. `count_free` adds up the chunks in the list, and at the end, with everything freed, they have to be the 16 units: if `my_free` didn't join properly, the sum would be right but the list would have chunks next to each other, and the next big test would fail. And to check that `c` lands where `a` was, the address is stored beforehand as a number, in `where`: after `my_free(a)`, the value of `a` can no longer be used, not even to compare it.
+There are two tests that look inside. `count_free` adds up the chunks in the list, and at the end, with everything freed, they have to be the 16 units: if `my_free` didn't join properly, the sum would still be right, and these tests wouldn't notice. It would take one more, asking for a big block at the end: `CHECK(my_malloc(240) != NULL)`. And to check that `c` lands where `a` was, the address is stored beforehand as a number, in `where`: after `my_free(a)`, the value of `a` can no longer be used, not even to compare it.
 
 They all pass, with ASan and UBSan too, which don't have much to watch here: everything happens inside `heap`. gcov says that three lines are left without running: line 87, which is only used when a test fails, and two cases that no test has visited, lines 55 and 62 (exercise 6).
 
@@ -626,16 +626,16 @@ void *realloc(void *p, size_t n) {
 ```
 
 ```{anywidget} ../widgets/rendimiento.mjs
-{"archivo":"datos/rendimiento/27-tu-malloc-6.json","config":{"etiqueta":"free","idea":"The Don Quixote program gives the same with this malloc, but it takes several times as long. Nearly all the time goes on free, going through the free list to find each block's place: the list is linked, and each step misses in the cache.","titulo":"Your malloc against glibc's","todo":true,"lineas":[48,50],"ejecuciones":[{"nombre":"Your malloc","opciones":["words.c"]},{"nombre":"glibc's","opciones":["words.c","-DGLIBC"]}],"notas":{"1":"Line 50 moves along the list about 87 million times, and nearly always misses in the cache: the free chunks are spread over the 16 MiB of the heap.","2":"With <code>-DGLIBC</code>, this file is left empty, and the program uses the usual <code>malloc</code>."}}}
+{"archivo":"datos/rendimiento/27-tu-malloc-6.json","config":{"etiqueta":"free","idea":"The Don Quixote program gives the same result with this malloc, but it takes several times as long. Nearly all the time is spent in free, going through the free list to find each block's place: the list is linked, and each step misses in the cache.","titulo":"Your malloc against glibc's","todo":true,"lineas":[48,50],"ejecuciones":[{"nombre":"Your malloc","opciones":["words.c"]},{"nombre":"glibc's","opciones":["words.c","-DGLIBC"]}],"notas":{"1":"Line 50 moves along the list about 87 million times, and nearly always misses in the cache: the free chunks are spread over more than 2 MiB, and the L1 only holds 32 KiB.","2":"With <code>-DGLIBC</code>, this file is left empty, and the program uses the usual <code>malloc</code>."}}}
 ```
 
-This time the functions aren't called `my_malloc` and `my_free`: they are called `malloc`, `free`, `calloc` and `realloc`. glibc allows it. Its manual says that, to replace its `malloc` with another one, it is enough to provide those four functions, and that in a program that uses the dynamic library the program's own functions replace the library's everywhere, inside the library itself too. So the whole program uses them: the code in `words.c`, which is the program from section 4 of chapter 26 with a time measurement at the end, and also `fopen`, `printf` or `strdup`, which allocate memory on the inside.
+This time the functions aren't called `my_malloc` and `my_free`: they are called `malloc`, `free`, `calloc` and `realloc`. glibc allows it. Its manual says that, to replace its `malloc` with another one, it is enough to provide those four functions, and that in a program that uses the dynamic library the program's own functions replace the library's everywhere, inside the library itself too. So the whole program uses them: the code in `words.c`, which is the program from section 4 of chapter 26 with a time measurement at the end, and also `fopen`, `printf` or `strdup`, which allocate memory internally.
 
-The allocator is in a separate file, and GCC compiles it and links it with `words.c`, like `twice.c` in section 5 of chapter 17. It doesn't need a `.h` of its own: its functions have the same names as the ones in `<stdlib.h>`, and the declarations in that file are good for them.
+The allocator is in a separate file, and GCC compiles it and links it with `words.c`, like `twice.c` in section 5 of chapter 17. It doesn't need a `.h` of its own: its functions have the same names as the ones in `<stdlib.h>`, and the declarations in that file work for them.
 
-The heap is now 16 MiB, 1,048,576 units. With an initial value, the array would be in `.data`, and the executable would weigh 16 MB: that is why it doesn't have one, it is in `.bss`, and the first call to `malloc` prepares it. `calloc` uses `ckd_mul`, from C23 (`<stdckdint.h>`), which multiplies and says whether the result doesn't fit: if somebody asks for so many elements that their size is too big for `size_t`, it returns `NULL` instead of allocating a block that is too small.
+The heap is now 16 MiB, 1,048,576 units. With an initial value, the array would be in `.data`, and the executable would take up 16 MB. That is why it doesn't have one: it is in `.bss`, and the first call to `malloc` prepares it. `calloc` uses `ckd_mul`, from C23 (`<stdckdint.h>`), which multiplies and says whether the result doesn't fit: if somebody asks for so many elements that their size is too big for `size_t`, it returns `NULL` instead of allocating a block that is too small.
 
-The program prints exactly the same with both `malloc`: the allocator works. But it takes several times as long, and Cachegrind says why. Three out of every four instructions in the whole program are in `free`, in the three lines that go through the free list looking for each block's place. At the end, `clear` frees the 22,943 words in the order of the table, which isn't that of the addresses, and the list fills up with loose holes: each `free` goes through it from the beginning. That makes about 87 million steps, and each one reads the header of another chunk, far from the previous one: it is the linked list from chapter 25, and nearly every step misses in the cache.
+The program prints exactly the same with both `malloc`s: the allocator works. But it takes several times as long, and Cachegrind says why. Three out of every four instructions in the whole program are in `free`, in the three lines that go through the free list looking for each block's place. At the end, `clear` frees the 22,943 words in the order of the table, which isn't that of the addresses, and the list fills up with loose holes: each `free` goes through it from the beginning. That makes about 87 million steps, and each one reads the header of another chunk, in another cache line: it is the linked list from chapter 25, and nearly every step misses in the cache.
 
 glibc's `malloc` doesn't go through anything when it frees: it leaves the block in the tcache, one list per size, and takes it out of there at the next allocation of the same size (chapter 20). It is faster, at the price of not joining right away. A `free` that doesn't go through the list is easy to write (exercise 8), and changes what you lose.
 
@@ -670,7 +670,7 @@ Checked with Python 3.13 and Rust 1.97. In Python, `sys._debugmallocstats()` pri
 
 ## What is still missing
 
-The book ends here, but something is still missing, and it is missing from all of C. In every chapter, somebody had to remember to free each block, once and only once, and not to use it afterward. When they forgot, what happened was what you saw in chapters 19 and 23: leaks, blocks used after being freed, broken heaps like the one in section 4. What if the language took care of freeing? C++ does it with destructors: each object frees what is its own when its block ends. Rust goes further, and the compiler doesn't let you use a block after freeing it. They are the next books in this collection: [C++](https://cpp.antonychanes.com) and [Rust](https://rust.antonychanes.com) (in Spanish).
+The book ends here, but something is still missing, and it is missing from all of C. In every chapter, somebody had to remember to free each block, once and only once, and not to use it afterward. When they forgot, what happened was what you saw in chapters 19 and 23: leaks, blocks used after being freed, broken heaps like the one in section 4. What if the language took care of freeing? C++ does it with destructors: each object frees what it owns when its block ends. Rust goes further, and the compiler doesn't let you use a block after freeing it. They are the next books in this collection: [C++](https://cpp.antonychanes.com) and [Rust](https://rust.antonychanes.com) (in Spanish).
 
 ## Exercises
 
@@ -707,8 +707,8 @@ The book ends here, but something is still missing, and it is missing from all o
    }
    ```
 
-   it goes right after the `while` loop. The second condition finds a block that had already been joined with the chunk in front.
-5. `my_calloc(SIZE_MAX / 2, 4)` returns `NULL`: `ckd_mul` says that the product doesn't fit in `size_t`. Without that check, the multiplication would wrap around, the result would be a small number, and `my_calloc` would return a block much smaller than requested.
+   The check goes right after the `while` loop. The second condition finds a block that had already been joined with the chunk in front.
+5. `my_calloc(SIZE_MAX / 2, 4)` returns `NULL`: `ckd_mul` says that the product doesn't fit in `size_t`. Without that check, the multiplication would wrap around to 18,446,744,073,709,551,612. When `my_malloc` rounded that up, it would wrap around again and hand out a single unit, just the header, and `memset` would kill the program.
 
    ```c
    void *my_calloc(size_t n, size_t size) {

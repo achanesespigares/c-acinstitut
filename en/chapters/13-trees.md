@@ -9,7 +9,7 @@ subtitle: Two arrows per node
 
 ## Starting point
 
-In the game of guessing a number from 1 to 100, whoever asks well doesn't say “is it 1? is it 2?”. They say “is it greater than 50?”. With each answer they rule out half of the numbers left, and in seven questions at most they have it.
+In the game of guessing a number from 1 to 100, a good player doesn't say “is it 1? is it 2?”. They say “is it greater than 50?”. With each answer they rule out half of the numbers left, and in seven questions at most they have it.
 
 The questions form a path that forks: if it is greater, one way; if it is less, the other. Each question leads to two more.
 
@@ -19,7 +19,7 @@ Searching a linked list means going through it: with a million nodes, up to a mi
 
 ## The idea
 
-A **binary tree** is a structure of nodes in which each node has two arrows: to its **left** child and to its **right** child. The first one is the **root**, and the nodes without children are the **leaves**.
+A **binary tree** is a structure of nodes in which each node has two arrows: to its **left** child and to its **right** child. The first node is the **root**, and the nodes without children are the **leaves**.
 
 ```c
 struct tree {
@@ -29,7 +29,7 @@ struct tree {
 };
 ```
 
-In a **binary search tree**, everything that hangs to the left of a node is less than it, and everything that hangs to the right, greater or equal. So, when you search, each node asks the question from the game: less or greater?
+In a **binary search tree**, everything that hangs to the left of a node is less than it, and everything that hangs to the right is greater than or equal to it. So, when you search, each node asks the question from the game: less or greater?
 
 ## Building it
 
@@ -91,9 +91,9 @@ int main(void) {
 {"archivo":"datos/trazas/13-arboles-1.json","config":{"etiqueta":"inserting","idea":"To insert, you go down from the root: to the left if the value is less, to the right if not, until you find a gap.","titulo":"Five values, one tree"}}
 ```
 
-The 50 arrives at an empty tree and becomes the root. The 30 is less than 50: it goes down to the left, finds `NULL` and stays there. The 70, to the right. The 20: less than 50, less than 30, to the left of the 30. The 40: less than 50 but greater than 30, to the right of the 30. Line 40 prints `50 30 70`: the root and its two children.
+The 50 arrives at an empty tree and becomes the root. The 30 is less than 50: it goes down to the left, finds `NULL` and stays there. The 70 goes to the right. The 20: less than 50, less than 30, to the left of the 30. The 40: less than 50 but greater than 30, to the right of the 30. Line 40 prints `50 30 70`: the root and its two children.
 
-Look at the stack in the viewer while the 40 is being inserted: there are three frames of `insert` one on top of another, one per level of the tree. The one on top gets `NULL`, creates the node and returns it. On the way back, each frame below stores what the one above returns in its `left` or its `right` (lines 21 and 23) and returns itself. Only the `right` of the 30 really changes; the others store the arrow they already had.
+Look at the stack in the viewer while the 40 is being inserted: there are three frames of `insert` one on top of another, one per level of the tree. The one on top gets `NULL`, creates the node and returns it. On the way back, each frame below stores what the one above returns in its `left` or its `right` (lines 21 and 23) and returns its own node. Only the `right` of the 30 really changes; the others store the arrow they already had.
 
 Each node takes up 24 bytes: the `int`, 4 of padding and two pointers. On the heap, each one has its two arrows, or `NULL` if it doesn't have that child.
 
@@ -238,11 +238,11 @@ int main(void) {
 {"archivo":"datos/trazas/13-arboles-3.json","config":{"etiqueta":"in order","idea":"Left, node, right: in a search tree, this traversal visits the values from least to greatest.","titulo":"A tree that comes out sorted"}}
 ```
 
-It prints `10 20 30 40 60`, sorted, even though they were inserted in a jumble. It is the rule of the search tree: everything to the left of a node is less than it, so it comes out earlier, and everything to the right, later.
+It prints `10 20 30 40 60`, sorted, even though they were inserted out of order. It is the rule of the search tree: everything to the left of a node is less than it, so it comes out earlier, and everything to the right comes out later.
 
 `in_order` goes down to the left as far as the 10, which has no children: it prints it and goes back to the 20, which prints itself and goes down to its right, the 30. And so it goes up and down. The stack in the viewer grows and shrinks with the shape of the tree: it never has more frames of `in_order` than there are levels, plus one for the `NULL` of the leaves.
 
-If you change the order of the three lines you get the other two traversals: the node before its children (**preorder**) or after them (**postorder**). `release` is a postorder.
+If you change the order of the three lines you get the other two traversals: the node before its children (**preorder**) or after them (**postorder**). `release` is a postorder traversal.
 
 ### 4 · A tree that is a list
 
@@ -309,12 +309,12 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/13-arboles-4.json","config":{"etiqueta":"degenerate","idea":"If the values arrive already sorted, each one goes to the right of the previous one: the tree turns into a list, and searching means going through it once more.","titulo":"Five levels for five nodes"}}
+{"archivo":"datos/trazas/13-arboles-4.json","config":{"etiqueta":"degenerate","idea":"If the values arrive already sorted, each one goes to the right of the previous one: the tree turns into a list, and searching is back to going through all of it.","titulo":"Five levels for five nodes"}}
 ```
 
 It prints `3 5`. In `good`, the 30 is the root, with the 20 and the 40 below it, and the 10 and the 50 on the third level. In `bad`, each number is greater than all the previous ones, so it always goes to the right of the last one: 10, 20, 30, 40, 50, a row. In the viewer, the nodes of `bad` all have `left` set to `NULL` and their `right` leads to the next one. It is a linked list with an extra arrow that is never used.
 
-It is a **degenerate** tree, and searching it costs as much as searching a list. And data that arrives already sorted is very common: dates, student numbers. That is why real trees, like the ones in databases, **rebalance** themselves when you insert: they rotate a few nodes so that no branch gets too long.
+It is a **degenerate** tree, and searching it costs as much as searching a list. And data that arrives already sorted is very common: dates, student numbers. That is why real trees **rebalance** themselves when you insert: some rotate a few nodes and others, like the ones in databases, split the nodes that are full, so that no branch gets too long.
 
 ### 5 · Look before you go in
 
@@ -378,7 +378,7 @@ int main(void) {
 
 With the 40, `a` goes down from the 50 to the 30, and from the 30 to its right, which is `NULL`. The condition on line 36 is checked again, and the first thing it does is read `a->value`: the value of a node at address 0. `SIGSEGV`.
 
-The check `a != NULL` is there, but it comes too late. `&&` looks at its conditions from left to right and stops as soon as one is false: it is the short-circuiting from chapter 4. Written the other way around, `a != NULL && a->value != x`, if `a` is `NULL` the first one is already false and `a->value` is never read. With pointers, you first check that it isn't `NULL`, and then you go in.
+The check `a != NULL` is there, but it comes too late. `&&` looks at its conditions from left to right and stops as soon as one is false: it is the short-circuit evaluation from chapter 4. Written the other way around, `a != NULL && a->value != x`, if `a` is `NULL` the first one is already false and `a->value` is never read. With pointers, you first check that it isn't `NULL`, and then you go in.
 
 ::::{div}
 :class: afondo
@@ -485,11 +485,11 @@ A balanced tree finds any value among a million in about 20 steps. It is much be
 
 1. **Drawing.** Draw the tree you get when you insert 8, 3, 10, 1, 6, 14 and 4, in that order. What does the in-order traversal print? What is its height?
 
-2. **The minimum.** Write `int minimum(const struct tree *a)`, without recursion, for a tree that isn't empty. Where is the minimum always? And the maximum?
+2. **The minimum.** Write `int minimum(const struct tree *a)`, without recursion, for a tree that isn't empty. Where do you always find the minimum? And the maximum?
 
 3. **Counting.** Write a recursive `int count(const struct tree *a)` that returns how many nodes a tree has.
 
-4. **The other two traversals.** With the tree in section 3, what do the preorder and the postorder print?
+4. **The other two traversals.** With the tree in section 3, what do the preorder and postorder traversals print?
 
 5. **How many questions.** How many steps, at most, does a search take in a balanced tree of 1,000,000 nodes? And in a degenerate one?
 
@@ -505,7 +505,7 @@ A balanced tree finds any value among a million in about 20 steps. It is much be
 ## Answers
 
 1. The root is the 8. To its left, the 3, with the 1 to the left and the 6 to the right; the 4 hangs to the left of the 6. To the right of the 8, the 10, with the 14 to its right. In order: `1 3 4 6 8 10 14`. Height 4: 8, 3, 6, 4.
-2. `int minimum(const struct tree *a) { while (a->left != NULL) a = a->left; return a->value; }`. You always find the minimum by going down to the left until you can't go any further; the maximum, by going down to the right.
+2. `int minimum(const struct tree *a) { while (a->left != NULL) a = a->left; return a->value; }`. You always find the minimum by going down to the left until you can't go any further, and the maximum by going down to the right.
 3. `int count(const struct tree *a) { if (a == NULL) return 0; return 1 + count(a->left) + count(a->right); }`. With the tree in section 1, 5.
 4. Preorder, the node before its children: `40 20 10 30 60`. Postorder, after them: `10 30 20 60 40`.
 5. 20 steps: 2²⁰ − 1 = 1,048,575 nodes fit in 20 levels. In a degenerate one, up to 1,000,000.
@@ -514,5 +514,5 @@ A balanced tree finds any value among a million in about 20 steps. It is much be
 ::::{div}
 :class: afondo
 7. With two children, the minimum of the right subtree is the next one in order: if you put it in the place of the erased one, the rule still holds. When you erase the 30 from the tree in section 1, the 40 takes its place, and the in-order traversal ends up as `20 40 50 70`. The complete solution, checked, is in [`checks/13-trees-g.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/en/checks/13-trees-g.c), in the book's repository.
-8. `int is_search_tree(const struct tree *a, int min, int max) { if (a == NULL) return 1; if (a->value < min || a->value > max) return 0; return is_search_tree(a->left, min, a->value - 1) && is_search_tree(a->right, a->value, max); }`, and you call it with `INT_MIN` and `INT_MAX`, from `<limits.h>`. Comparing with the children isn't enough: in a tree with root 50, a 30 to its left and a 60 to the right of the 30, each node follows the rule with its children, but the 60 is to the left of the 50.
+8. `int is_search_tree(const struct tree *a, long min, long max) { if (a == NULL) return 1; if (a->value < min || a->value > max) return 0; return is_search_tree(a->left, min, a->value - 1L) && is_search_tree(a->right, a->value, max); }`, and you call it with `INT_MIN` and `INT_MAX`, from `<limits.h>`. The limits are `long` so that the subtraction doesn't overflow if a value is `INT_MIN`. Comparing with the children isn't enough: in a tree with root 50, a 30 to its left and a 60 to the right of the 30, each node follows the rule with its children, but the 60 is to the left of the 50.
 ::::

@@ -9,7 +9,7 @@ subtitle: The whole of Don Quixote, word by word
 
 ## Starting point
 
-The five parts of the book have taught C piece by piece: memory, data structures, what happens on the inside, and the tools for debugging, watching, testing and measuring. Each chapter used small programs, made to teach a single idea.
+The five parts of the book have taught C piece by piece: memory, data structures, what happens internally, and the tools for debugging, watching, testing and measuring. Each chapter used small programs, made to teach a single idea.
 
 This chapter is the first project: a real program, which brings together nearly all of the above. It reads a whole book, *Don Quixote*, in the original Spanish, and says which words Cervantes uses most.
 
@@ -31,7 +31,7 @@ Before writing a line you have to decide what a word is. Here, a word is a run o
 
 The same project, with the same rules and the same book, is in the Rust, Haskell and Go books of this collection. They all have to print exactly the same numbers.
 
-The text is `textos/quijote.txt`, which is in [this book's repository](https://github.com/achanesespigares/c-acinstitut/blob/main/textos/quijote.txt): *El ingenioso hidalgo don Quijote de la Mancha*, by Miguel de Cervantes (1605 and 1615), which is in the public domain. The transcription is by Joaquín Cuenca Abela and an anonymous volunteer, and it is taken from [Project Gutenberg](https://www.gutenberg.org/ebooks/2000), without its license or its mentions at the beginning and at the end. It is 2,168,288 bytes. To run the programs in this chapter, download it and leave it next to the program.
+The text is `textos/quijote.txt`, which is in [this book's repository](https://github.com/achanesespigares/c-acinstitut/blob/main/textos/quijote.txt): *El ingenioso hidalgo don Quijote de la Mancha*, by Miguel de Cervantes (1605 and 1615), which is in the public domain. The transcription is by Joaquín Cuenca Abela and an anonymous volunteer, and it is taken from [Project Gutenberg](https://www.gutenberg.org/ebooks/2000), without the Project Gutenberg license and notices at the beginning and at the end. It is 2,168,288 bytes. To run the programs in this chapter, download it and put it in the same folder as the program.
 
 :::{note} Why in Spanish
 We count the words of the original, and not of a translation, for two reasons: it is the same file for all the books in the collection, so the results can be compared, and its accented letters take up two bytes each, which is just what section 2 needs. You don't have to know Spanish: whenever a word matters, its meaning is next to it.
@@ -39,7 +39,7 @@ We count the words of the original, and not of a translation, for two reasons: i
 
 ## Building it
 
-The first three sections build the pieces with short texts, and the usual viewer shows the memory step by step. The fourth puts them together and reads the whole book, watched by ASan and Valgrind (chapter 23). The fifth tests the pieces (chapter 24), and the sixth, In depth, measures the table with Cachegrind (chapter 25).
+The first three sections build the pieces with short pieces of text, and the usual viewer shows the memory step by step. The fourth puts them together and reads the whole book, watched by ASan and Valgrind (chapter 23). The fifth tests the pieces (chapter 24), and the sixth, In depth, measures the table with Cachegrind (chapter 25).
 
 ### 1 · Reading a whole file
 
@@ -89,16 +89,16 @@ int main(void) {
 {"archivo":"datos/trazas/26-palabras-1.json","config":{"etiqueta":"realloc","idea":"fread fills the block; when no more fits, realloc doubles it: 16, 32 and 64 bytes. At the end 3 are left over, and the text has no \\0: that is why you need size.","titulo":"Reading without knowing how much"}}
 ```
 
-You don't know beforehand how much space the file takes up. `read_all` starts with a small block, and `fread` fills it as much as it can. If it fills the whole of it, there may be more file left: `realloc` doubles the block (chapter 10), and the loop goes on reading where it had stopped, at `t + n`. When `fread` returns 0, the file has ended.
+You don't know beforehand how much space the file takes up. `read_all` starts with a small block, and `fread` fills it as much as it can. If it fills it completely, there may be more of the file left: `realloc` doubles the block (chapter 10), and the loop keeps reading from where it left off, at `t + n`. When `fread` returns 0, the file has ended.
 
-The file `mancha.txt` holds the famous beginning of the book, “En un lugar de la Mancha, de cuyo nombre no quiero acordarme”: “In a village of La Mancha, the name of which I have no desire to call to mind”, in John Ormsby's translation. Here the block goes from 16 to 32 bytes, and from 32 to 64: two `realloc`, and 3 bytes are left over. The first time, the block doesn't fit where it is, and `realloc` moves it somewhere else; the second time, it fits, and it stays. In the program for the whole book, `CAP` is 4096: for the 2,168,288 bytes of *Don Quixote*, the block doubles ten times, up to 4 MiB. Doubling, instead of adding a fixed piece each time, keeps the copies made by `realloc` few even if the file is big.
+The file `mancha.txt` holds the famous beginning of the book, “En un lugar de la Mancha, de cuyo nombre no quiero acordarme”: “In a village of La Mancha, the name of which I have no desire to call to mind”, in John Ormsby's translation. Here the block goes from 16 to 32 bytes, and from 32 to 64: two `realloc` calls, and 3 bytes are left over. The first time, the block doesn't fit where it is, and `realloc` moves it somewhere else; the second time, it fits, and it stays. In the program for the whole book, `CAP` is 4096: for the 2,168,288 bytes of *Don Quixote*, the block doubles ten times, up to 4 MiB. Doubling, instead of adding a fixed piece each time, keeps the copies made by `realloc` few even if the file is big.
 
 The text doesn't end in `'\0'`: it isn't a string, it is bytes. That is why `read_all` also returns how many it has read, in `*size`, and `printf` prints exactly those with `%.*s`.
 
 ### 2 · What a letter is in UTF-8
 
 :::{tip} Predict
-The text is `"¡Él, SEÑOR!"` (“Him, sir!”, in capitals). How many words will come out, and what will they look like?
+The text is `"¡Él, SEÑOR!"` (“Him, SIR!”). How many words will you get, and what will they look like?
 :::
 
 ```c
@@ -157,7 +157,7 @@ The text is in **UTF-8**, the most widely used way of storing text. Each letter 
 
 That is what `letter` looks at. If the byte is a letter from `a` to `z` or from `A` to `Z`, the letter takes up 1 byte. If it is `0xC3` followed by a byte from `0x80` to `0xBF`, it takes up 2, except for two cases that aren't letters: `×` (`0xC3 0x97`) and `÷` (`0xC3 0xB7`). Everything else, 0: `¡` is two bytes that start with `0xC2`, and the dash `—`, three that start with `0xE2`.
 
-Turning letters into lowercase is adding too. For a letter from `A` to `Z`, `'a' - 'A'`, 32. For a two-byte one, the capitals have the second byte between `0x80` and `0x9E`, and their lowercase letter is 0x20 further on: `É`, `0xC3 0x89`, becomes `é`, `0xC3 0xA9`.
+Turning letters into lowercase is adding too. For a letter from `A` to `Z`, `'a' - 'A'`, 32. For a two-byte one, a capital has its second byte between `0x80` and `0x9E`, and its lowercase letter is 0x20 further on: `É`, `0xC3 0x89`, becomes `é`, `0xC3 0xA9`.
 
 The words in this text are `él` and `señor`. These rules work for *Don Quixote*, which only has letters like these: they are no good for Greek or Russian, for example (section 7).
 
@@ -456,11 +456,11 @@ int main(void) {
 {"archivo":"datos/vigilancia/26-palabras-4.json","config":{"etiqueta":"the book","idea":"383,633 words, 22,943 different ones, and the most frequent is “que” (“that”). ASan finds nothing, and Valgrind counts as many frees as allocations.","titulo":"The whole of Don Quixote","ejecuciones":["sin","asan","valgrind"],"notas":{"sin":"The first ten are short words, the kind that join the others: “que” (that), “de” (of), “y” (and), “la” (the)… “don” is number 17, with 2714 times.","valgrind":"More than 45,000 allocations: nearly all of them, two for each different word, the entry and its copy with <code>strdup</code>. They all have their <code>free</code>."}}}
 ```
 
-`main` puts the pieces together. It reads the book, takes out the words one by one with `next_word` and counts them. Then it copies the 22,943 entries of the table to an array, `all`, and sorts it with `qsort`. `compare` puts the most frequent word first and, if two appear the same number of times, the one that goes first according to `strcmp`. That way the order doesn't depend on what the table is like on the inside, and the other languages can give exactly the same.
+`main` puts the pieces together. It reads the book, gets the words one by one with `next_word` and counts them. Then it copies the pointers to the 22,943 entries of the table to an array, `all`, and sorts it with `qsort`. `compare` puts the most frequent word first and, if two appear the same number of times, the one that goes first according to `strcmp`. That way the order doesn't depend on what the table is like on the inside, and the other languages can give exactly the same result.
 
-The winner is `que` (“that”, “which”), with 20,769 times, followed by `de` (“of”) and `y` (“and”). They are the words that join the others, and in any book in Spanish they come out first. To find the characters you have to look further down (exercise 2).
+The winner is `que` (“that”, “which”), which appears 20,769 times, followed by `de` (“of”) and `y` (“and”). They are the words that join the others, and in any book in Spanish they come first. To find the people in the story you have to look further down (exercise 2).
 
-ASan finds nothing, and Valgrind says that all the blocks have been freed: no leaks are possible. Each `malloc`, `calloc`, `realloc` and `strdup` has its `free`, in `clear` or at the end of `main`.
+ASan finds nothing, and Valgrind says that all the blocks have been freed: no leaks are possible. Each `malloc`, `calloc`, `realloc` and `strdup` has its `free`, in `grow`, in `clear` or at the end of `main`.
 
 ### 5 · Testing the pieces
 
@@ -753,12 +753,12 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/rendimiento.mjs
-{"archivo":"datos/rendimiento/26-palabras-6.json","config":{"etiqueta":"table","idea":"With 1024 fixed buckets, each bucket has about 22 words, and each search goes through many of them: strcmp runs ten times as many instructions and misses nearly twenty times as often in the cache.","titulo":"To grow or not to grow","lineas":[83,112],"ejecuciones":[{"nombre":"The table grows"},{"nombre":"Fixed, 1024 buckets","opciones":["-DGROWS=0","-DINITIAL=1024"]}],"notas":{"1":"The table ends up with 32,768 buckets, and nearly all of them have one word or none. Line 83, the one with the hash, takes more instructions than the search.","2":"With 1024 buckets, each search goes through a list of about 22 entries, each one in a different place on the heap: it is the linked list from chapter 25."}}}
+{"archivo":"datos/rendimiento/26-palabras-6.json","config":{"etiqueta":"table","idea":"With 1024 fixed buckets, each bucket has about 22 words, and each search goes through many of them: strcmp runs ten times as many instructions and misses nearly twenty times as often in the cache.","titulo":"To grow or not to grow","lineas":[83,112],"ejecuciones":[{"nombre":"The table grows"},{"nombre":"Fixed, 1024 buckets","opciones":["-DGROWS=0","-DINITIAL=1024"]}],"notas":{"1":"The table ends up with 32,768 buckets, and most of them have one word or none. Line 83, the one with the hash, takes more instructions than the search.","2":"With 1024 buckets, each search goes through a list of about 22 entries, each one in a different place on the heap: it is the linked list from chapter 25."}}}
 ```
 
-With `-DGROWS=0 -DINITIAL=1024`, the table starts with 1024 buckets and never grows. There are about 22 words in each bucket, and each search compares its way along its list with `strcmp`. Line 112, the one with `strcmp`, goes from about 4 million instructions to more than 41 million, and from about 229,000 cache misses to more than 4 million: each entry of the list is in a different place on the heap, as in section 4 of chapter 25. Counting takes quite a bit longer.
+With `-DGROWS=0 -DINITIAL=1024`, the table starts with 1024 buckets and never grows. There are about 22 words in each bucket, and each search works its way along its list, comparing with `strcmp`. Line 112, the one with `strcmp`, goes from about 4 million instructions to more than 41 million, and from about 229,000 cache misses to more than 4 million: each entry of the list is in a different place on the heap, as in section 4 of chapter 25. Counting takes quite a bit longer.
 
-Growing has a cost too: each time, `grow` calculates the hash of all the words there are again. That is why line 83 runs more instructions in the table that grows. But since the size doubles, it only grows 15 times, and in total it costs much less than searching in long lists.
+Growing has a cost too: each time, `grow` recalculates the hash of every word in the table. That is why line 83 runs more instructions in the table that grows. But since the size doubles, it only grows 15 times, and in total it costs much less than searching in long lists.
 
 ### 7 · Beyond this book
 
@@ -786,7 +786,7 @@ Checked with Python 3.13 and Rust 1.97: with *Don Quixote*, both print exactly t
 
 - Chapters 10, 14, 15 and 16 provided the pieces: `realloc`, the hash table, `qsort` and files.
 - Chapters 23, 24 and 25 provided the tools: the sanitizers and Valgrind, the tests, and Cachegrind for measuring.
-- The books on [Rust](https://rust.antonychanes.com/capitulos/palabras), [Haskell](https://haskell.antonychanes.com) and [Go](https://go.antonychanes.com) (in Spanish) do the same project, with the same book and the same output.
+- The books on [Rust](https://rust.antonychanes.com/capitulos/palabras), [Haskell](https://haskell.antonychanes.com) and [Go](https://go.antonychanes.com) (in Spanish) do the same project, with the same book and the same results.
 
 ## What is still missing
 
@@ -794,9 +794,9 @@ The program calls `malloc` and its companions more than 45,000 times, and it has
 
 ## Exercises
 
-1. **The first twenty.** Change the 10 in `main` to a 20. Which words come out from 11 to 20?
+1. **The first twenty.** Change the 10 in `main` to a 20. Which words are numbers 11 to 20?
 
-2. **The characters.** Write a function `long times(struct table *t, const char *word)` that looks up a word in the table and says how many times it appears, or 0. How many times do `quijote`, `sancho`, `dulcinea` and `rocinante` (his horse) appear?
+2. **The people in the story.** Write a function `long times(struct table *t, const char *word)` that looks up a word in the table and says how many times it appears, or 0. How many times do `quijote`, `sancho`, `dulcinea` and `rocinante` (Don Quixote's horse) appear?
 
 3. **Only once.** How many different words appear only once in the whole book?
 
@@ -827,7 +827,7 @@ The program calls `malloc` and its companions more than 45,000 times, and it has
    }
    ```
 3. 11,151, nearly half of the 22,943 different ones. It happens in nearly any long text: many words appear only once.
-4. `wc` says 383,630, very close to our 383,633, but by chance. For `wc`, a word is everything between spaces: `—dijo` (“he said”, with the dash that opens a line of dialogue) or a word with a hyphen are just one, and a number counts too. The two ways of counting go wrong in different places, and they nearly cancel out.
+4. In a UTF-8 terminal, as nearly all are today, `wc` says 386,614, about 3,000 more than our 383,633. For `wc`, a word is everything between spaces, so it also counts the numbers and nearly 3,000 dashes that stand alone. `—dijo` (“he said”, with the dash that opens a line of dialogue) is just one word for it, and so is `contento,que`, which has no space after the comma. With `LC_ALL=C wc -w quijote.txt` it doesn't count the loose dashes, and says 383,630: very close to ours, but by chance.
 5. 15 times, from 1 to 32,768 buckets. Starting with 1024, it grows 5 times, up to the same 32,768.
 6. It counts one word, and `first_word` returns 63 letters `a`: `next_word` stores at most `MAX_WORD - 1` bytes and the `'\0'`, and skips the rest of the word. Both tests pass. The longest word in *Don Quixote*, `bienintencionadamente` (“with good intentions”), has 21 bytes.
 

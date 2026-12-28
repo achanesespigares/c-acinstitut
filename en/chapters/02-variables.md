@@ -28,7 +28,7 @@ int age = 17;
 The type, `int`, decides three things:
 
 1. **How many bytes it takes up.** An `int` takes up 4.
-2. **Which values fit.** About 4,300 million different values fit in 4 bytes.
+2. **Which values fit.** 4 bytes can hold about 4.3 billion different values.
 3. **How those bytes are read.** The same bytes mean one thing in an `int` and another in a `float`.
 
 A function's variables live in its frame on the stack, and each one has its address. The `sizeof` operator says how many bytes a variable or a type takes up.
@@ -38,7 +38,7 @@ A function's variables live in its frame on the stack, and each one has its addr
 ### 1 · One variable
 
 :::{tip} Predict
-`age` is 17. Which bytes are in memory? And when it is 18?
+`age` is 17. Which bytes are in memory? And what about when it is 18?
 :::
 
 ```c
@@ -61,9 +61,9 @@ Before line 4, `age` already has its spot in the frame of `main`: 4 bytes at a s
 
 Afterward, the bytes are `11 00 00 00`. They are in **hexadecimal**, base 16, with two digits per byte: `11` in hexadecimal is 1 · 16 + 1 = 17. The other three bytes are zeros. With `age = age + 1` the first one changes: `12`, which is 18.
 
-The `=` sign in C isn't the equals sign of mathematics: it is an order. “Calculate what is on the right and store it in the variable on the left.” That is why `age = age + 1` makes sense: it reads 17, adds 1 and stores 18 in the same spot.
+The `=` sign in C isn't the equals sign of mathematics: it is an instruction. “Calculate what is on the right and store it in the variable on the left.” That is why `age = age + 1` makes sense: it reads 17, adds 1 and stores 18 in the same spot.
 
-### 2 · Every type, its size
+### 2 · Each type has its size
 
 C has types for integers of several sizes, for numbers with decimals and for true or false.
 
@@ -104,11 +104,11 @@ int main(void) {
 {"archivo":"datos/trazas/02-variables-2.json","config":{"etiqueta":"sizeof","idea":"Each type takes up a fixed number of bytes, and each variable has its spot in the function's frame.","titulo":"Seven types"}}
 ```
 
-All together they add up to 1 + 2 + 4 + 8 + 4 + 8 + 1 = 28 bytes. Each type has its own format in `printf`: `%ld` for a `long`, and `%.2f` or `%.15f` to print a number with 2 or with 15 decimals. Notice three details of the program, too.
+All together they add up to 1 + 2 + 4 + 8 + 4 + 8 + 1 = 28 bytes. Each type has a format in `printf`: `%ld` for a `long`, and `%.2f` or `%.15f` to print a number with 2 or with 15 decimals. Notice three details of the program, too.
 
 - `1'702'814` is the population of Barcelona on January 1, 2024, according to the city register, written with **digit separators**. The apostrophe doesn't change the number: it only makes it easier to read. It is new in C23.
 - `2.5f` has an `f` to make it a `float`. Without it, `2.5` would be a `double`.
-- `bool`, `true` and `false` have been words of C since C23. Before that, you had to write `#include <stdbool.h>`. `printf` prints `true` as 1, because to C a `bool` is a number that can only be 0 or 1.
+- `bool`, `true` and `false` have been C keywords since C23. Before that, you had to write `#include <stdbool.h>`. `printf` prints `true` as 1, because to C a `bool` is a number that can only be 0 or 1.
 
 ### 3 · A `char` is a number
 
@@ -156,7 +156,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/02-variables-4.json","config":{"etiqueta":"overflow","idea":"256 values fit in a byte. Past the last one, you start again from 0, like the odometer of an old car.","titulo":"A byte that wraps around"}}
+{"archivo":"datos/trazas/02-variables-4.json","config":{"etiqueta":"overflow","idea":"A byte can hold 256 different values. Past the last one, you start again from 0, like the odometer of an old car.","titulo":"A byte that wraps around"}}
 ```
 
 254 is `fe`; 255 is `ff`, the full byte. And 255 + 1 is 256, which needs a ninth bit. There is no room for it, so it is lost, and `00` is left. C doesn't warn you or stop the program: unsigned types wrap around, and that is written in the standard.
@@ -186,7 +186,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/02-variables-5.json","config":{"etiqueta":"float and double","idea":"A float or a double stores the binary number closest to the one you write, not that number. With more bytes, closer.","titulo":"The 0.1 that is really stored"}}
+{"archivo":"datos/trazas/02-variables-5.json","config":{"etiqueta":"float and double","idea":"A float or a double stores the binary number closest to the one you write, not that number. With more bytes, it gets closer.","titulo":"The 0.1 that is really stored"}}
 ```
 
 Below the bytes of each variable, the viewer gives the number they store **exactly**. The `float`, with 4 bytes, stores 0.100000001490116…, and goes wrong at the ninth decimal digit. The `double`, with 8 bytes, stores 0.1000000000000000055…, and goes wrong at the eighteenth. Neither of them stores 0.1.
@@ -223,7 +223,7 @@ int main(void) {
 
 `m` and `u` have the **same bytes**, `ff ff ff ff`. Read as an `unsigned int` they are 4,294,967,295, the biggest number that fits in 4 bytes. Read as an `int` they are −1. Signed integers use **two's complement**: the highest bit counts as −2³¹ instead of +2³¹. Since C23, the standard requires it: before that, a compiler could store negative numbers in another way.
 
-Look, too, at the addresses in section 2. GCC hasn't placed the variables in the order in which they are written. Each one is at an address that is a multiple of its size, and between them there isn't a single loose byte: the two 1-byte types, `letter` and `passed`, have ended up together. The standard allows it: where each variable goes is up to the compiler.
+Look, too, at the addresses in section 2. GCC hasn't placed the variables in the order in which they are written. Each one is at an address that is a multiple of its size, and between them there isn't a single wasted byte: the two 1-byte types, `letter` and `passed`, have ended up together. The standard allows it: where each variable goes is up to the compiler.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -233,9 +233,9 @@ Look, too, at the addresses in section 2. GCC hasn't placed the variables in the
 | An integer | `int age = 17;` | `age = 17` | `let age: i32 = 17;` |
 | Who decides the type | You, when you declare it | The value | You, or the compiler infers it |
 | How much room it takes up | 4 bytes | 28 bytes: an object with its type and its reference count (`sys.getsizeof(17)`) | 4 bytes |
-| 255 + 1 in one byte | With `unsigned char`, it gives 0 | There are no fixed bytes: it gives 256 | With `u8`, the program stops: `attempt to add with overflow` |
+| 255 + 1 in one byte | With `unsigned char`, it gives 0 | Integers have no fixed size: it gives 256 | With `u8`, the program stops: `attempt to add with overflow`. If the compiler can see it coming, it doesn't even compile |
 
-Checked with GCC 15.2, Python 3.13 and Rust 1.97 (in Rust, compiling in debug mode, that of `rustc` without `-O`). C and Rust leave the bytes in view, and the type fixes the size. Python hides memory: an integer grows as much as it needs to. Faced with a byte that has no more room, C wraps around without a word and Rust stops and says so.
+Checked with GCC 15.2, Python 3.13 and Rust 1.97 (in Rust, compiling in debug mode, which is what `rustc` uses without `-O`). C and Rust leave the bytes in view, and the type fixes the size. Python hides memory: an integer grows as much as it needs to. Faced with a byte that has no more room, C wraps around without a word and Rust stops and says so.
 :::
 
 ## Connections
@@ -245,7 +245,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97 (in Rust, compiling in debug mo
 
 ## What is still missing
 
-Every variable has an address, and the viewer shows it. But the program doesn't use it for anything yet. Can a program know where its variable is? Can it store that address in another variable and use it to change the first one from far away? It is the most important idea in C, that of pointers, and it comes in chapter 6. Before that, you need to know how types mix in a calculation: chapter 3.
+Every variable has an address, and the viewer shows it. But the program doesn't use it for anything yet. Can a program know where its variable is? Can it store that address in another variable and use it to change the first one from far away? It is the most important idea in C, pointers, and it comes in chapter 6. Before that, you need to know how types mix in a calculation: chapter 3.
 
 ## Exercises
 
@@ -286,5 +286,5 @@ Every variable has an address, and the viewer shows it. But the program doesn't 
 ::::{div}
 :class: afondo
 7. `u` is 4,294,967,295, the biggest `unsigned int`, with the bytes `ff ff ff ff`. Subtracting 1 from 0 wraps around backward. The same bytes in an `int` are −1.
-8. `16777216.0`. With 24 binary digits, between 2²⁴ and 2²⁵ a `float` can only store even numbers. 16,777,217 is exactly halfway between two of them, and it is rounded to the one that ends in an even digit: 16,777,216.
+8. `16777216.0`. With 24 binary digits, between 2²⁴ and 2²⁵ a `float` can only store even numbers. 16,777,217 is exactly halfway between two of them, and a tie goes to the one whose last binary digit, of its 24, is 0: 16,777,216.
 ::::

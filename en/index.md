@@ -5,7 +5,7 @@ subtitle: how your code thinks
 
 A book for learning C by watching how each program thinks: line by line, with its memory in view. (*Mirar y ver* is Spanish for “to look and to see”.) It is the eighth in the collection, after the ones on [Python](https://python.antonychanes.com/en/), [R](https://r.antonychanes.com/en/), Julia, SageMath, Lean 4, MATLAB and [SQL](https://sql.antonychanes.com/en/), and it is made with the same method. Each idea starts from an everyday situation, is built with code and is checked by watching it run.
 
-C is the language underneath nearly everything. The Python and R interpreters, PostgreSQL and the Linux kernel are written, for the most part, in C. And in C there is nothing that hides memory from you. Each variable takes up a few bytes in a particular place, with an address. A pointer is an address stored in another variable. If you ask for memory, you have to give it back. That is why this book shows what the others leave behind the curtain: **the stack**, with a frame for each function call, and **the heap**, with the blocks the program asks for.
+C is the language underneath nearly everything. The Python and R interpreters, PostgreSQL and the Linux kernel are written, for the most part, in C. And in C there is nothing that hides memory from you. Each variable takes up a few bytes in a particular place, with an address. A pointer is an address stored in another variable. If you ask for memory, you have to give it back. That is why this book shows what the others keep behind the curtain: **the stack**, with a frame for each function call, and **the heap**, with the blocks the program asks for.
 
 The whole book uses **GCC 15**, the GNU project's C compiler, with the latest standard C, C23.
 
@@ -14,7 +14,7 @@ The whole book uses **GCC 15**, the GNU project's C compiler, with the latest st
 Like the IB programs, with their standard level and their higher level, this book has **two routes** that live side by side on the same pages.
 
 - The **core route** is the one everyone follows: the idea with a worked example, the program shown line by line and the exercises. It works for class and for learning on your own.
-- The **In depth** sections carry a black label. They explain what the compiler and the system do on the inside, and how professionals work with C. You can skip them without losing the thread.
+- The **In depth** sections carry a black label. They explain what the compiler and the system do internally, and how professionals work with C. You can skip them without losing the thread.
 
 Choose your route here. The whole book remembers your choice, and you can change it whenever you like from any chapter.
 
@@ -24,7 +24,7 @@ Choose your route here. The whole book remembers your choice, and you can change
 
 ## What is in it
 
-Twenty-seven chapters: five parts and two projects at the end, counting the words of the whole of *Don Quixote* and writing your own `malloc`. Start with [How to read this book](chapters/00-how-to-read.md).
+Twenty-seven chapters: five parts and two projects at the end, counting the words in all of *Don Quixote* and writing your own `malloc`. Start with [How to read this book](chapters/00-how-to-read.md).
 
 | Part | Chapters |
 |---|---|
@@ -35,7 +35,7 @@ Twenty-seven chapters: five parts and two projects at the end, counting the word
 | V · Working like a professional | [Debugging with gdb](chapters/22-gdb.md) · [Sanitizers and Valgrind](chapters/23-sanitizers.md) · [Testing a C program](chapters/24-testing.md) · [Performance: the cache and measuring](chapters/25-performance.md) |
 | Projects | [Counting the words of a public-domain book](chapters/26-words.md) · [Writing your own `malloc`](chapters/27-your-malloc.md) |
 
-And the [Lab](chapters/lab.md), for writing your own programs and watching them think in the browser, with an interpreter made for this book and checked against GCC. When it compiles, it tells you the same as GCC and explains it in plain words.
+And the [Lab](chapters/lab.md), for writing your own programs and watching them think in the browser, with an interpreter made for this book and checked against GCC. When it compiles, it tells you the same thing as GCC and explains it in plain words.
 
 :::{note} How to cite this book
 Chanes Espigares, A. (2026). *Mirar y ver · C · cómo piensa tu código* (version 0.1.0). AC Institut. [https://doi.org/10.5281/zenodo.25641602](https://zenodo.org/records/25641602)

@@ -24,13 +24,13 @@ n === 1 ? "Pasa 1 prueba" : "Pasan " + n + " pruebas"⟹n === 1 ? "1 test passes
 " (y " + (ub.length - 1) + " veces más)" : ". Lo dice una sola vez, aunque pase muchas más"⟹" (and " + (ub.length - 1) + " more times)" : ". It says so only once, even if it happens many more times"
 "Según gcov, se han ejecutado " + (pct ? pct[1].replace(".", ",") + " % de las " + pct[2] + " líneas con código" : "las líneas que ves") + "."⟹"According to gcov, " + (pct ? pct[1] + "% of the " + pct[2] + " lines with code" : "the lines you see") + " have run."
 (nunca.length === 1 ? "Una no se ha ejecutado" : nunca.length + " no se han ejecutado") + " ninguna vez (en ocre): " + lista(nunca.map(n => "la " + n))⟹(nunca.length === 1 ? "One has never run" : nunca.length + " have never run") + " (in ochre): " + (nunca.length === 1 ? "line " : "lines ") + lista(nunca)
-" No queda ninguna sin ejecutar."⟹" None is left without running."
+" No queda ninguna sin ejecutar."⟹" Every one of them has run."
 "Como ha muerto de una señal, no ha llegado a guardar los contadores de gcov: no hay cobertura."⟹"Since it died from a signal, it never got to save the gcov counters: there is no coverage."
-"En esta ejecución no se mide la cobertura: con un sanitizer, GCC añade código a cada línea, y los contadores ya no dicen lo mismo."⟹"Coverage isn't measured in this run: with a sanitizer, GCC adds code to each line, and the counters no longer mean the same."
+"En esta ejecución no se mide la cobertura: con un sanitizer, GCC añade código a cada línea, y los contadores ya no dicen lo mismo."⟹"Coverage isn't measured in this run: with a sanitizer, GCC adds code to each line, and the counters no longer mean the same thing."
 /programa\.c:(\d+): \w+: Assertion/⟹/program\.c:(\d+): \w+: Assertion/
 \S*programa\.c:(\d+)/⟹\S*program\.c:(\d+)/
 /programa\.c:(\d+):\d+: runtime error/)⟹/program\.c:(\d+):\d+: runtime error/)
-"A la izquierda, las veces que se ha ejecutado cada línea, según gcov; <b>#####</b>, ninguna (en ocre); con <b>*</b>, una parte de la línea no se ha ejecutado nunca; <b>-</b>, una línea sin código."⟹"On the left, the times each line has run, according to gcov; <b>#####</b>, none (in ochre); with <b>*</b>, part of the line has never run; <b>-</b>, a line with no code."
+"A la izquierda, las veces que se ha ejecutado cada línea, según gcov; <b>#####</b>, ninguna (en ocre); con <b>*</b>, una parte de la línea no se ha ejecutado nunca; <b>-</b>, una línea sin código."⟹"On the left, how many times each line has run, according to gcov; <b>#####</b>, never (in ochre); <b>*</b>, part of the line has never run; <b>-</b>, the line has no code."
 " En vino, la línea donde se para."⟹" In dark red, the line where it stops."
 "Sin cobertura en esta ejecución."⟹"No coverage in this run."
 "señal " + e.senal : "código de salida "⟹"signal " + e.senal : "exit code "

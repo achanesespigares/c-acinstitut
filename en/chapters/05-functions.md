@@ -9,7 +9,7 @@ subtitle: One frame for each call
 
 ## Starting point
 
-A recipe for lasagna says, in step 4: “make a béchamel (see page 12).” You put your finger on the lasagna page, go to page 12, make the béchamel and go back to where your finger was. If page 12 said “make a roux (see page 30),” you would put another finger there, and when the roux was finished you would go back to the béchamel, and then to the lasagna. The fingers stack up, and they come off in the opposite order from the one they were put down in.
+A recipe for lasagna says, in step 4: “make a béchamel (see page 12).” You put your finger on the lasagna page, go to page 12, make the béchamel and go back to where your finger was. If page 12 said “make a roux (see page 30),” you would put another finger there, and when the roux was finished you would go back to the béchamel, and then to the lasagna. The fingers stack up, and they come off in the reverse order.
 
 The béchamel is written once, on page 12, and it works for the lasagna, for the croquettes and for the cauliflower gratin.
 
@@ -194,11 +194,11 @@ Each frame waits on line 6, halfway through its multiplication, for the one abov
 :class: afondo
 ### 6 · The stack on the inside
 
-Look at the addresses of the four `n` in section 5. Each new frame is **lower** than the previous one, always 32 bytes lower. On x86-64, the stack grows toward the small addresses: it starts near the end of the program's memory area and moves down with each call.
+Look at the addresses of the four `n` variables in section 5. Each new frame is **lower** than the previous one, always 32 bytes lower. On x86-64, the stack grows toward the small addresses: it starts near the end of the program's memory area and moves down with each call.
 
 There are more things in each frame than the viewer shows. When a function is called, the processor saves the **return address** on the stack: the instruction in the caller where the program has to pick up again. With `-O0`, GCC also saves the beginning of the previous frame, so that its variables can be found, and it reserves room for the function's own variables, rounding the size so that the frame stays aligned. Those 32 bytes are the size of each frame of `factorial`, including its return address.
 
-And if a recursion never gets to its base case?
+And what if a recursion never gets to its base case?
 
 ```c
 int no_end(int n) {
@@ -206,7 +206,7 @@ int no_end(int n) {
 }
 ```
 
-Each call stacks one more frame, and the stack isn't infinite. On Linux, `ulimit -s` tells you the maximum size, in kilobytes: almost always 8192, that is, 8 MB. It isn't fixed: on the GitHub servers where the Spanish edition of this book is checked, it is twice that. When it runs out, the next frame lands in memory that doesn't belong to the stack, and the program stops with the signal `SIGSEGV`: a **stack overflow**, the one that gives its name to the website of programming questions. GCC sees it coming and warns you when you compile: `infinite recursion detected`.
+Each call stacks one more frame, and the stack isn't infinite. On Linux, `ulimit -s` tells you the maximum size, in kilobytes: almost always 8192, that is, 8 MB. It isn't fixed: on the GitHub servers where the Spanish edition of this book is checked, it is twice that. When it runs out, the next frame lands in memory that doesn't belong to the stack, and the program stops with the signal `SIGSEGV`: a **stack overflow**, the one that the programming Q&A website is named after. GCC sees it coming and warns you when you compile: `infinite recursion detected`.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -228,13 +228,13 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Rust, the last value of a b
 
 ## What is still missing
 
-`double_it` couldn't change `n`, because it got a copy. But a function that sorts a list or fills in a form has to change things that belong to its caller. If every variable has an address, and that address is a number, can you pass the address instead of the value? And what can a function do with the address of a variable that isn't its own? It is the central idea of C: pointers. Chapter 6.
+`double_it` couldn't change `n`, because it got a copy. But a function that sorts a list or fills out a form has to change things that belong to its caller. If every variable has an address, and that address is a number, can you pass the address instead of the value? And what can a function do with the address of a variable that isn't its own? It is the central idea of C: pointers. Chapter 6.
 
 ## Exercises
 
 1. **The cube.** Write `int cube(int x)` and use it to print the cube of 3.
 
-2. **Another copy.** What does this program print?
+2. **Another copy.** What does this program print, with `#include <stdio.h>` on the first line?
 
    ```c
    void change(int a) {
@@ -251,7 +251,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Rust, the last value of a b
 
 3. **Even.** Write `bool is_even(int n)` and check what it returns with 7 and with −4.
 
-4. **The sign.** Write `int sign(int n)`, which returns −1 if `n` is negative, 0 if it is 0 and 1 if it is positive. Use several `return`.
+4. **The sign.** Write `int sign(int n)`, which returns −1 if `n` is negative, 0 if it is 0 and 1 if it is positive. Use several `return` statements.
 
 5. **Adding with recursion.** `sum(n)` is `n + sum(n - 1)`, and `sum(0)` is 0. Write it and calculate `sum(100)`. How many frames of `sum` are on the stack at the same time for `sum(3)`?
 

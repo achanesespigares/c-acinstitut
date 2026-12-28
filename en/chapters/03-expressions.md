@@ -9,7 +9,7 @@ subtitle: What type a calculation has
 
 ## Starting point
 
-A student has a 7, an 8 and another 8. (In Spain, grades run from zero to ten.) Her average is 23 / 3, a 7.67, which is rounded to 8 on the report card. You write a program in C to calculate it and you get exactly 7. The program hasn't failed: it has done just what you asked. You asked for a calculation between integers.
+A student has a 7, an 8 and another 8. (In Spain, grades run from zero to ten.) Her average is 23 / 3, a 7.67, which is rounded to 8 on the report card. You write a program in C to calculate it and you get exactly 7. The program hasn't failed: it has done just what you asked. You asked for a calculation with integers.
 
 ## The question
 
@@ -53,13 +53,13 @@ int main(void) {
 {"archivo":"datos/trazas/03-expresiones-1.json","config":{"etiqueta":"integer division","idea":"The type of a calculation is decided by its operands, not by the variable where you store it. An integer divided by an integer gives an integer.","titulo":"The average of three grades"}}
 ```
 
-On line 7, `(a + b + c) / 3` is 23 / 3 between two `int`, and it gives the `int` 7. Storing it in a `double` afterward doesn't fix it: by the time it reaches `wrong`, the 7 has already lost its decimals, and it is stored as 7.0.
+On line 7, `(a + b + c) / 3` is 23 / 3 with two `int`s, and it gives the `int` 7. Storing it in a `double` afterward doesn't fix it: by the time it reaches `wrong`, the 7 has already lost its decimals, and it is stored as 7.0.
 
 On line 8, `3.0` is a `double`. By rule 2, the 23 is converted to 23.0 before dividing, and now the division has decimals: 7.666….
 
 There is a third way, without changing the 3: `(double) (a + b + c) / 3`. The cast converts the sum to `double`, and the 3 follows it by rule 2.
 
-### 2 · Storing it cuts it
+### 2 · Storing cuts off the decimals
 
 Rule 3 is at work in every assignment.
 
@@ -152,7 +152,7 @@ int main(void) {
 Follow the bytes of `x`: 5, 10, 11. On line 7, `i` gets the 11 and then `x` becomes 12. On line 8, `x` becomes 13 and then `j` gets that 13.
 
 :::{warning} One variable, one change per expression
-`x = x++` or `printf("%d %d", x++, x++)` change `x` twice in the same expression, and the standard doesn't say in what order. It is undefined behavior: never write it.
+`x = x++` and `printf("%d %d", x++, x++)` both change `x` twice in the same expression, and the standard doesn't say in what order. It is undefined behavior: never write it.
 :::
 
 ### 5 · Signed and unsigned
@@ -178,7 +178,7 @@ int main(void) {
 {"archivo":"datos/trazas/03-expresiones-5.json","config":{"etiqueta":"sign","idea":"When you compare an int with an unsigned int, the int is converted to unsigned. −1 becomes the biggest unsigned number.","titulo":"−1 is not less than 1"}}
 ```
 
-It prints 0: to C, −1 is **not** less than 1. For the comparison, `s` is converted to `unsigned int`, and its bytes, `ff ff ff ff`, read without a sign are 4,294,967,295. It is what you saw in chapter 2: same bytes, another type.
+It prints 0: to C, −1 is **not** less than 1. For the comparison, `s` is converted to `unsigned int`, and its bytes, `ff ff ff ff`, read as unsigned are 4,294,967,295. It is what you saw in chapter 2: same bytes, another type.
 
 This time GCC does warn you, in amber: `comparison of integer expressions of different signedness`. A warning doesn't stop the compilation, but it almost always points to a mistake. Read them all.
 
@@ -220,8 +220,8 @@ The terminal confirms it with `sizeof`: `p + q` takes up 4 bytes, not 1. And the
 |---|---|---|---|
 | `(7 + 8 + 8) / 3` | 7 | 7.666666666666667 | 7 |
 | The average with decimals | `(a + b + c) / 3.0` | `/` already gives it; `//` is integer division | `(a + b + c) as f64 / 3.0` |
-| `int` and `double` in the same calculation | The `int` is converted automatically | It is converted automatically | Error when compiling: you have to convert with `as` |
-| −1 < 1 without a sign | 0: the −1 is converted | `True`: there are no unsigned integers | Error when compiling: `expected i32, found u32` |
+| `int` and `double` in the same calculation | The `int` is converted automatically | It is converted automatically | Compile error: you have to convert with `as` |
+| −1 < 1, unsigned | 0: the −1 is converted | `True`: there are no unsigned integers | Compile error: `expected i32, found u32` |
 
 Checked with GCC 15.2, Python 3.13 and Rust 1.97. C converts silently, sometimes with a warning. Python has no fixed-size types, and the division `/` always gives decimals. Rust never converts on its own: if the types don't match, it doesn't compile.
 :::
@@ -247,19 +247,19 @@ So far, every program runs all its lines, one after another, just once. But a re
 
 5. **Before or after.** `int x = 5; int y = x++ + 10;` What are `x` and `y`?
 
-6. **The percentage of passes.** 17 out of 23 have passed. What do `printf("%d%%\n", 17 * 100 / 23);` and `printf("%d%%\n", 17 / 23 * 100);` print? (`%%` prints one `%`.) Why don't they give the same?
+6. **The pass rate.** 17 out of 23 students have passed. What do `printf("%d%%\n", 17 * 100 / 23);` and `printf("%d%%\n", 17 / 23 * 100);` print? (`%%` prints one `%`.) Why don't they give the same?
 
 ::::{div}
 :class: afondo
 7. **`char` or `int`.** What do `sizeof(char)` and `sizeof('A')` give? And in C++?
 
-8. **Subtracting without a sign.** `unsigned int u = 3; int i = -5;` What does `printf("%u\n", u + i);` print? And if you convert the result with `(int) (u + i)`?
+8. **Unsigned subtraction.** `unsigned int u = 3; int i = -5;` What does `printf("%u\n", u + i);` print? And what if you convert the result with `(int) (u + i)`?
 ::::
 
 ## Answers
 
 1. `3 2 -3`. 17 = 5 · 3 + 2. With negative numbers, integer division cuts toward zero: −17 / 5 = −3.4, which becomes −3.
-2. `r` is 0.0: `1 / 2` is a division between integers and gives 0, before it ever reaches `r`. You fix it with `1.0 / 2` or with `(double) 1 / 2`.
+2. `r` is 0.0: `1 / 2` is an integer division and gives 0, before it ever reaches `r`. You fix it with `1.0 / 2` or with `(double) 1 / 2`.
 3. 8. `2.99 * 3` is a `double`, 8.97, and when it is stored in an `int` the decimals are cut off.
 4. 11. First `3 * 4 = 12` and `6 / 2 = 3`; then, from left to right, `2 + 12 = 14` and `14 - 3 = 11`.
 5. `x` is 6 and `y` is 15. `x++` gives the old 5, which is added to 10, and then `x` becomes 6.
@@ -268,5 +268,5 @@ So far, every program runs all its lines, one after another, just once. But a re
 ::::{div}
 :class: afondo
 7. `sizeof(char)` is 1 and `sizeof('A')` is 4: in C, `'A'` is an `int`. In C++, `'A'` is a `char`, and `sizeof('A')` is 1.
-8. `4294967294`. `i` is converted to `unsigned int` and the calculation wraps around: 3 − 5 = −2, which without a sign is 2³² − 2. With `(int) (u + i)`, those same bytes are read with a sign and give −2.
+8. `4294967294`. `i` is converted to `unsigned int` and the calculation wraps around: 3 − 5 = −2, which as an unsigned number is 2³² − 2. With `(int) (u + i)`, those same bytes are read as signed and give −2.
 ::::

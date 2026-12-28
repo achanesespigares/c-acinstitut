@@ -15,7 +15,7 @@ Real programs aren't like that. They are split into many files, they use variabl
 
 ## The question
 
-What does each stage do with your program? Where do the functions, the texts and the variables end up inside the executable? And how are several files put together into a single program?
+What does each stage do with your program? Where do the functions, the strings and the variables end up inside the executable? And how are several files put together into a single program?
 
 ## The idea
 
@@ -26,7 +26,7 @@ Then the compiler and the assembler translate each `.c` file separately into an 
 The **linker** puts the objects and the libraries together, looks for each missing symbol, and places each thing in a **section** of the executable:
 
 - `.text`, the code of the functions;
-- `.rodata`, the data that can't be changed, such as the texts in quotes;
+- `.rodata`, the data that can't be changed, such as the strings in quotes;
 - `.data`, the global variables with an initial value;
 - `.bss`, the global variables that start at zero.
 
@@ -60,7 +60,7 @@ int main(void) {
 {"archivo":"datos/trazas/17-ejecutable-1.json","config":{"etiqueta":"#define","idea":"The preprocessor replaces the text of the macro before it reaches the compiler. It doesn't calculate anything: it copies.","titulo":"Five instead of nine"}}
 ```
 
-`a` is 5. The preprocessor has replaced `SQUARE(1 + 2)` with `x * x`, with `1 + 2` in the place of each `x`, letter by letter. With `gcc -E`, which stops after preprocessing, you can see what the compiler really gets:
+`a` is 5. The preprocessor has replaced `SQUARE(1 + 2)` with `x * x`, with `1 + 2` in place of each `x`, letter by letter. With `gcc -E`, which stops after preprocessing, you can see what the compiler really gets:
 
 ```text
 int a = 1 + 2 * 1 + 2;
@@ -105,7 +105,7 @@ int main(void) {
 
 `visits` and `record` are declared outside any function: they are **global variables**. At the first step they are already in memory, with their value, before `main` does anything. Each call to `visit` changes `visits` without receiving it, and the program prints `4 visits, record 4`.
 
-Look at their sections. `record`, which starts at 3, is in `.data`. `visits` is in `.bss`, even though it says `= 0`: GCC puts everything that starts at zero in `.bss`. The GCC manual says so: by default, the variables that start at zero go to `.bss`. A global with no initial value also starts at 0, because C asks for it: what lasts the whole program starts at zero if it isn't given another value, and it is prepared only once, before `main`.
+Look at their sections. `record`, which starts at 3, is in `.data`. `visits` is in `.bss`, even though it says `= 0`: GCC puts everything that starts at zero in `.bss`. The GCC manual says so: by default, the variables that start at zero go to `.bss`. A global with no initial value also starts at 0, because C requires it: anything that lasts the whole program starts at zero if it isn't given another value, and it is set up only once, before `main`.
 
 A global is convenient, because you don't have to pass it from function to function, but any function can change it. In a big program, finding out who changed a global and when is much harder than following an argument.
 
@@ -139,7 +139,7 @@ int main(void) {
 {"archivo":"datos/trazas/17-ejecutable-3.json","config":{"etiqueta":"static","idea":"A static variable inside a function lives off the stack: it keeps its value from one call to the next, and only that function can see it.","titulo":"Turn 1, 2, 3"}}
 ```
 
-It prints `turn 1`, `turn 2` and `turn 3`, and all three times `times 1`. `times` is a normal variable: each call creates a new frame, and in it a new `times` that starts at 0. `turn` is `static`, and it isn't in any frame: the viewer shows it off the stack, in `.bss`, as “static in next_turn”.
+It prints `turn 1`, `turn 2` and `turn 3`, and `times 1` in all three. `times` is a normal variable: each call creates a new frame, and in it a new `times` that starts at 0. `turn` is `static`, and it isn't in any frame: the viewer shows it off the stack, in `.bss`, as “static in next_turn”.
 
 The `= 0` of a `static` doesn't run on each call. The program sets the initial value only once, before `main` starts, as with a global. That is why gdb doesn't even stop on line 4. `turn` lasts the whole program, like a global, but it can only be used inside `next_turn`.
 
@@ -176,7 +176,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/17-ejecutable-4.json","config":{"etiqueta":"sections","idea":"The code, the texts, the globals, the heap and the stack are in different areas of memory, always in the same order.","titulo":"A map of memory"}}
+{"archivo":"datos/trazas/17-ejecutable-4.json","config":{"etiqueta":"sections","idea":"The code, the strings, the globals, the heap and the stack are in different areas of memory, always in the same order.","titulo":"A map of memory"}}
 ```
 
 These are the addresses in the viewer, from lowest to highest:
@@ -190,7 +190,7 @@ These are the addresses in the viewer, from lowest to highest:
 | The block from `malloc` | `0x5555555592a0` | the heap |
 | `local` | `0x7fffffffecb4` | the stack |
 
-First comes the code, then what can't be changed, and then the globals: the sections, in the order in which the linker places them in the executable. The heap starts right behind them, and the stack is very far away, near the end of the addresses a program can use. `limit` is `const`, and that is why it is in `.rodata`, next to the texts.
+First comes the code, then what can't be changed, and then the globals: the sections, in the order in which the linker places them in the executable. The heap starts after them, and the stack is very far away, near the end of the addresses a program can use. `limit` is `const`, and that is why it is in `.rodata`, next to the strings.
 
 The executable's symbol table says the same. `nm` shows it: the address of each symbol inside the executable and a letter with its section.
 
@@ -228,7 +228,7 @@ int main(void) {
 
 The compiler translates `main` without complaining. Line 3 is a **declaration**: it promises that there is a function `twice` that takes an `int` and returns an `int`, and that is enough for the compiler to prepare the call. Where the address of `twice` would go, it leaves a blank with its name. At the end, the linker looks for the **definition**, the body of the function, to fill in the blank. It doesn't find it in the program or in the C library, and it stops: `undefined reference to 'twice'`.
 
-Normally the definition is in another file. This is how you split a program in three:
+Normally the definition is in another file. This is how you split a program into three files:
 
 - `twice.h` has the declaration, `int twice(int x);`;
 - `twice.c` starts with `#include "twice.h"` and has the definition, `int twice(int x) { return 2 * x; }`;
@@ -297,7 +297,7 @@ According to the C standard, writing to something declared `const` is **undefine
 
 `printf` and `fopen` don't write to the screen or open files by themselves. They ask the operating system to do it with **system calls**: `openat` to open a file, `write` to write bytes, `close` to close it. `strace` runs a program and writes down each system call it makes, with its arguments and what it returns.
 
-This is the first program in chapter 16, the one that saves two grades in `grades.txt` and prints `Saved`, with its output sent to a file. These are its calls from the moment it opens `grades.txt`:
+This is the first program in chapter 16, the one that saves two grades in `grades.txt` and prints `Saved`, with its output sent to a file. These are its `openat`, `write` and `close` calls from the moment it opens `grades.txt`:
 
 ```text
 openat(AT_FDCWD, "grades.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
@@ -306,7 +306,7 @@ close(3)                                = 0
 write(1, "Saved\n", 6)                  = 6
 ```
 
-`fopen(…, "w")` becomes `openat` with “write only, create if it doesn't exist, empty if it does”, and the system returns a number: **descriptor** 3, the one the viewer showed in the `FILE` in chapter 16. The two `fprintf` are a single `write` of 15 bytes, when `fclose` empties the buffer. And `printf` is a `write` to descriptor 1, which is `stdout`. 0 is `stdin` and 2, `stderr`: all three are open from the moment the program starts.
+`fopen(…, "w")` becomes `openat` with “write only, create if it doesn't exist, empty if it does”, and the system returns a number: **descriptor** 3, the one the viewer showed in the `FILE` in chapter 16. The two `fprintf` are a single `write` of 15 bytes, when `fclose` empties the buffer. And `printf` is a `write` to descriptor 1, which is `stdout`. 0 is `stdin` and 2 is `stderr`: all three are open from the moment the program starts.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -317,13 +317,13 @@ write(1, "Saved\n", 6)                  = 6
 | Changing a global from a function | Directly | With `global`; without it, the assignment creates a local variable | With `static mut`, and only inside `unsafe` |
 | What is translated in one go | Each `.c` file, separately, into a `.o` | Each module, to bytecode, when it is imported | The whole crate: all its files together |
 
-Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, `visits = visits + 1` inside a function without `global` gives `UnboundLocalError: cannot access local variable 'visits' where it is not associated with a value`: the assignment makes `visits` local, and the local one has no value yet. In Rust, changing a `static mut` outside `unsafe` is error `E0133`. Rust requires it because a variable that the whole program can change at once is a source of mistakes that are hard to find.
+Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, `visits = visits + 1` inside a function without `global` gives `UnboundLocalError: cannot access local variable 'visits' where it is not associated with a value`: the assignment makes `visits` local, and the local one has no value yet. In Rust, changing a `static mut` outside `unsafe` is error `E0133`. Rust requires it because a variable that the whole program can change is a source of bugs that are hard to find.
 :::
 
 ## Connections
 
 - In [chapter 17 of the SQL book](https://sql.antonychanes.com/en/chapters/execution-order), a query is written in one order and runs in another, and a name from the `SELECT` doesn't exist yet in the `WHERE`. Something similar happens here: what you write isn't what the compiler gets, and a macro no longer exists when the program is compiled.
-- In the project in chapter 27 you'll write your own `malloc` in a separate file, with its `.h`, and the linker will put it together with the program that uses it, like `twice.c` in section 5.
+- In the project in chapter 27 you'll write your own `malloc` in a separate file, and the linker will put it together with the program that uses it, like `twice.c` in section 5.
 
 ## What is still missing
 
@@ -359,7 +359,7 @@ In section 4, the viewer shows each variable as bytes, and `limit`, which is 10,
 :class: afondo
 7. **Included twice.** `point.h` defines `struct point` and the constant `static const struct point ORIGIN = {0, 0};`. `line.h` includes `point.h`, and `main.c` includes both. Does it compile? Fix it with an include guard: `#ifndef POINT_H`, `#define POINT_H` and `#endif`.
 
-8. **Counting the calls.** A program prints three lines with three `printf`. With `strace -e trace=write ./program > output.txt`, how many `write` does it make to descriptor 1? And if you put `fflush(stdout)` after the first two?
+8. **Counting the calls.** A program prints three lines with three `printf` calls. With `strace -e trace=write ./program > output.txt`, how many `write` does it make to descriptor 1? And if you put `fflush(stdout)` after the first two?
 ::::
 
 ## Answers
@@ -369,10 +369,10 @@ In section 4, the viewer shows each variable as bytes, and `limit`, which is 10,
 3. `a` is `D` (`.data`), `b` is `B` (`.bss`), `c` is `R` (`.rodata`), `f` is `T` (`.text`) and `another` is `U`: it is used and not defined in this file. `d` gets a lowercase `d`: it is in `.data`, but the lowercase letter says that it is local, because of the `static`, and another file can't use it.
 4. With all three files, `gcc main.c sum.c -o program` prints `5`. Without `sum.c`, it compiles, but the linker says `undefined reference to 'sum'`. Without the `#include "sum.h"` it doesn't even get to linking: GCC 15 gives the error `implicit declaration of function 'sum'`. Calling a function without declaring it hasn't been allowed since C99, but GCC let it through with a warning; since GCC 14 it is an error.
 5. The linker says `multiple definition of 'total'`: each `.c` that includes `count.h` defines its own `total`, and there are two. Before GCC 10, the linker merged into a single variable all the globals without an initial value that had the same name, without saying anything (it still does with `-fcommon`); since GCC 10 it is an error. The fix is to put `extern int total;` in `count.h` and `int total = 0;` only in `count.c`. The program prints `2`.
-6. The one with `int big[1000000];` is 15,808 bytes, and the one with `= {1}`, 4,015,824: almost 4 MB more. The first array starts at zero and goes to `.bss`, which only writes down its size in the file (`size` says `bss 4000032`). The second one has an initial value, even if it is a single 1, and goes to `.data`, which stores every byte in the file: the 4,000,000 of the array.
+6. The one with `int big[1000000];` is 15,808 bytes, and the one with `= {1}` is 4,015,824: 4 MB more. The first array starts at zero and goes to `.bss`, for which the file only records the size (`size` says `bss 4000032`). The second one has an initial value, even if it is a single 1, and goes to `.data`, which stores every byte in the file: the 4,000,000 of the array.
 
 ::::{div}
 :class: afondo
-7. It doesn't compile: `error: redefinition of 'ORIGIN'`. `point.h` gets into `main.c` twice, once directly and once through `line.h`. With the guard, the second time `POINT_H` is already defined and the preprocessor skips everything up to the `#endif`: it compiles, and the program returns 3. Notice that `struct point`, repeated, gave no error: since C23 you can define the same `struct` twice if the two definitions are equal. A variable, you can't.
+7. It doesn't compile: `error: redefinition of 'ORIGIN'`. `point.h` gets into `main.c` twice, once directly and once through `line.h`. With the guard, the second time `POINT_H` is already defined and the preprocessor skips everything up to the `#endif`: it compiles, and the program returns 3. Notice that `struct point`, repeated, gave no error: since C23 you can define the same `struct` twice if the two definitions are equal. You can't do that with a variable that has an initial value.
 8. A single `write`, `write(1, "one\ntwo\nthree\n", 14)`: with the output going to a file, `stdout` is fully buffered and sends everything at the end (chapter 16). With the two `fflush`, three. In a terminal it would be three as well, one per line.
 ::::

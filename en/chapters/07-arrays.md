@@ -23,7 +23,7 @@ An **array** is a row of variables of the same type, side by side in memory, wit
 int grades[5] = {7, 8, 8, 6, 9};
 ```
 
-It reserves room for 5 `int`, 20 bytes in a row. You reach each element by its **index**, which starts at 0: `grades[0]` is the 7 and `grades[4]` is the 9.
+It reserves room for 5 `int`s, 20 bytes in a row. You reach each element by its **index**, which starts at 0: `grades[0]` is the 7 and `grades[4]` is the 9.
 
 And since the elements are side by side and all the same size, the address of any of them can be calculated from the first one. This is **pointer arithmetic**: if `p` points to an `int`, `p + 1` points to the next `int`, 4 bytes further on. That is why, in C, `grades[i]` is exactly the same as `*(grades + i)`.
 
@@ -79,7 +79,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/07-arrays-2.json","config":{"etiqueta":"pointer arithmetic","idea":"Adding 1 to a pointer takes it to the next element: it moves forward as many bytes as what it points to takes up.","titulo":"A pointer that goes through an array"}}
+{"archivo":"datos/trazas/07-arrays-2.json","config":{"etiqueta":"pointer arithmetic","idea":"Adding 1 to a pointer takes it to the next element: it moves forward by the size of what it points to.","titulo":"A pointer that goes through an array"}}
 ```
 
 On line 5, `int *p = a` has no `&`. The name of an array, used in an expression, becomes the address of its first element: `p` points to `a[0]`.
@@ -91,7 +91,7 @@ The square brackets are just another way of writing it: `p[2]` is `*(p + 2)`, an
 ### 3 · An array doesn't fit in a parameter
 
 :::{tip} Predict
-`sizeof(grades)` in `main` gives 20. And `sizeof(v)` inside `sum`?
+`sizeof(grades)` in `main` gives 20. What does `sizeof(v)` give inside `sum`?
 :::
 
 ```c
@@ -148,16 +148,16 @@ int main(void) {
 {"archivo":"datos/trazas/07-arrays-4.json","config":{"etiqueta":"out of range","idea":"C doesn't check that the index is inside the array. Writing outside overwrites whatever is next to it, and here what is there is a trap set by GCC.","titulo":"One element too many"}}
 ```
 
-Yes, and before it `42 1`: `secret` is still 42, because it comes **before** `a` in memory, not after it, and the write doesn't reach it. The program carries on as if nothing had happened until the end of `main`, and there it stops with `SIGABRT`. In a terminal you would see:
+Yes, and before it `42 1`: `secret` is still 42, because it comes **before** `a` in memory, not after it, and the write doesn't reach it. The program keeps going as if nothing had happened until the end of `main`, and there it stops with `SIGABRT`. In a terminal you would see:
 
 ```text
 *** stack smashing detected ***: terminated
 Aborted (core dumped)
 ```
 
-Right behind the variables of `main`, GCC has placed a **canary**: a random number that the program saves when it enters the function and checks when it leaves. `a[3]` has landed on top of it and changed it. On the way out, the program sees that the canary isn't the same, understands that someone has written where they shouldn't and aborts itself. It is stack protection (`-fstack-protector-strong`), which Ubuntu's GCC always turns on. Like the canaries in the mines, it doesn't prevent the accident: it warns you that it has happened.
+Right after the variables of `main`, GCC has placed a **canary**: a random number that the program saves when it enters the function and checks when it leaves. `a[3]` has landed on top of it and changed it. On the way out, the program sees that the canary isn't the same, understands that someone has written where they shouldn't and aborts itself. It is stack protection (`-fstack-protector-strong`), which Ubuntu's GCC always turns on. Like the canaries in the mines, it doesn't prevent the accident: it warns you that it has happened.
 
-Don't count on it. If the array had been somewhere else, `a[3]` would have overwritten another variable and nothing would have warned you. Going outside an array is **undefined behavior**, and it is the origin of many of the most serious security flaws in the history of software: a *buffer overflow*.
+Don't count on it. If the array had been somewhere else, `a[3]` would have overwritten another variable and nothing would have warned you. Going outside an array is **undefined behavior**, and it is behind many of the most serious security flaws in the history of software. It is known as a *buffer overflow*.
 
 ::::{div}
 :class: afondo
@@ -173,7 +173,7 @@ WRITE of size 4 …
     [32, 44) 'a' (line 5) <== Memory access at offset 44 overflows this variable
 ```
 
-It says what has happened (a write of 4 bytes), where (line 6) and against which variable: `a` takes up bytes 32 to 43 of the frame, and the access lands on 44, right behind it. AddressSanitizer puts forbidden zones around each variable and checks every read and every write. The program is slower, about twice as slow, so you use it while you are testing, not in the final program. It comes back in chapter 23.
+It says what has happened (a write of 4 bytes), where (line 6) and against which variable: `a` takes up bytes 32 to 43 of the frame, and the access lands on 44, right after it. AddressSanitizer puts forbidden zones around each variable and checks every read and every write. The program is slower, about twice as slow, so you use it while you are testing, not in the final program. It comes back in chapter 23.
 
 One curiosity to finish: since `a[i]` is `*(a + i)`, and the order doesn't matter in an addition, `i[a]` is `*(i + a)`, which is the same thing. `2[grades]` compiles and is the same as `grades[2]`. Never write it, but now you know why it works.
 ::::
@@ -184,7 +184,7 @@ One curiosity to finish: since `a[i]` is `*(a + i)`, and the order doesn't matte
 |---|---|---|---|
 | Five grades | `int grades[5] = {7, 8, 8, 6, 9};` | `grades = [7, 8, 8, 6, 9]` | `let grades = [7, 8, 8, 6, 9];` |
 | Does it know how many elements it has? | No, once you pass it to a function | Yes: `len(grades)` | Yes: `grades.len()` |
-| `grades[5]`, one too many | Undefined behavior | `IndexError: list index out of range` | The program stops: `index out of bounds` |
+| `grades[5]`, one too many | Undefined behavior | `IndexError: list index out of range` | It doesn't compile: `index out of bounds`. If the index is only known at runtime, the program stops with that message |
 | All of the same type? | Yes, and side by side in memory | No: a list stores references to objects | Yes, and side by side in memory |
 
 Checked with GCC 15.2, Python 3.13 and Rust 1.97. Rust stores arrays the same way C does, but it checks every index. Python doesn't even store the numbers side by side: its list is a row of references, each one to an object somewhere else.
@@ -193,11 +193,11 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. Rust stores arrays the same wa
 ## Connections
 
 - Vectors in the [R](https://r.antonychanes.com/en/) and [MATLAB](https://matlab.antonychanes.com) (in Spanish) books start at 1, not at 0. In C, the index is a distance from the beginning: the first element is at distance 0.
-- A text in C is an array of `char`. With one detail that changes everything: chapter 8.
+- Text in C is an array of `char`, with one detail that changes everything: chapter 8.
 
 ## What is still missing
 
-If a text is an array of `char`, and a function that gets an array doesn't know how many elements it has, how does `printf("%s", name)` know where the name ends? Nobody passes it the length. The answer is a byte that is zero, at the end of each text. Chapter 8.
+If text is an array of `char`, and a function that gets an array doesn't know how many elements it has, how does `printf("%s", name)` know where the name ends? Nobody passes it the length. The answer is a byte that is zero, at the end of the text. Chapter 8.
 
 ## Exercises
 
@@ -211,7 +211,7 @@ If a text is an array of `char`, and a function that gets an array doesn't know 
 
 5. **A function that changes an array.** Write `void double_all(int v[], int n)`, which multiplies each element by 2. Use it with `{1, 2, 3}` from `main`. Do you need `&` or `*`?
 
-6. **Not initialized.** What is each element of `int a[5] = {1, 2};`? And of `int b[5] = {0};`?
+6. **Not initialized.** What is each element of `int a[5] = {1, 2};`? What about `int b[5] = {0};`?
 
 ::::{div}
 :class: afondo
@@ -224,7 +224,7 @@ If a text is an array of `char`, and a function that gets an array doesn't know 
 
 1. `int max = grades[0]; for (int i = 1; i < 5; i++) if (grades[i] > max) max = grades[i];` leaves 9 in `max`. Starting with the first element, and not with 0, makes it work with negative grades too.
 2. `for (int i = 4; i >= 0; i--) printf("%d ", grades[i]);` prints `9 6 8 8 7`.
-3. `sizeof(prices)` is 32, four `double` of 8 bytes, and `sizeof(prices) / sizeof(prices[0])` is 4: that is how you count the elements of an array. It only works where the array is declared, not inside a function that receives it.
+3. `sizeof(prices)` is 32, four `double`s of 8 bytes, and `sizeof(prices) / sizeof(prices[0])` is 4: that is how you count the elements of an array. It only works where the array is declared, not inside a function that receives it.
 4. `*p` is 20, `*(p - 2)` is 10 and `p - a` is 3. Subtracting two pointers to the same array gives the distance in elements, not in bytes.
 5. `void double_all(int v[], int n) { for (int i = 0; i < n; i++) v[i] *= 2; }`, and in `main`, `double_all(a, 3);`. You need neither `&` nor `*`: the name of the array is already the address of its first element. The array ends up as `{2, 4, 6}`.
 6. `a` is `{1, 2, 0, 0, 0}`: if you give fewer values than elements, the rest are filled with zeros. That is why `int b[5] = {0};` is the way to set a whole array to zero.

@@ -13,7 +13,7 @@ gcc -Wall -Wextra -g -O0 programa.c -o programa⟹gcc -Wall -Wextra -g -O0 progr
 "variables de cada hilo"⟹"thread-local variables"
 "una constante global con direcciones dentro"⟹"a global constant with addresses inside"
 "una global declarada dos veces"⟹"a global declared twice"
-"textos anchos"⟹"wide texts"
+"textos anchos"⟹"wide strings"
 "el tipo " + nodoTipo.text⟹"the type " + nodoTipo.text
 "esto dentro de un struct: "⟹"this inside a struct: "
 "campos de bits"⟹"bit fields"

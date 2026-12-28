@@ -9,13 +9,13 @@ subtitle: Stopping the program and asking it questions
 
 ## Starting point
 
-All the viewers in the book are made with the same instrument. Underneath, each one is a session of **gdb**, the GNU debugger: a program that runs another one, stops it where you say and lets you look inside. The stacks on the inside in chapter 20, the globals in chapter 17, the heap in chapter 10… gdb was the one that asked for all of that.
+All the viewers in the book are made with the same instrument. Underneath, each one is a session of **gdb**, the GNU debugger: a program that runs another one, stops it where you say and lets you look inside. The insides of the frames in chapter 20, the globals in chapter 17, the heap in chapter 10… it was gdb that answered all those questions.
 
-Now you are going to use it yourself. You can see your own programs in the [Lab](lab.md), as long as its interpreter knows how to run them. gdb works with all of them, real programs included, with many files and with their libraries.
+Now you are going to use it yourself. You can see your own programs in the [Lab](lab.md), as long as its interpreter knows how to run them. gdb works with all of them, and also with real programs, which have many files and libraries.
 
 ## The question
 
-A program gives a result that isn't right, or breaks with a `Segmentation fault`. How do you find the mistake without filling the program with `printf`? How do you stop just before the suspicious line? And how do you find out who has changed a variable that nobody should touch?
+A program gives a result that isn't right, or crashes with a `Segmentation fault`. How do you find the mistake without filling the program with `printf`? How do you stop just before the suspicious line? And how do you find out who has changed a variable that nobody should touch?
 
 ## The idea
 
@@ -54,10 +54,10 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/gdb.mjs
-{"archivo":"datos/gdb/22-gdb-1.json","config":{"etiqueta":"break · print","idea":"A breakpoint before the suspicious line, and print to try the calculations with the real values: the mistake is in the division.","titulo":"An average that isn't right","ordenes":["break 8","run","print sum","print grades","print sum / 4","print sum / 4.0","next","print average","continue"],"notas":{"1":"With the program not started yet, gdb only knows where line 8 will be inside the executable: <code>0x11c6</code> is the distance from its beginning. With the program running it will be <code>0x5555555551c6</code> (chapter 17).","2":"Lines 4 to 7 have already run, the whole loop included.","3":"33 = 7 + 8 + 9 + 9: the sum is right.","4":"gdb knows that <code>grades</code> is an array of 4 <code>int</code>, and shows the whole of it.","5":"<code>print</code> calculates as C does: between two <code>int</code>, the division is integer division, and 33 / 4 gives 8. There is the mistake.","6":"With <code>4.0</code>, the division is between <code>double</code>: 8.25, which is what should come out.","8":"<code>average</code> is a <code>double</code>, but it is 8: the division was done with integers before it was stored."}}}
+{"archivo":"datos/gdb/22-gdb-1.json","config":{"etiqueta":"break · print","idea":"A breakpoint before the suspicious line, and print to try the calculations with the real values: the mistake is in the division.","titulo":"An average that isn't right","ordenes":["break 8","run","print sum","print grades","print sum / 4","print sum / 4.0","next","print average","continue"],"notas":{"1":"With the program not started yet, gdb only knows where line 8 will be inside the executable: <code>0x11c6</code> is the distance from its beginning. With the program running it will be <code>0x5555555551c6</code> (chapter 17).","2":"Lines 4 to 7 have already run, the whole loop included.","3":"33 = 7 + 8 + 9 + 9: the sum is right.","4":"gdb knows that <code>grades</code> is an array of 4 <code>int</code>, and shows the whole of it.","5":"<code>print</code> calculates as C does: between two <code>int</code>, the division is integer division, and 33 / 4 gives 8. There is the mistake.","6":"With <code>4.0</code>, the division is between <code>double</code>: 8.25, which is what you should get.","8":"<code>average</code> is a <code>double</code>, but it is 8: the division was done with integers before it was stored."}}}
 ```
 
-The program prints `average = 8.00`, and the average of 7, 8, 9 and 9 is 8.25. Instead of guessing, you stop the program before line 8 and ask it. `print sum` gives 33, which is right. `print sum / 4` gives 8: gdb calculates expressions as C does, and in C, `33 / 4` between two `int` is an integer division (chapter 3). With `4.0` you get 8.25. The mistake has been located without changing a single line of the program.
+The program prints `average = 8.00`, and the average of 7, 8, 9 and 9 is 8.25. Instead of guessing, you stop the program before line 8 and ask it. `print sum` gives 33, which is right. `print sum / 4` gives 8: gdb calculates expressions as C does, and in C, `33 / 4` with two `int`s is an integer division (chapter 3). With `4.0` you get 8.25. The mistake has been located without changing a single line of the program.
 
 Notice what the marked line means: it is the **next** one that will run. When gdb stops at line 8, `average` doesn't have its value yet. And each `print` leaves its result with a name, `$1`, `$2`…, which you can use in another command: `print $3 * 2`.
 
@@ -94,7 +94,7 @@ int main(void) {
 
 `next` runs the whole line, with the functions it calls. `step` goes into the first function the line calls, if it belongs to the program: in `printf`, which belongs to the C library and has no debugging information, there are no lines to stop at, and `step` goes over it.
 
-Inside `square`, `backtrace` shows the call stack, from the inside out: `#0` is `square`, with `x=1`; `#1`, `sum_squares`, stopped at line 11; `#2`, `main`, at line 16. It is the chain of frames from chapter 20, as told by gdb. And `finish` lets the function you are in end: it goes back to line 11 and says what `square` has returned, 1, which it also stores in `$1`. The rest of the line, the addition and the assignment, hasn't been done yet.
+Inside `square`, `backtrace` shows the call stack, from the inside out: `#0` is `square`, with `x=1`; `#1`, `sum_squares`, stopped at line 11; `#2`, `main`, at line 16. It is the chain of frames from chapter 20, as told by gdb. And `finish` lets the current function run to its end: it goes back to line 11 and says what `square` has returned, 1, which it also stores in `$1`. The rest of the line, the addition and the assignment, hasn't been done yet.
 
 ### 3 · Stopping only when it matters
 
@@ -117,17 +117,17 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/gdb.mjs
-{"archivo":"datos/gdb/22-gdb-3.json","config":{"etiqueta":"condition","idea":"A breakpoint that is never reached is a clue too. With a condition, gdb only stops on the pass that matters.","titulo":"A maximum of 0 degrees","ordenes":["break 8","run","break 7 if i == 2","run","print t[i]","print max","print t[i] > max","info breakpoints","continue"],"notas":{"2":"Breakpoint 1 has never been reached: line 8 hasn't run even once. So <code>t[i] > max</code> hasn't been true on any pass.","3":"With the program already loaded once, gdb knows the real address of line 7: <code>0x5555555551be</code>.","4":"<code>run</code> starts the whole program again. At line 7, gdb has checked the condition with <code>i</code> being 0 and 1, and hasn't stopped.","5":"−1, the real maximum.","6":"<code>max</code> started at 0, and no number in <code>t</code> is greater than 0.","7":"In C, false is 0. The mistake is on line 5: <code>max</code> should start at <code>t[0]</code> (exercise 4).","8":"Breakpoint 1 doesn't say <code>breakpoint already hit</code>: it has never been reached. Number 2 has, once, and it carries its condition."}}}
+{"archivo":"datos/gdb/22-gdb-3.json","config":{"etiqueta":"condition","idea":"A breakpoint that is never reached is a clue too. With a condition, gdb only stops on the pass that matters.","titulo":"A maximum of 0 degrees","ordenes":["break 8","run","break 7 if i == 2","run","print t[i]","print max","print t[i] > max","info breakpoints","continue"],"notas":{"2":"Breakpoint 1 has never been reached: line 8 hasn't run even once. So <code>t[i] > max</code> hasn't been true on any pass.","3":"With the program already loaded once, gdb knows the real address of line 7: <code>0x5555555551be</code>.","4":"<code>run</code> starts the whole program again. At line 7, gdb has checked the condition for <code>i</code> equal to 0 and 1, and hasn't stopped.","5":"−1, the real maximum.","6":"<code>max</code> started at 0, and no number in <code>t</code> is greater than 0.","7":"In C, false is 0. The mistake is on line 5: <code>max</code> should start at <code>t[0]</code> (exercise 4).","8":"Breakpoint 1 doesn't say <code>breakpoint already hit</code>: it has never been reached. Number 2 has, once, and it carries its condition."}}}
 ```
 
-The breakpoint on line 8 is never hit: the program ends without stopping. That already tells you something: `max = t[i]` hasn't run even once, so the comparison on line 7 has come out false on every pass.
+The breakpoint on line 8 is never hit: the program ends without stopping. That already tells you something: `max = t[i]` hasn't run even once, so the comparison on line 7 was false on every pass.
 
 To see why, you don't need to stop six times at line 7. With **`break 7 if i == 2`**, gdb checks the condition every time the program gets to line 7, and only stops when it is true: on the pass for `t[2]`, which is −1. `print t[i] > max` gives 0, false: −1 isn't greater than 0. The mistake isn't in the comparison, but in the value `max` starts with.
 
-### 4 · Where it breaks
+### 4 · Where it crashes
 
 :::{tip} Predict
-The second call to `last` gets an empty list, `NULL`. At which line will the program break?
+The second call to `last` gets an empty list, `NULL`. At which line will the program crash?
 :::
 
 ```c
@@ -165,12 +165,12 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/gdb.mjs
-{"archivo":"datos/gdb/22-gdb-4.json","config":{"etiqueta":"SIGSEGV","idea":"No breakpoints: run, and wait for it to break. gdb stays at the line that fails, with the program alive, and backtrace says how it got there.","titulo":"The empty list","ordenes":["run","backtrace","print p","print p->next","frame 1","info locals","kill"],"notas":{"1":"Before breaking, the program has printed <code>last: 20</code>: the first call went well.","2":"<code>last</code> was called by <code>main</code> from line 29, with <code>list=0x0</code>: it is the second call.","3":"<code>p</code> is NULL.","4":"<code>next</code> is 8 bytes after the beginning of the node (chapter 11). Reading <code>p->next</code> with <code>p</code> NULL is reading address 8, which belongs to nobody: that is what line 20 has done.","6":"<code>a</code> points to the first node of the good list; <code>empty</code> is NULL, and it is what was passed to <code>last</code>."}}}
+{"archivo":"datos/gdb/22-gdb-4.json","config":{"etiqueta":"SIGSEGV","idea":"No breakpoints: run, and wait for it to crash. gdb stays at the line that fails, with the program alive, and backtrace says how it got there.","titulo":"The empty list","ordenes":["run","backtrace","print p","print p->next","frame 1","info locals","kill"],"notas":{"1":"Before crashing, the program printed <code>last: 20</code>: the first call went well.","2":"<code>last</code> was called by <code>main</code> from line 29, with <code>list=0x0</code>: it is the second call.","3":"<code>p</code> is NULL.","4":"<code>next</code> is 8 bytes after the beginning of the node (chapter 11). Reading <code>p->next</code> with <code>p</code> NULL is reading address 8, which belongs to nobody: that is what line 20 has done.","6":"<code>a</code> points to the first node of the good list; <code>empty</code> is NULL, and it is what was passed to <code>last</code>."}}}
 ```
 
 Without gdb, the program prints `last: 20` and dies with `Segmentation fault`, without saying where. With gdb, `run` is enough: when the `SIGSEGV` signal arrives, gdb doesn't let the program die, but stops it at the instruction that fails, on line 20. `backtrace` says how it got there: from `main`, at line 29, with `list=0x0`.
 
-`print p->next` answers `Cannot access memory at address 0x8`: with `p` at NULL, `p->next` is at address 0 + 8, because `next` is 8 bytes after the beginning of the node. That address belongs to nobody, and reading it is what broke the program. `frame 1` switches to the frame of `main` without moving the program, to look at its variables. The fix: `last` should check whether the list is empty before going into the loop.
+`print p->next` answers `Cannot access memory at address 0x8`: with `p` at NULL, `p->next` is at address 0 + 8, because `next` is 8 bytes after the beginning of the node. That address belongs to nobody, and reading it is what crashed the program. `frame 1` switches to the frame of `main` without moving the program, to look at its variables. The fix: `last` should check whether the list is empty before going into the loop.
 
 ### 5 · Who changed this
 
@@ -201,9 +201,9 @@ int main(void) {
 {"archivo":"datos/gdb/22-gdb-5.json","config":{"etiqueta":"watch","idea":"watch stops the program when a variable changes, whoever changes it: even a line that doesn't name it.","titulo":"A total that clears itself","ordenes":["watch total","run","continue","backtrace","print i","print n","print &grades[3]","print &total","delete","continue"],"notas":{"1":"<code>total</code> is global: it can be watched before the program starts.","2":"The first change is the expected one: line 12, <code>total = 25</code>.","3":"This one wasn't expected: <code>total</code> becomes 0 inside <code>clear</code>, which doesn't name it. The instruction that wrote it is the one in <code>grades[i] = 0</code>, line 8; gdb marks line 7 because the next thing is the <code>i++</code>.","5":"<code>i</code> is 3: line 8 has just written to <code>grades[3]</code>, which doesn't exist.","7":"The address of <code>grades[3]</code> has another name: <code>&lt;total&gt;</code>.","8":"It is the same one. <code>grades</code> and <code>total</code> are next to each other in <code>.bss</code> (chapter 17), and <code>grades[3]</code> lands on top of <code>total</code>. The mistake is the <code>&lt;=</code> on line 7.","10":"That is why it prints <code>total = 0</code>."}}}
 ```
 
-The program prints `total = 0`, and no line in `clear` names `total`. Searching the code for whoever writes it is no use. **`watch total`** is: gdb stops the program every time `total` changes, whoever changes it. The watching is done by the processor itself (`Hardware watchpoint`), so the program doesn't run any slower.
+The program prints `total = 0`, and no line in `clear` names `total`. Searching the code for whoever writes it is no use. **`watch total`** does the job: gdb stops the program every time `total` changes, whoever changes it. The watching is done by the processor itself (`Hardware watchpoint`), so the program doesn't run any slower.
 
-The second stop is the good one: `total` goes from 25 to 0 inside `clear`, with `i` being 3. `grades` has 3 elements, from 0 to 2, and the loop goes up to `i <= n`, that is, up to `grades[3]`. `print &grades[3]` confirms it: that address is the one of `total`. The two globals are next to each other in memory, and writing one past the end of `grades` is writing to `total`. It is undefined behavior (chapter 19): this is what happened on this computer, but C promises nothing.
+The second stop is the one that matters: `total` goes from 25 to 0 inside `clear`, with `i` equal to 3. `grades` has 3 elements, from 0 to 2, and the loop goes up to `i <= n`, that is, up to `grades[3]`. `print &grades[3]` confirms it: that is the address of `total`. The two globals are next to each other in memory, and writing one past the end of `grades` is writing to `total`. It is undefined behavior (chapter 19): this is what happened on this computer, but C promises nothing.
 
 ::::{div}
 :class: afondo
@@ -233,7 +233,7 @@ int main(void) {
 {"archivo":"datos/gdb/22-gdb-6.json","config":{"etiqueta":"x · info frame","idea":"x shows the memory without looking at types, the way you ask for it: text, bytes, integers or addresses. With it you can see what the viewers in chapter 20 were drawing.","titulo":"Bytes, text and addresses","ordenes":["break sum","run","up","x/s name","x/4xb &n","x/dw &n","down","x/2ag $rbp","info frame","continue"],"notas":{"3":"<code>up</code> goes up one frame: to <code>main</code>, the function that called <code>sum</code>.","4":"<code>x/s</code> reads bytes up to the 0 and shows them as text.","5":"Four bytes (<code>4</code>, <code>b</code>) in hexadecimal (<code>x</code>): <code>02 01 00 00</code>. 258 is <code>0x102</code>, with the least significant byte first (chapter 2).","6":"The same bytes, read as a 4-byte integer (<code>w</code>) in decimal (<code>d</code>): 258.","8":"Two 8-byte words (<code>g</code>) from <code>rbp</code>, as addresses (<code>a</code>): the saved <code>rbp</code> of <code>main</code> and the return address, <code>&lt;main+56&gt;</code>, 56 bytes after the beginning of <code>main</code>. They are the two words at the top of the frame from chapter 20.","9":"The same thing, as told by gdb: <code>saved rip</code> is the return address, and it is stored at <code>0x7fffffffecb8</code>, right above the saved <code>rbp</code>, at <code>0x7fffffffecb0</code>."}}}
 ```
 
-`print` shows values according to their type. **`x`** (short for *examine*) doesn't look at types: it shows the memory from an address on, in the format you ask for. You write `x/nfu address`: `n` says how many, `f` in which format (`x` hexadecimal, `d` decimal, `s` text, `a` address) and `u` of what size (`b` 1 byte, `h` 2, `w` 4, `g` 8). `x/4xb &n` gives `02 01 00 00`, the bytes of 258 in the order in which they are (chapter 2). And `x/2ag $rbp`, in the frame of `sum`, gives the two words at the top of the frame from chapter 20: the saved `rbp` of `main` and the return address, which gdb translates to `<main+56>`.
+`print` shows values according to their type. **`x`** (short for *examine*) doesn't look at types: it shows the memory from an address on, in the format you ask for. You write `x/nfu address`: `n` is how many, `f` is the format (`x` hexadecimal, `d` decimal, `s` text, `a` address) and `u` is the size of each one (`b` 1 byte, `h` 2, `w` 4, `g` 8). `x/4xb &n` gives `02 01 00 00`, the bytes of 258 in the order in which they are (chapter 2). And `x/2ag $rbp`, in the frame of `sum`, gives the two words at the top of the frame from chapter 20: the saved `rbp` of `main` and the return address, which gdb translates to `<main+56>`.
 
 `up` and `down` switch frames, like `frame 1` in section 4. And `$rbp` is the `rbp` register of the chosen frame: gdb lets you use registers in expressions with a `$` in front.
 
@@ -259,31 +259,31 @@ For debugging your own programs, one last recommendation from the GCC manual: if
 | The call stack | `backtrace`: the most recent call, at the top (`#0`) | `where`: the most recent, at the bottom | `backtrace`, as in C |
 | A serious error | `SIGSEGV`: gdb stops at the line that fails | An exception: `python3 -m pdb` stops at the line that raises it, with the variables at hand | A *panic* prints the message and the line; with `RUST_BACKTRACE=1`, the call stack too |
 
-Checked with gdb 15, Python 3.13 and Rust 1.97. In Python, `average([])` with `sum(grades) / len(grades)` raises `ZeroDivisionError`, and pdb stays at that line, with `grades` being `[]`.
+Checked with gdb 15, Python 3.13 and Rust 1.97. In Python, `average([])` with `sum(grades) / len(grades)` raises `ZeroDivisionError`, and pdb stays at that line, with `grades` equal to `[]`.
 :::
 
 ## Connections
 
-- Chapter 20 drew the frames on the inside. `backtrace`, `frame`, `info frame` and `x/2ag $rbp` are the same information, asked for by hand.
+- Chapter 20 drew the inside of the frames. `backtrace`, `frame`, `info frame` and `x/2ag $rbp` are the same information, asked for by hand.
 - Chapter 19 warned that a memory error may go unnoticed. Here, `grades[3]` cleared `total` without breaking anything: only `watch` found it. Chapter 23 brings tools that watch **all** the accesses to memory at once.
 
 ## What is still missing
 
-gdb is very good at finding where a program breaks, and who changes a variable, when you already know which variable to watch. But a memory error that breaks nothing, such as writing to `grades[3]` or reading a variable with no value, can happen a thousand times without anyone seeing it. What if the program itself warned you as soon as it touched a byte that isn't its own? That is chapter 23, *Sanitizers and Valgrind*.
+gdb is very good at finding where a program crashes, and who changes a variable, when you already know which variable to watch. But a memory error that breaks nothing, such as writing to `grades[3]` or reading a variable with no value, can happen a thousand times without anyone seeing it. What if the program itself warned you as soon as it touched a byte that isn't its own? That is chapter 23, *Sanitizers and Valgrind*.
 
 ## Exercises
 
-1. **How many times?** With the program in section 2, set `break square`, `run` and two `continue`. What is `x`? What does `info breakpoints` say?
+1. **How many times?** With the program in section 2, enter `break square`, `run`, and `continue` twice. What is `x`? What does `info breakpoints` say?
 
-2. **`next` or `step`.** With the program in section 2, stop at line 16 (`break 16`, `run`) and give `next`. What does the program print and where does gdb stop? Do it again with `step`.
+2. **`next` or `step`.** With the program in section 2, stop at line 16 (`break 16`, `run`) and enter `next`. What does the program print and where does gdb stop? Do it again with `step`.
 
 3. **Parentheses.** Stopped at line 8 of section 1, what do `print (double) sum / 4` and `print (double) (sum / 4)` give? Why?
 
-4. **Trying the fix without compiling.** In section 3, stop at line 6 and give `set var max = t[0]` before `continue`. What does the program print? What would you change in the code?
+4. **Trying the fix without compiling.** In section 3, stop at line 6 and enter `set var max = t[0]` before `continue`. What does the program print? What would you change in the code?
 
 5. **`display`.** With the program in section 2, `break 11`, `run`, `display s`, `display i` and two `continue`. What does gdb show at each stop?
 
-6. **`start`.** With the program in section 1, give `start` and then `next`. At which line does `start` stop? Why not at line 4?
+6. **`start`.** With the program in section 1, enter `start` and then `next`. At which line does `start` stop? Why not at line 4?
 
 ::::{div}
 :class: afondo
@@ -304,5 +304,5 @@ gdb is very good at finding where a program breaks, and who changes a variable, 
 ::::{div}
 :class: afondo
 7. `s` takes 0, 1, 5 and 14 (the first “old value” is leftovers from the stack). When `sum_squares` ends, gdb prints `Watchpoint 2 deleted because the program has left the block in which its expression is valid`: `s` is local, and outside its function it no longer exists. gdb stops at line 16 of `main`, and the program ends by printing `14`.
-8. It prints `Program received signal SIGSEGV, Segmentation fault`, line 20 of `last` and the stack: `#0 … in last (list=0x0) at program.c:20` and `#1 … in main () at program.c:29`. gdb ends with code 0: the program broke, but gdb's commands ran without an error.
+8. It prints `Program received signal SIGSEGV, Segmentation fault`, line 20 of `last` and the stack: `#0 … in last (list=0x0) at program.c:20` and `#1 … in main () at program.c:29`. gdb ends with code 0: the program crashed, but gdb's commands ran without an error.
 ::::

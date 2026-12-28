@@ -21,13 +21,13 @@ How do you write a number bit by bit? What happens to the bits when you change t
 
 A number in **binary**, base 2, is written with zeros and ones, and each digit is worth twice as much as the one to its right: `1011` is 8 + 0 + 2 + 1 = 11. Since C23, you can write a number like that in the program, `0b1011`, and `printf` prints it in binary with `%b`.
 
-Hexadecimal is binary abbreviated: each hexadecimal digit is exactly 4 bits, and each byte, two digits. `0xB` is `1011`, and `0xFF` is eight ones.
+Hexadecimal is shorthand for binary: each hexadecimal digit is exactly 4 bits, and each byte is two digits. `0xB` is `1011`, and `0xFF` is eight ones.
 
 Six operators work bit by bit:
 
-- `&` (“and”) leaves at 1 the bits that are 1 in both numbers;
-- `|` (“or”) leaves at 1 the ones that are 1 in either;
-- `^` (“exclusive or”) leaves at 1 the ones that are different;
+- `&` (“and”) gives a 1 where both numbers have a 1;
+- `|` (“or”) gives a 1 where at least one of them has a 1;
+- `^` (“exclusive or”) gives a 1 where the two bits are different;
 - `~` flips them all;
 - `<<` and `>>` shift them to the left or to the right.
 
@@ -85,9 +85,9 @@ int main(void) {
 {"archivo":"datos/trazas/18-bits-2.json","config":{"bits":true,"etiqueta":"two's complement","idea":"With two's complement, changing the sign means flipping all the bits and adding 1.","titulo":"−6 and −5"}}
 ```
 
-`5` is 29 zeros and `101`. `~x` flips the 32 bits: 29 ones and `010`. With the most significant bit at 1, the number is negative: it is −6. And `~x + 1` is −5, the opposite of 5.
+`5` is 29 zeros and `101`. `~x` flips the 32 bits: 29 ones and `010`. With the most significant bit set to 1, the number is negative: it is −6. And `~x + 1` is −5, the opposite of 5.
 
-This is **two's complement**, the way of storing negative numbers that, since C23, is the only one the C standard allows (chapter 2). In it, the most significant bit of an `int` is worth −2³¹ instead of +2³¹, and changing the sign is always the same thing: flip the bits and add 1. That is why −1 has all its bits at 1.
+This is **two's complement**, the way of storing negative numbers that, since C23, is the only one the C standard allows (chapter 2). In it, the most significant bit of an `int` is worth −2³¹ instead of +2³¹, and changing the sign is always the same thing: flip the bits and add 1. That is why −1 has all its bits set to 1.
 
 ### 3 · Shifting
 
@@ -116,7 +116,7 @@ int main(void) {
 
 `3` is `11`. `x << 1` moves the bits one place to the left and a 0 comes in on the right: `110`, which is 6. `x << 3` moves them three more places: `110000`, 48. Each place to the left multiplies by 2. `x >> 2` moves them two places to the right, and the two on the right are lost: `1100`, 12, which is 48 divided by 4.
 
-With a negative number, `>>` has a problem: what comes in on the left? The C standard leaves it up to each compiler. GCC copies the sign bit, so `-8 >> 1` gives −4, like dividing by 2. And moving a number as many places as it has bits, or more, isn't allowed: `x << 32` with a 32-bit `unsigned int` is **undefined behavior**, the topic of chapter 19.
+With a negative number, `>>` has a problem: what comes in on the left? The C standard leaves it up to each compiler. GCC copies the sign bit, so `-8 >> 1` gives −4, which is also −8 divided by 2 (with an odd number, `>>` rounds down and `/` toward zero). And shifting a number by as many places as it has bits, or more, isn't allowed: `x << 32` with a 32-bit `unsigned int` is **undefined behavior**, the topic of chapter 19.
 
 ### 4 · Flags in a single number
 
@@ -152,7 +152,7 @@ int main(void) {
 Each permission is one bit: `READ` is the units bit, `WRITE` the next one and `EXECUTE` the third. They are **flags**: each bit says yes or no to one thing.
 
 - `| READ | WRITE` **turns on** both bits: `011`.
-- `& ~WRITE` **turns off** one. `~WRITE` has all its bits at 1 except the write one, and `&` leaves everything else as it was: `001`.
+- `& ~WRITE` **turns off** one. `~WRITE` has all its bits set to 1 except the write one, and `&` leaves everything else as it was: `001`.
 - `^ EXECUTE` **flips** a bit: if it was off, it turns it on: `101`. Another `^` like it would turn it off again.
 - `permissions & READ` **reads** a bit: it gives 0 if it is off and something else if it is on, and in an `if`, anything that isn't 0 is true.
 
@@ -188,12 +188,12 @@ Each pair of hexadecimal digits is a byte: `FF`, `88` and `00`. To get the red, 
 
 ::::{div}
 :class: afondo
-### 6 · A `float` on the inside
+### 6 · Inside a `float`
 
-In chapter 9 we saw the bytes of 1.0f through a `union`. A `float` is 32 bits in three parts, according to the IEEE 754 standard: the most significant bit is the **sign**, the next 8 the **exponent**, and the lower 23 the **mantissa**. The number is (1 + mantissa / 2²³) · 2^(exponent − 127), with a minus sign in front if the sign bit is 1.
+In chapter 9 we saw the bytes of 1.0f through a `union`. A `float` is 32 bits in three parts, according to the IEEE 754 standard: the most significant bit is the **sign**, the next 8 the **exponent**, and the lower 23 the **mantissa**. Except for zero and a few special cases, the number is (1 + mantissa / 2²³) · 2^(exponent − 127), with a minus sign in front if the sign bit is 1.
 
 :::{tip} Predict
-0.1 can't be written in binary with a finite number of digits, like 1/3 in decimal. What number does `0.1f` really store?
+0.1 can't be written in binary with a finite number of digits, just as 1/3 can't be in decimal. What number does `0.1f` really store?
 :::
 
 ```c
@@ -229,11 +229,11 @@ To look at the bits of a `float` you use `memcpy` and not `*(uint32_t *) &f`: re
 | | C | Python | Rust |
 |---|---|---|---|
 | How many bits an integer has | Fixed: 32 in an `int` | As many as it needs: `2**70` is `1180591620717411303424` | Fixed: `i32`, `u8`… |
-| Going past the unsigned maximum | It wraps around: 252 + 6 in an `unsigned char` is 2 | There is no maximum | While you are debugging, the program stops; `wrapping_add` wraps around |
+| Going past the unsigned maximum | It wraps around: 252 + 6 in an `unsigned char` is 2 | There is no maximum | In debug mode, the program stops; `wrapping_add` wraps around |
 | Writing in binary | `0b1011` and `%b` | `0b1011` and `bin(258)`, which gives `0b100000010` | `0b1011` and `{:b}`, which gives `100000010` |
 | The bytes of 258 | With an `unsigned char *` | `(258).to_bytes(4, "little")`: `02 01 00 00` | `258i32.to_le_bytes()`: `[2, 1, 0, 0]` |
 
-Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, an integer doesn't have a fixed number of bits, and negative ones behave as if they had infinitely many ones on the left: `-1 & 0xFF` gives 255. In Rust, `252u8 + 6` stops the program with `attempt to add with overflow` when it is compiled for debugging, which is how `rustc` compiles if you don't ask it to optimize. And `struct.pack("<f", 0.1)` gives, in Python, the same 4 bytes as C: `cd cc cc 3d`.
+Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, an integer doesn't have a fixed number of bits, and negative numbers behave as if they had infinitely many 1s on the left: `-1 & 0xFF` gives 255. In Rust, adding 6 to a `u8` that is 252 stops the program with `attempt to add with overflow` when it is compiled for debugging, which is how `rustc` compiles if you don't ask it to optimize. And `struct.pack("<f", 0.1)` gives, in Python, the same 4 bytes as C: `cd cc cc 3d`.
 :::
 
 ## Connections
@@ -243,7 +243,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, an integer doesn't 
 
 ## What is still missing
 
-Twice in this chapter the same thing has come up: moving a number 32 places or more, and reading a `float` through a pointer to an integer, aren't allowed, even if the program compiles. And in chapter 2, going past the maximum of an `int` wasn't either. What does a program do with something the standard doesn't define, and what does GCC do when it believes that it can't happen? That is chapter 19, *Undefined behavior*.
+Twice in this chapter the same thing has come up: shifting a number by 32 places or more, and reading a `float` through a pointer to an integer, aren't allowed, even if the program compiles. And in chapter 2, going past the maximum of an `int` wasn't either. What does a program do with something the standard doesn't define, and what does GCC do when it believes that it can't happen? That is chapter 19, *Undefined behavior*.
 
 ## Exercises
 
@@ -253,7 +253,7 @@ Twice in this chapter the same thing has come up: moving a number 32 places or m
 
 3. **Even and a power of 2.** With `&`, write a condition that says whether `n` is even, and another one that says whether it is a power of 2, using `n & (n - 1)`. Try them with 1, 6, 8, 64 and 96.
 
-4. **Counting ones.** Write `ones(x)`, which counts how many bits at 1 an `unsigned int` has, looking at the lowest one with `& 1` and shifting it with `>> 1`. How many does `0b10110` have? Compare it with `stdc_count_ones`, from `<stdbit.h>`.
+4. **Counting ones.** Write `ones(x)`, which counts how many bits are set to 1 in an `unsigned int`, looking at the lowest one with `& 1` and shifting it with `>> 1`. How many does `0b10110` have? Compare it with `stdc_count_ones`, from `<stdbit.h>`.
 
 5. **Turning on and off.** `x` is `0b1010`. What is it after `x = x ^ (1u << 2)`? And if you do it again?
 
@@ -263,14 +263,14 @@ Twice in this chapter the same thing has come up: moving a number 32 places or m
 :class: afondo
 7. **Two more `float`.** With the program in section 6, get the sign, the exponent and the mantissa of `1.0f` and of `-2.5f`. Check with the formula that they give those numbers.
 
-8. **Network order.** Internet protocols send numbers with the most significant byte first. Write a function that says whether your computer is little-endian, looking at the first byte of an `unsigned int` that is 1. Then, which bytes does `htonl(258)`, from `<arpa/inet.h>`, have? And what does `ntohl` give on the result?
+8. **Network order.** Internet protocols send numbers with the most significant byte first. Write a function that says whether your computer is little-endian, looking at the first byte of an `unsigned int` that is 1. Then, which bytes does `htonl(258)`, from `<arpa/inet.h>`, have? And what does `ntohl` give when you call it with the result?
 ::::
 
 ## Answers
 
 1. `78 56 34 12`: the least significant byte, `78`, goes first. `for (int i = 0; i < 4; i++) printf("%02x ", b[i]);` with `unsigned char *b = (unsigned char *) &n;`.
-2. It prints `fffffffb`. In memory, `fb ff ff ff`. It is 5, `00000101` in the lowest byte, with its bits flipped (`11111010`) and 1 more (`11111011`, `fb`). `~5 + 1` gives −5.
-3. Even: `(n & 1) == 0`, because the units bit is the only odd one. Power of 2: `n != 0 && (n & (n - 1)) == 0`. A power of 2 has a single bit at 1, and subtracting 1 turns off that bit and turns on all the ones to its right, so they have none in common. 1 is odd and a power of 2; 6, even and not one; 8 and 64, even and powers of 2; 96, even and not one.
+2. It prints `fffffffb`. In memory, `fb ff ff ff`. It is 5, `00000101` in the lowest byte, with its bits flipped (`11111010`) plus 1 (`11111011`, `fb`). `~5 + 1` gives −5.
+3. Even: `(n & 1) == 0`, because the units bit is the only odd one. Power of 2: `n != 0 && (n & (n - 1)) == 0`. A power of 2 has a single bit set to 1, and subtracting 1 turns off that bit and turns on all the ones to its right, so they have none in common. 1 is odd and a power of 2; 6 is even and isn't one; 8 and 64 are even and powers of 2; 96 is even and isn't one.
 4. `int ones(unsigned int x) { int n = 0; while (x != 0) { n = n + (x & 1); x = x >> 1; } return n; }`. `0b10110` has 3 ones, and `stdc_count_ones(0b10110u)` also gives 3. `<stdbit.h>` is from C23, and glibc has had it since version 2.39.
 5. `1u << 2` is `0100`, and `^` flips that bit: `1110`, 14. If you do it again, it goes back to `1010`, 10. Doing `^` twice with the same mask leaves the number as it was.
 6. `x & 0xF` is 13: it keeps the lowest 4 bits, which is the remainder of dividing by 16. `x & ~7u` is 40: it turns off the lowest 3 bits, and rounds down to a multiple of 8. `(x + 7) & ~7u` is 48: it rounds up to a multiple of 8.

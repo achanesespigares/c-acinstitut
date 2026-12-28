@@ -11,7 +11,7 @@ subtitle: What C doesn't promise
 
 Several times in the book the same phrase has come up: going past the maximum of an `int` (chapter 2), the subtraction in the `qsort` comparator (chapter 15), writing to a `const` (chapter 17), shifting a number 32 bits (chapter 18). They all compile, and they are all **undefined behavior**.
 
-So far we have left it for later. This is the chapter.
+Until now we have been leaving it for later. This is the chapter.
 
 ## The question
 
@@ -23,7 +23,7 @@ The C standard distinguishes three things that aren't the same:
 
 - **Implementation-defined**: the result depends on the compiler, but it has to be written in its manual. `sizeof(long)` is 8 with GCC on x86-64, and `-8 >> 1` is −4, because GCC documents it that way (chapter 18).
 - **Unspecified**: there are several allowed options, and the compiler chooses one without having to say which. The order in which the arguments of a function are calculated is like that.
-- **Undefined**: the standard sets no conditions at all. The program can give one result, another one, stop, or do something that has nothing to do with what you wrote. And the compiler doesn't have to warn you.
+- **Undefined**: the standard sets no conditions at all. The program can give one result or another, stop, or do something that has nothing to do with what you wrote. And the compiler doesn't have to warn you.
 
 The third one is the dangerous one, for a reason that isn't obvious. A correct C program has no undefined behavior, so the compiler can **assume that it never happens**, and use that assumption to optimize. If it does happen, the result depends on how you compile: what works with `-O0` may stop working with `-O2`.
 
@@ -125,7 +125,7 @@ int main(void) {
 {"archivo":"datos/trazas/19-indefinido-3.json","config":{"notas":{"6":"<code>x</code> isn't given any value. It is at <code>0x7fffffffecbc</code>, the same address that <code>secret</code> had, and its bytes, <code>2a 00 00 00</code>, are the ones it left there."},"etiqueta":"no value","idea":"A variable with no value holds the leftovers of what was in its spot on the stack before. Here, the secret of a function that has already ended.","titulo":"The secret in hide"}}
 ```
 
-It prints `peek 42`. Look at the addresses: the frame of `peek` takes up the spot left by the one of `hide`, and `x` lands right where `secret` was. Nobody cleared those bytes when `hide` ended, and `x` reads them as they are.
+It prints `peek 42`. Look at the addresses: the frame of `peek` takes up the spot left by the frame of `hide`, and `x` lands right where `secret` was. Nobody cleared those bytes when `hide` ended, and `x` reads them as they are.
 
 GCC warns you when you compile, in the terminal: `'x' is used uninitialized`. And you can't rely on the result: compiled with `-O2`, the same program prints `peek 0`. Using the value of a local variable that has never been given one is undefined behavior.
 
@@ -183,7 +183,7 @@ int main(void) {
 
 It prints `2 1`. In the viewer you can see why: the first call to `next` is the one in the second argument, which gets the 1, and the second call is the one in the first argument, which gets the 2. GCC on x86-64 calculates the arguments here from right to left.
 
-This isn't undefined but **unspecified**: each argument is calculated completely, one after another, and the standard only leaves the order open. Another compiler may print `1 2`, and both are right. The program shouldn't depend on that order: if it matters, you calculate the arguments on two lines before the call.
+This isn't undefined but **unspecified**: each call to `next` runs from start to finish, one after the other, and the standard only leaves their order open. Another compiler may print `1 2`, and both are right. The program shouldn't depend on that order: if it matters, you calculate the arguments on two lines before the call.
 
 ::::{div}
 :class: afondo
@@ -212,7 +212,7 @@ int main(void) {
 
 It doesn't fit: the biggest `int` is 2147483647, one less. The result can't be represented, and that is undefined behavior, like any other signed overflow. Here the outcome is drastic: the x86 division instruction reports a quotient that doesn't fit with the same exception as a division by zero, and the system stops the program with `SIGFPE`. UBSan names it before it happens: `division of -2147483648 by -1 cannot be represented in type 'int'`.
 
-### 7 · How to look for it
+### 7 · How to look for undefined behavior
 
 You can't see undefined behavior in the code, and sometimes not in the result either. These are the tools, from the cheapest to the most complete:
 
@@ -227,10 +227,10 @@ None of them finds everything: a sanitizer only sees what happens in the runs yo
 :class: seealso
 | | C | Python | Rust |
 |---|---|---|---|
-| Going past the maximum of an integer | Undefined if signed; with `ckd_add` you can check it | There is no maximum: `2**31` is `2147483648` | It stops while you are debugging; `checked_add` returns `None` |
+| Going past the maximum of an integer | Undefined if signed; with `ckd_add` you can check it | There is no maximum: `2**31` is `2147483648` | In debug mode, it stops; `checked_add` returns `None` |
 | Reading outside an array | Undefined: it reads whatever is there | `IndexError: list index out of range` | It stops: `index out of bounds: the len is 3 but the index is 3` |
 | Using a variable with no value | Undefined; GCC warns you | You can't: the name doesn't exist until it is given a value, and you get a `NameError` | It doesn't compile: error `E0381` |
-| Where there can be undefined behavior | Anywhere | Nowhere, from Python | Only inside `unsafe` |
+| Where there can be undefined behavior | Anywhere | Nowhere, in pure Python code | Only inside `unsafe` |
 
 Checked with GCC 15.2, Python 3.13 and Rust 1.97. Rust has undefined behavior, but only code marked `unsafe` can cause it, and whoever writes it takes responsibility for making sure that the rest of the program can't cause it through that code. In C, any line can.
 :::

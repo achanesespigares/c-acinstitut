@@ -19,7 +19,7 @@ title="parada '⟹title="breakpoint '
 "El programa está compilado con " + cod("-g") + ", que guarda en el ejecutable de qué línea sale cada instrucción y dónde está cada variable, y con "⟹"The program is compiled with " + cod("-g") + ", which stores in the executable which line each instruction comes from and where each variable is, and with "
 ", que no cambia nada de sitio. Con " + cod("gdb -q ./programa") + ", gdb lo abre, pero todavía no lo ejecuta: espera órdenes. Pulsa «Orden ▶»."⟹", which doesn't move anything around. With " + cod("gdb -q ./program") + ", gdb opens it, but doesn't run it yet: it waits for commands. Press “Command ▶”."
 "El programa termina" + (fin[2] ? " con el código " + fin[2] : " normalmente") + ": gdb ya no tiene nada que enseñar."⟹"The program ends" + (fin[2] ? " with code " + fin[2] : " normally") + ": gdb has nothing left to show."
-"El programa recibe "⟹"The program gets "
+"El programa recibe "⟹"The program receives "
 ") en " + enLinea(d) + ". Sin gdb, el sistema lo mataría ahí; con gdb, se queda parado en la línea que falla, vivo, y se le pueden hacer preguntas."⟹") at " + enLinea(d) + ". Without gdb, the system would kill it there; with gdb, it stays stopped at the line that fails, alive, and you can ask it questions."
 "Se para porque " + cod(vigila[2]) + " ha cambiado: valía " + cod(vigila[3]) + " y ahora vale " + cod(vigila[4]) + ". gdb se para justo después de la instrucción que lo ha cambiado: lo que marca, " + enLinea(d) + ", es lo siguiente que se va a ejecutar."⟹"It stops because " + cod(vigila[2]) + " has changed: it was " + cod(vigila[3]) + " and now it is " + cod(vigila[4]) + ". gdb stops right after the instruction that changed it: what it marks, " + enLinea(d) + ", is the next thing that will run."
 "Se para en la parada " + parada[1] + ", en " + enLinea(d) + " (" + textoLinea(d.linea) + "), que todavía no se ha ejecutado."⟹"It stops at breakpoint " + parada[1] + ", at " + enLinea(d) + " (" + textoLinea(d.linea) + "), which hasn't run yet."
@@ -29,7 +29,7 @@ title="parada '⟹title="breakpoint '
 ", la primera de " + cod(sitio)⟹", the first one of " + cod(sitio)
 ", pero solo si " + cod(b.condicion) + " es verdad cuando llegue"⟹", but only if " + cod(b.condicion) + " is true when it gets there"
 ": cuando el programa vaya a ejecutarla, gdb lo parará antes."⟹": when the program is about to run it, gdb will stop it first."
-" El programa no está en marcha: de momento, solo se apunta dónde parar."⟹" The program isn't running: for now, it only notes down where to stop."
+" El programa no está en marcha: de momento, solo se apunta dónde parar."⟹" The program isn't running: for now, it only writes down where to stop."
 "Pone un punto de vigilancia en " + cod(arg) + ": gdb parará el programa en cuanto cambie su valor, lo cambie quien lo cambie."⟹"It sets a watchpoint on " + cod(arg) + ": gdb will stop the program as soon as its value changes, whoever changes it."
 " Lo vigila el propio procesador (" + cod("Hardware watchpoint") + "), así que el programa no va más lento."⟹" The processor itself watches it (" + cod("Hardware watchpoint") + "), so the program doesn't run any slower."
 "Arranca el programa dentro de gdb. "⟹"It starts the program inside gdb. "
@@ -41,17 +41,17 @@ title="parada '⟹title="breakpoint '
 "Como " + cod("next") + ", pero si la línea llama a una función del programa, entra en ella: ahora está en "⟹"Like " + cod("next") + ", but if the line calls a function of the program, it goes into it: now it is at "
 "Ejecuta " + enLinea(ant) + " y se para en " + enLinea(d)⟹"It runs " + enLinea(ant) + " and stops at " + enLinea(d)
 "Termina " + cod(ant ? ant.funcion : "") + " y vuelve a " + cod(d ? d.funcion : "") + (r ? ". gdb enseña lo que devuelve: " + cod(r[2]) + ", guardado como "⟹"It finishes " + cod(ant ? ant.funcion : "") + " and goes back to " + cod(d ? d.funcion : "") + (r ? ". gdb shows what it returns: " + cod(r[2]) + ", stored as "
-". Se para a mitad de la línea " + (d ? d.linea : "") + ": la llamada ya está hecha, pero el resto de la línea no."⟹". It stops halfway through line " + (d ? d.linea : "") + ": the call has been made, but not the rest of the line."
+". Se para a mitad de la línea " + (d ? d.linea : "") + ": la llamada ya está hecha, pero el resto de la línea no."⟹". It stops halfway through line " + (d ? d.linea : "") + ": the call has been made, but the rest of the line hasn't run yet."
 "Sigue hasta "⟹"It goes on to "
 "Calcula " + cod(arg) + " con los valores de ahora: " + cod(valor[2].trim()) + ". gdb lo guarda como " + cod("$" + valor[1]) + ", para volver a usarlo." : "Calcula "⟹"It calculates " + cod(arg) + " with the values at this moment: " + cod(valor[2].trim()) + ". gdb stores it as " + cod("$" + valor[1]) + ", to use it again." : "It calculates "
 "Como " + cod("print") + ", pero gdb volverá a enseñar " + cod(arg) + " cada vez que se pare."⟹"Like " + cod("print") + ", but gdb will show " + cod(arg) + " again every time it stops."
 "Enseña la pila de llamadas, de dentro afuera: "⟹"It shows the call stack, from the inside out: "
-" marcos. El " + cod("#0") + " es la función donde está parado; cada uno de los siguientes, quien la ha llamado, y desde qué línea."⟹" frames. " + cod("#0") + " is the function where it is stopped; each of the following ones, whoever called it, and from which line."
+" marcos. El " + cod("#0") + " es la función donde está parado; cada uno de los siguientes, quien la ha llamado, y desde qué línea."⟹" frames. " + cod("#0") + " is the function where it is stopped; each of the following ones is the function that called the one before it, with the line it called from."
 "Cambia de marco: las órdenes siguientes miran las variables de " + enLinea(d) + ", aunque el programa sigue parado en el "⟹"It switches frames: the following commands look at the variables of " + enLinea(d) + ", although the program is still stopped at "
 "Enseña las variables locales del marco elegido, con sus valores de ahora."⟹"It shows the local variables of the chosen frame, with their values at this moment."
 "Enseña los argumentos de la función del marco elegido."⟹"It shows the arguments of the function in the chosen frame."
 "Enseña las paradas y vigilancias, y cuántas veces se ha parado en cada una."⟹"It shows the breakpoints and watchpoints, and how many times it has stopped at each one."
-"Enseña el marco elegido por dentro: dónde está, quién lo llamó y dónde guarda la dirección de vuelta."⟹"It shows the chosen frame on the inside: where it is, who called it and where it keeps the return address."
+"Enseña el marco elegido por dentro: dónde está, quién lo llamó y dónde guarda la dirección de vuelta."⟹"It shows the details of the chosen frame: where it is, who called it and where it keeps the return address."
 "Enseña " + cod(p.orden)⟹"It shows " + cod(p.orden)
 "Quita la parada " + esc(arg)⟹"It removes breakpoint " + esc(arg)
 "Quita todas las paradas y vigilancias."⟹"It removes all the breakpoints and watchpoints."

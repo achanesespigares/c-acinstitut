@@ -83,7 +83,7 @@ int main(void) {
 
 It prints `3 2 1`. `push` is the `add_first` from chapter 11: a new node that points to the old top, and then it becomes the top. Look at line 19: `p->top` changes through the pointer `p`, so what changes is the stack in `main`.
 
-`pop` does the opposite: it stores the top node and its value, moves the top to the next one and frees the node. When the top is `NULL` again, the stack is empty and the loop on line 34 ends. Nothing is left on the heap: each `push` had its `pop`, and each `malloc`, its `free`.
+`pop` does the opposite: it stores the top node and its value, moves the top to the next one and frees the node. When the top is `NULL` again, the stack is empty and the loop on line 34 ends. Nothing is left on the heap: each `push` had its `pop`, and each `malloc` had its `free`.
 
 ### 2 · Parentheses that close properly
 
@@ -132,9 +132,9 @@ int main(void) {
 {"archivo":"datos/trazas/12-pilas-2.json","config":{"etiqueta":"parentheses","idea":"Each symbol that opens is pushed onto the stack. Each one that closes has to match the top, and pops it.","titulo":"What is still to be closed"}}
 ```
 
-This stack is an array of `char` with a counter, `n`, that says how many there are. Since the array starts out full of zeros and line 22 puts a zero back when it pops, the viewer shows it as a text: before the `b`, the stack is `{[(`. What is still to be closed, with the most urgent at the end.
+This stack is an array of `char` with a counter, `n`, that says how many there are. Since the array starts out full of zeros and line 22 puts a zero back when it pops, the viewer shows it as text: before the `b`, the stack is `{[(`. What is still to be closed, with the most urgent at the end.
 
-Each symbol that closes looks at the top, `stack[n - 1]`: if it isn't its partner, the expression is wrong. At the end, the stack has to be empty. So there are three ways to fail: closing with the wrong symbol, as in `(a]`, closing something that was never opened, and leaving something open. Line 29 prints `1` and line 30, `0`.
+Each symbol that closes looks at the top, `stack[n - 1]`: if it isn't its partner, the expression is wrong. At the end, the stack has to be empty. So there are three ways to fail: closing with the wrong symbol, as in `(a]`, closing something that was never opened, and leaving something open. Line 29 prints `1` and line 30 prints `0`.
 
 Line 16 takes care of the other edge: with 15 open symbols, the stack is full (the last place is kept for the zero), and the function gives up instead of writing outside the array.
 
@@ -209,7 +209,7 @@ With an array of a fixed size, a queue has a problem: if it takes out at the fro
 `#define CAP 4` asks the preprocessor, the one from chapter 1, to replace `CAP` with `4` throughout the program before it is compiled. That way the size is written only once.
 
 :::{tip} Predict
-4 fit. 1, 2 and 3 go in, two come out, and 4, 5 and 6 go in. Which box of the array does the 6 land in?
+There is room for 4. 1, 2 and 3 go in, two come out, and 4, 5 and 6 go in. Which box of the array does the 6 land in?
 :::
 
 ```c
@@ -321,7 +321,7 @@ The first `pop` takes out the 1, and the top goes back to `NULL`. In the second 
 :class: afondo
 ### 6 · A calculator without parentheses
 
-In **reverse Polish notation**, the operator goes after its two numbers: `3 4 +` is 3 + 4. That way you don't need parentheses: `3 4 + 2 *` is (3 + 4) · 2. HP calculators worked like this, and it is calculated with a stack.
+In **reverse Polish notation**, the operator goes after its two numbers: `3 4 +` is 3 + 4. That way you don't need parentheses: `3 4 + 2 *` is (3 + 4) · 2. HP calculators worked like this, and the calculation is done with a stack.
 
 :::{tip} Predict
 Each number is pushed onto the stack; each operator pops two, does its operation and pushes the result. What does line 17 print?
@@ -359,7 +359,7 @@ The boxes above `n` keep old values, like the 2 in `stack[1]`. It doesn't matter
 
 `isdigit`, from `<ctype.h>`, says whether a character is a digit, and `*s - '0'` turns it into its value: the codes from `'0'` to `'9'` are consecutive, so `'3' - '0'` is 3. The `(unsigned char)` prevents a failure with bytes above 127, like those of the `ë` in chapter 8.
 
-Compilers do the same with the expressions in a program: they rewrite them in this order and calculate them with a stack. And the program itself, when it runs, keeps its calls in another one: the stack from chapter 5, in which the last function called is the first one to return.
+Python does the same with the expressions in a program: it rewrites them in this order and evaluates them with a stack. And the program itself, when it runs, keeps its calls in another one: the stack from chapter 5, in which the last function called is the first one to return.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -376,7 +376,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. `deque` and `VecDeque` put in 
 ## Connections
 
 - The call stack in chapter 5 is a real stack: each call puts a frame on top, and each `return` takes it off.
-- In chapter 13, going through a tree level by level uses a queue, and going through it depth first, a stack.
+- In chapter 13, going through a tree level by level uses a queue, and going through it depth first uses a stack.
 
 ## What is still missing
 
@@ -384,7 +384,7 @@ Finding a value in a list, in a stack or in a queue means going through them unt
 
 ## Exercises
 
-1. **The order they come out.** With an empty stack: `push(1)`, `push(2)`, `pop`, `push(3)`, `pop`, `pop`. What do the three `pop` give? And with a queue, changing `push` to `enqueue` and `pop` to `dequeue`?
+1. **The order they come out.** With an empty stack: `push(1)`, `push(2)`, `pop`, `push(3)`, `pop`, `pop`. What do the three `pop` calls give? And with a queue, changing `push` to `enqueue` and `pop` to `dequeue`?
 
 2. **A `pop` that tells you.** Write `int safe_pop(struct stack *p, int *value)`, which returns 0 if the stack is empty and 1 if it has taken something out, leaving the value in `*value`. Try it by popping twice from a stack with a single number.
 
@@ -400,16 +400,16 @@ Finding a value in a list, in a stack or in a queue means going through them unt
 :class: afondo
 7. **A longer calculation.** With the program in section 6, what does `5 1 2 + 4 * + 3 -` give? You'll have to add subtraction, taking care with the order of the two numbers.
 
-8. **Turning a text around.** With a stack of `char`, write a program that prints `Home` backward: `emoH`.
+8. **Turning text around.** With a stack of `char`, write a program that prints `Home` backward: `emoH`.
 ::::
 
 ## Answers
 
 1. With the stack: `2`, `3` and `1`. With the queue: `1`, `2` and `3`, in the order in which they went in.
 2. `int safe_pop(struct stack *p, int *value) { if (p->top == NULL) return 0; *value = pop(p); return 1; }`. With a single number, the first call returns 1 and leaves the number; the second one returns 0 and doesn't touch `*value`.
-3. All three give 0. `"(]"` is caught by the comparison with the partner: the top is `(` and a `]` arrives. `"(("`, by the end: 2 are left on the stack. `"())"`, by the `n == 0`: a `)` arrives with the stack empty.
+3. All three give 0. `"(]"` is caught by the comparison with the partner: the top is `(` and a `]` arrives. `"(("` is caught at the end: 2 are left on the stack. `"())"` is caught by the `n == 0`: a `)` arrives with the stack empty.
 4. `n - 1` jumps to get to the last one. Enqueuing a million values would cost almost half a trillion jumps in total; with `last`, a million steps.
-5. In `(3 + 2) % 4`, box 1. With 4 elements, the queue is full, and line 12 makes `enqueue` go back without putting anything in. In a real program, you would have to report that the value hasn't gone in.
+5. In `(3 + 2) % 4`, box 1. With 4 elements, the queue is full, and line 12 makes `enqueue` return without putting anything in. In a real program, you would have to report that the value hasn't gone in.
 6. `void clear(struct stack *p) { while (p->top != NULL) pop(p); }`. Afterward, `p->top` is `NULL` and the stack can be used again.
 
 ::::{div}

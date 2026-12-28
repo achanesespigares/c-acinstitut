@@ -9,7 +9,7 @@ subtitle: Different data in a single variable
 
 ## Starting point
 
-In a high school office, every student has a card. At the top, the name; below it, the age; at the end, the average grade. They are different kinds of data, a text and two numbers, but they go together: they are filed, lent and copied as a single thing.
+In a high school office, every student has a card. At the top, the name; below it, the age; at the end, the average grade. They are different kinds of data, some text and two numbers, but they go together: they are filed, lent and copied as a single thing.
 
 And all the cards are the same. The box for the grade is always at the same height, so whoever is looking for grades doesn't read the names: they go straight to that spot on each card.
 
@@ -105,21 +105,21 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/09-struct-2.json","config":{"etiqueta":"copy or pointer","idea":"A struct is passed to a function like any other value: copied whole. To change the original, the function needs its address, and it gets into the fields with the arrow ->.","titulo":"The card or its copy"}}
+{"archivo":"datos/trazas/09-struct-2.json","config":{"etiqueta":"copy or pointer","idea":"A struct is passed to a function like any other value: copied whole. To change the original, the function needs its address, and it reaches the fields with the arrow ->.","titulo":"The card or its copy"}}
 ```
 
 `raise_copy` gets a card of its own: C copies the 24 bytes of `ana` into `a`, inside the function's frame. Line 10 raises the grade of that copy, 9.5, and when the function returns the copy disappears with its frame. Line 20 prints `8.50`.
 
-`raise_grade` gets the address of `ana`. Its arrow points to `ana`, in the frame of `main`. To reach a field through a pointer you write `p->grade`, which is a short form of `(*p).grade`: go to the card that `p` points to and get into its `grade`. Now it is the grade of `ana` that changes, and line 22 prints `9.50`.
+`raise_grade` gets the address of `ana`. Its arrow points to `ana`, in the frame of `main`. To reach a field through a pointer you write `p->grade`, which is a short form of `(*p).grade`: go to the card that `p` points to and get its `grade`. Now it is the grade of `ana` that changes, and line 22 prints `9.50`.
 
-With big cards, the address has another advantage: it copies 8 bytes, however big the card is. That is why almost every function that works with a `struct` takes a pointer. If it is only going to read it, `const struct student *p` promises so, like the `const char *` in chapter 8.
+With big cards, the address has another advantage: it copies 8 bytes, however big the card is. That is why almost every function that works with a `struct` takes a pointer. If the function is only going to read the card, `const struct student *p` promises that, like the `const char *` in chapter 8.
 
 ### 3 · Gaps between the fields
 
 On Ana's card, the sizes added up to exactly the size of the card. It isn't always like that.
 
 :::{tip} Predict
-Both types have the same three fields: two `char` and a `double`, 10 bytes in total. What does line 18 print?
+Both types have the same three fields: two `char`s and a `double`, 10 bytes in total. What does line 18 print?
 :::
 
 ```c
@@ -151,17 +151,17 @@ int main(void) {
 
 It prints `24 16`. Neither of them takes up 10.
 
-The reason is **alignment**. On x86-64, the rules shared by the compiler and the system, the **ABI**, ask each type to start at an address that is a multiple of its size: an `int`, at a multiple of 4; a `double`, at a multiple of 8. A `char` can go anywhere. That way a `double` is never split between two pieces of memory that the processor reads separately, and there are processors that can't even read a badly placed value.
+The reason is **alignment**. On x86-64, the rules shared by the compiler and the system, the **ABI**, ask each type to start at an address that is a multiple of its size: an `int` at a multiple of 4, a `double` at a multiple of 8. A `char` can go anywhere. That way a `double` is never split between two pieces of memory that the processor reads separately, and there are processors that can't even read a badly placed value.
 
 Look at `d` in the viewer. `initial` is at `+0`. `grade` can't go at `+1`, which isn't a multiple of 8: it goes at `+8`, and the compiler leaves 7 bytes of **padding** in between. After `group`, at `+16`, there are 7 more. Those 14 bytes don't belong to any field: whatever is in them is left over, and the program doesn't use it.
 
 Why the padding at the end? Because in an array of cards, the second one starts right where the first one ends, and its `grade` has to land on a multiple of 8 too. That is why the size of a `struct` is always a multiple of the alignment of its most demanding field: 24, not 17.
 
-In `o`, the `grade` goes first, at `+0`, and the two `char` fit one after the other behind it, at `+8` and `+9`. Only the 6 bytes of padding at the end are left: 16 in total. The practical rule is to write the fields from biggest to smallest. In an array of a million cards, that is 8 million bytes less.
+In `o`, the `grade` goes first, at `+0`, and the two `char`s fit side by side right after it, at `+8` and `+9`. Only the 6 bytes of padding at the end are left: 16 in total. The practical rule is to write the fields from biggest to smallest. In an array of a million cards, that is 8 million fewer bytes.
 
 ### 4 · A short name and a row of cards
 
-Writing `struct student` every time is long. **`typedef`** gives a type another name:
+Writing `struct student` every time gets tedious. **`typedef`** gives a type another name:
 
 ```c
 typedef struct {
@@ -232,7 +232,7 @@ int main(void) {
 {"archivo":"datos/trazas/09-struct-5.json","config":{"etiqueta":"==","idea":"C copies a whole struct, but it can't compare one: you have to compare field by field.","titulo":"No comparison"}}
 ```
 
-It never gets to run. GCC stops at line 11: `invalid operands to binary ==`, the operands of `==` are no good, because they are two `struct point`. C doesn't compare cards.
+It never gets to run. GCC stops at line 11: `invalid operands to binary ==`, the operands of `==` are no good, because they are two `struct point`s. C doesn't compare cards.
 
 You have to tell it what “equal” means, field by field: `a.x == b.x && a.y == b.y`. With many fields, you write a function that does it.
 
@@ -242,7 +242,7 @@ Comparing the bytes of the two cards, with `memcmp`, looks like a shortcut. It i
 :class: afondo
 ### 6 · The same bytes, two readings
 
-In a `struct`, each field has its own place. In a **`union`**, all the fields start at `+0`: they share the same bytes, and the union is as big as its biggest field. It is useful for storing one thing or another, never both at once. And it is useful for something more curious: writing a value as one type and reading its bytes as another.
+In a `struct`, each field has its own place. In a **`union`**, all the fields start at `+0`: they share the same bytes, and the union is as big as its biggest field (plus padding, if alignment asks for it). It is useful for storing one thing or another, never both at once. And it is useful for something more curious: writing a value as one type and reading its bytes as another.
 
 :::{tip} Predict
 `n.f` and `n.u` are the same 4 bytes. What integer do you get when you read the `float` 1 as a `uint32_t`? And what `float` is left when you add 1 to that integer?
@@ -271,7 +271,7 @@ int main(void) {
 {"archivo":"datos/trazas/09-struct-6.json","config":{"etiqueta":"union","idea":"In a union all the fields start at +0 and share the bytes. Writing to one changes what you read in all of them.","titulo":"A float read as an integer"}}
 ```
 
-The `float` 1 is stored with the bytes `00 00 80 3f`. Read as an unsigned integer, in little-endian, they are `0x3f800000`: 1,065,353,216. It is the `float` from chapter 2 on the inside: 1 sign bit, 8 for the exponent and 23 binary digits.
+The `float` 1 is stored with the bytes `00 00 80 3f`. Read as an unsigned integer, in little-endian, they are `0x3f800000`: 1,065,353,216. This is what the `float` from chapter 2 looks like internally: 1 sign bit, 8 for the exponent and 23 binary digits.
 
 Line 13 adds 1 to the integer, that is, to the last of those 23 digits. The `float` moves on to the next number that can be stored after 1. `printf` prints it with 9 digits, 1.00000012, and the viewer says what it is exactly: 1.00000011920928955078125, which is 1 + 2⁻²³. No other `float` fits between the two.
 
@@ -302,7 +302,7 @@ All the cards in this chapter live on the stack, and how many there are is decid
 
 ## Exercises
 
-1. **Counting bytes.** How big is `struct { char a; int b; char c; }`? And if you put the two `char` together, before the `int`?
+1. **Counting bytes.** How big is `struct { char a; int b; char c; }`? What if you put the two `char`s together, before the `int`?
 
 2. **The distance.** Define `struct point { double x; double y; };` and write `double distance(struct point a, struct point b)` with `sqrt`, from `<math.h>`. What does it give between (0, 0) and (3, 4)?
 
@@ -318,12 +318,12 @@ All the cards in this chapter live on the stack, and how many there are is decid
 :class: afondo
 7. **Offsets.** `offsetof(type, field)`, from `<stddef.h>`, gives the offset of a field. Print it for the three fields of `struct untidy`. In an array `struct untidy v[2]`, at what offset from `v` does `v[1].grade` start?
 
-8. **Comparing bytes.** Fill two `struct untidy` with `memset`, one with zeros and the other with `0xff`, and then give the same values to their three fields. What does `memcmp(&d1, &d2, sizeof d1)` return? Why?
+8. **Comparing bytes.** Fill two `struct untidy`s with `memset`, one with zeros and the other with `0xff`, and then give the same values to their three fields. What does `memcmp(&d1, &d2, sizeof d1)` return? Why?
 ::::
 
 ## Answers
 
-1. 12 bytes: `a` at `+0`, 3 of padding, `b` at `+4`, `c` at `+8` and 3 of padding at the end, because the size has to be a multiple of 4. With the two `char` together, 8: `a` at `+0`, `c` at `+1`, 2 of padding and `b` at `+4`.
+1. 12 bytes: `a` at `+0`, 3 of padding, `b` at `+4`, `c` at `+8` and 3 of padding at the end, because the size has to be a multiple of 4. With the two `char`s together, 8: `a` at `+0`, `c` at `+1`, 2 of padding and `b` at `+4`.
 2. `double distance(struct point a, struct point b) { double dx = a.x - b.x, dy = a.y - b.y; return sqrt(dx * dx + dy * dy); }` gives 5. You have to compile with `-lm` at the end, to link the math library.
 3. `void birthday(struct student *p) { p->age = p->age + 1; }`, and you call it with `birthday(&ana)`. With `struct student a`, the function gets a copy: it raises the age of the copy, and the copy disappears when the function returns.
 4. It does compile: you can't assign an array, but you can assign a `struct`, and all its bytes are copied, array included. `y.t` is `"Sun"`. About the first one, GCC says `assignment to expression with array type`.
@@ -332,6 +332,6 @@ All the cards in this chapter live on the stack, and how many there are is decid
 
 ::::{div}
 :class: afondo
-7. `offsetof` gives 0, 8 and 16. `struct untidy` takes up 24 bytes, so `v[1]` starts at `+24` and its `grade`, at `+32`: also a multiple of 8. That is what the padding at the end is for.
+7. `offsetof` gives 0, 8 and 16. `struct untidy` takes up 24 bytes, so `v[1]` starts at `+24` and its `grade` starts at `+32`: also a multiple of 8. That is what the padding at the end is for.
 8. A number other than 0: the cards aren't equal byte by byte. The fields match, but in the 14 bytes of padding one has zeros and the other `ff`, what each `memset` left there. Assigning a field doesn't touch the padding. `memcmp` only works for types without padding.
 ::::

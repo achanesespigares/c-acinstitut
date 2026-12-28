@@ -20,6 +20,8 @@ import codigo  # noqa: E402
 
 # trozos sueltos que en español están por casualidad en lo grabado: desplazamientos, elementos y letras de los que habla el texto
 SUELTOS = {"+24", "a[6]", "á", "í", "ó", "ú"}
+# correcciones de una errata del original (en/diferencias.txt), probadas aparte el 28·XII·2026 con GCC 15.2
+PROBADOS = ("int is_search_tree(const struct tree *a, long min, long max)", "CHECK(my_malloc(240) != NULL)", "LC_ALL=C wc -w quijote.txt", "contento,que")
 
 
 def cadenas(x):
@@ -82,7 +84,7 @@ def main(solo):
             print(f"· {p.name}: {len(pe)} párrafos en español y {len(pi)} en inglés; se comparan todos juntos")
             pe, pi = [sum(pe, [])], [sum(pi, [])]
         for a, b in zip(pe, pi):
-            fa, fb = [x for _, x in a if not esta(x, ce)], [x for _, x in b if x not in SUELTOS and not esta(x, ci)]
+            fa, fb = [x for _, x in a if not esta(x, ce)], [x for _, x in b if x not in SUELTOS and not x.startswith(PROBADOS) and not esta(x, ci)]
             n += len(b)
             if len(fb) > len(fa):
                 mal += len(fb) - len(fa)

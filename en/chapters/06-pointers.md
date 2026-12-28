@@ -53,7 +53,7 @@ int main(void) {
 
 On line 5, `p` gets the address of `age`, and the viewer draws the arrow: `p → age`. Notice that `p` is a variable like any other, with its spot and its 8 bytes: what it stores is a number, the address of `age`, with its bytes backward, like any integer.
 
-On line 7, `*p = 18` doesn't touch `p`: it goes to the address stored in `p` and writes an 18 there. That address is the one of `age`, so `age` changes. Reading `*p` and reading `age` is reading the same memory.
+On line 7, `*p = 18` doesn't touch `p`: it goes to the address stored in `p` and writes an 18 there. That is the address of `age`, so `age` changes. Reading `*p` and reading `age` is reading the same memory.
 
 The `*` plays two roles, and it pays not to mix them up. In a declaration, `int *p`, it says that `p` is a pointer. In an expression, `*p`, it follows the arrow.
 
@@ -148,7 +148,7 @@ int main(void) {
 
 No. `*p` tries to read 4 bytes at address 0, and that area of memory doesn't belong to the program. The processor won't let it be read, and the system stops the program with `SIGSEGV`, the **segmentation fault**. In a terminal you would see `Segmentation fault (core dumped)`.
 
-GCC didn't warn you: with `-Wall -Wextra` it doesn't follow the values of pointers. That is why, before you follow an arrow that could be `NULL`, you check it: `if (p != NULL)`. It is the most common mistake in C, and it has a name: **dereferencing a null pointer**.
+GCC didn't warn you: with `-Wall -Wextra` it doesn't follow the values of pointers. That is why, before you follow an arrow that could be `NULL`, you check it: `if (p != NULL)`. Following a null pointer is the most common mistake in C, and it has a name: **dereferencing a null pointer**.
 
 ::::{div}
 :class: afondo
@@ -179,7 +179,7 @@ int main(void) {
 
 `**ppx` follows two arrows: from `ppx` to `px`, and from `px` to `x`. It changes `x`, which becomes 7. And both pointers take up 8 bytes, whatever they point to: on x86-64 an address is 64 bits. What changes with the type is what is at the other end.
 
-It is useful, for example, for a function to change **where** a pointer of its caller points, just as an `int *` is useful for changing an `int`. You'll see it with the linked lists in chapter 11.
+This is useful, for example, when a function has to change **where** one of its caller's pointers points, just as an `int *` is useful for changing an `int`. You'll see it with the linked lists in chapter 11.
 
 One last trap. A function must not return the address of one of its own variables:
 
@@ -208,11 +208,11 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python everything is a refe
 ## Connections
 
 - In the [Python book](https://python.antonychanes.com/en/), two names can refer to the same list, and changing it through one changes what the other one sees. It is the same idea, without visible arrows.
-- An array and a pointer to its first element are so alike that C blurs them on purpose: chapter 7.
+- An array and a pointer to its first element are so alike that C blurs the line between them on purpose: chapter 7.
 
 ## What is still missing
 
-A pointer points to one variable. But a report has the grades of a whole class, twenty-five numbers of the same type, one after another. Can a pointer go through them? If `p` points to the first grade, what is `p + 1`? In C, the answer to that question explains what an array is. Chapter 7.
+A pointer points to one variable. But a grade sheet has the grades of a whole class, twenty-five numbers of the same type, one after another. Can a pointer go through them? If `p` points to the first grade, what is `p + 1`? In C, the answer to that question explains what an array is. Chapter 7.
 
 ## Exercises
 
@@ -260,5 +260,5 @@ A pointer points to one variable. But a report has the grades of a whole class, 
 ::::{div}
 :class: afondo
 7. GCC warns you: `function returns address of local variable`. When you run it, it prints `(nil)`, the way `printf` prints a null pointer: GCC 15 has replaced the `return &local` with a `return NULL`.
-8. `void point_to(int **pp, int *target) { *pp = target; }`, and in `main`, `point_to(&p, &b);`. `*pp` is the pointer `p` of `main`, and it is given another address. To change an `int` you need an `int *`; to change an `int *`, an `int **`.
+8. `void point_to(int **pp, int *target) { *pp = target; }`, and in `main`, `point_to(&p, &b);`. `*pp` is the pointer `p` of `main`, and it is given another address. To change an `int` you need an `int *`; to change an `int *`, you need an `int **`.
 ::::

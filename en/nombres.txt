@@ -412,6 +412,7 @@ suma_cuadrados⟹sum_squares
 "último: %d\n"⟹"last: %d\n"
 [22] vacia⟹empty
 [22] borra⟹clear
+[23] borra⟹clear
 "La caja de los tres lenguajes: Python y Rust, en las órdenes.\n"⟹"The three-language box: Python and Rust, in the commands.\n"
 [21i] $call.*suma⟹call.*r3sum
 $código $?⟹code $?

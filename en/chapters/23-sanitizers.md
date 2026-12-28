@@ -21,7 +21,7 @@ How do you find a memory error that gives no sign? What tools are there, what do
 
 There are two ways to watch all of a program's accesses to memory:
 
-- **Sanitizers** change the program when it is compiled. With `-fsanitize=address`, GCC adds a check before each read and each write: it is **AddressSanitizer** (ASan), which also looks for leaks with **LeakSanitizer**. With `-fsanitize=undefined`, it checks the operations with undefined behavior (chapter 19): it is **UndefinedBehaviorSanitizer** (UBSan). You have to compile again, but the program runs at almost the same speed.
+- **Sanitizers** change the program when it is compiled. With `-fsanitize=address`, GCC adds a check before each read and each write: it is **AddressSanitizer** (ASan), which also looks for leaks with **LeakSanitizer**. With `-fsanitize=undefined`, it checks the operations with undefined behavior (chapter 19): it is **UndefinedBehaviorSanitizer** (UBSan). You have to compile again, but the program doesn't run much slower.
 - **Valgrind** doesn't touch the program. It runs it on a simulated processor and looks at each instruction as it goes by. It works with the usual executable (compiled with `-g`, so that it can give the lines), but the program runs many times slower.
 
 No tool sees everything, and what gets past one is seen by the other.
@@ -35,7 +35,7 @@ Everything was printed by GCC 15, ASan, UBSan and Valgrind 3.22 with these progr
 ### 1 · A block that is too short
 
 :::{tip} Predict
-The loop writes `v[3]` in a block of 3 `int`. With no tools, do you notice anything?
+The loop writes `v[3]` in a block of 3 `int`s. With no tools, do you notice anything?
 :::
 
 ```c
@@ -58,9 +58,9 @@ int main(void) {
 {"archivo":"datos/vigilancia/23-sanitizers-1.json","config":{"etiqueta":"heap","idea":"With no tools, writing 4 bytes past the end of a block goes unnoticed. ASan stops the program at the line; Valgrind warns you and lets it go on.","titulo":"Four bytes too many","ejecuciones":["sin","asan","valgrind"],"notas":{"sin":"The fourth <code>int</code> has landed in bytes that didn't belong to the block, but that nobody else was using.","asan":"At the end of the report, the map of the “shadow memory” (section 7): <code>00</code> is 8 bytes that can be used, <code>04</code> only 4 (the block has 12) and <code>fa</code>, the forbidden zone that ASan puts around each block. The bad access is in brackets.","valgrind":"<code>0 bytes after a block of size 12</code>: right after the end, as ASan says. The addresses are different: Valgrind places the blocks in its own way."}}}
 ```
 
-With no tools, the program prints `0 10 20` and ends normally. The fourth `int` has landed right behind the block, in bytes that nobody else was using. The error is there, but this time it does no harm.
+With no tools, the program prints `0 10 20` and ends normally. The fourth `int` has landed right after the block, in bytes that nobody else was using. The error is there, but this time it does no harm.
 
-ASan stops it dead at line 9, the write, with a report that you read from top to bottom: what happened (`heap-buffer-overflow`, going outside a block on the heap), which access (`WRITE of size 4`), where (`#0 … in main … program.c:9`, the call stack, like gdb's `backtrace`) and against which block: `0 bytes after 12-byte region`, allocated at line 5. Valgrind says the same in other words, `Invalid write of size 4`, but it lets the program go on: the `0 10 20` comes out after the warning, and at the end it counts `ERROR SUMMARY: 1 errors`.
+ASan stops it dead at line 9, the write, with a report that you read from top to bottom: what happened (`heap-buffer-overflow`, going outside a block on the heap), which access (`WRITE of size 4`), where (`#0 … in main … program.c:9`, the call stack, like gdb's `backtrace`) and which block it went past: `0 bytes after 12-byte region`, allocated at line 5. Valgrind says the same in other words, `Invalid write of size 4`, but it lets the program go on: the `0 10 20` comes out after the warning, and at the end it gives the count: `ERROR SUMMARY: 1 errors`.
 
 ### 2 · Memory that is no longer yours
 
@@ -108,14 +108,14 @@ It is the program from chapter 22: `grades[3]` clears `total`. Will ASan see it?
 int grades[3];
 int total;
 
-void erase(int n) {
+void clear(int n) {
     for (int i = 0; i <= n; i++)
         grades[i] = 0;
 }
 
 int main(void) {
     total = 25;
-    erase(3);
+    clear(3);
     printf("total = %d\n", total);
     return 0;
 }
@@ -127,7 +127,7 @@ int main(void) {
 
 ASan finds it: `global-buffer-overflow` at line 8, `0 bytes after global variable 'grades'`. To be able to see it, ASan separates the globals with forbidden zones: with ASan, `total` is no longer right next to `grades`, but 52 bytes further on.
 
-Valgrind sees nothing: `total = 0` and `ERROR SUMMARY: 0 errors`. It isn't a fault in this version: its manual says that Memcheck, the Valgrind tool that watches memory, checks the bounds of the blocks on the heap, but not those of global arrays or of arrays on the stack.
+Valgrind sees nothing: `total = 0` and `ERROR SUMMARY: 0 errors`. It isn't a bug in this version: its manual says that Memcheck, the Valgrind tool that watches memory, checks the bounds of the blocks on the heap, but not those of global arrays or of arrays on the stack.
 
 ### 4 · A value that nobody set
 
@@ -161,12 +161,12 @@ int main(void) {
 
 With no tools, you get `correct sum`: the place of `s` on the stack had a 0 from before, by chance. With ASan, the same program prints `strange sum`, because with the checks the frame changes and the leftovers are different. ASan gives no warning: reading a variable with no value isn't going outside any zone.
 
-Valgrind does warn you: `Conditional jump or move depends on uninitialised value(s)`, at line 12. Valgrind keeps track of which bytes already have a value, and it doesn't warn you when one that doesn't is copied (`t = s` is a copy), but when the program decides something with it: the `if`. There is a sanitizer for this, MemorySanitizer, but it belongs to the Clang compiler: GCC doesn't have it (exercise 5). With GCC, the tool is Valgrind.
+Valgrind does warn you: `Conditional jump or move depends on uninitialised value(s)`, at line 12. Valgrind keeps track of which bytes already have a value, and it says nothing when a byte without a value is copied (`t = s` is a copy). It only warns you when the program decides something with it: the `if`. There is a sanitizer for this, MemorySanitizer, but it belongs to the Clang compiler: GCC doesn't have it (exercise 5). With GCC, the tool is Valgrind.
 
 ### 5 · What nobody frees
 
 :::{tip} Predict
-`copy` allocates memory for each copy. How many bytes are left without being freed?
+`copy` allocates memory for each copy. How many bytes are never freed?
 :::
 
 ```c
@@ -192,10 +192,10 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/vigilancia.mjs
-{"archivo":"datos/vigilancia/23-sanitizers-5.json","config":{"etiqueta":"leaks","idea":"You don't notice a leak while the program is running: you see it at the end. LeakSanitizer and Valgrind count the blocks that nobody freed and say where they were allocated.","titulo":"Seven lost bytes","ejecuciones":["sin","asan","valgrind"],"notas":{"asan":"7 bytes: <code>purée</code> is 6 (the <code>é</code> takes up 2 in UTF-8, chapter 8) plus the 0 at the end. The stack of the allocation tells you the way: <code>malloc</code>, called from <code>copy</code> at line 6, called from <code>main</code> at line 15.","valgrind":"Valgrind ends with the program's code, 0, even though it has found the leak: for it to fail, you have to ask for it with <code>--error-exitcode</code>."}}}
+{"archivo":"datos/vigilancia/23-sanitizers-5.json","config":{"etiqueta":"leaks","idea":"You don't notice a leak while the program is running: you see it at the end. LeakSanitizer and Valgrind count the blocks that nobody freed and say where they were allocated.","titulo":"Seven lost bytes","ejecuciones":["sin","asan","valgrind"],"notas":{"asan":"7 bytes: <code>purée</code> is 6 (the <code>é</code> takes up 2 in UTF-8, chapter 8) plus the 0 at the end. The call stack of the allocation shows the path: <code>malloc</code>, called from <code>copy</code> at line 6, called from <code>main</code> at line 15.","valgrind":"Valgrind ends with the program's code, 0, even though it has found the leak: if you want it to fail, you have to ask for that with <code>--error-exitcode</code>."}}}
 ```
 
-You don't notice leaks while the program is running. When it ends, LeakSanitizer, which comes with ASan, looks for the blocks that are still allocated and that nobody points to any more: `Direct leak of 7 byte(s) in 1 object(s)`, allocated at line 6 of `copy`, called from line 15. That is why the program ends with code 1 even though it has printed the right thing. Valgrind says the same: `7 bytes in 1 blocks are definitely lost`, with the same path.
+You don't notice leaks while the program is running. When it ends, LeakSanitizer, which comes with ASan, looks for the blocks that are still allocated and that nobody points to anymore: `Direct leak of 7 byte(s) in 1 object(s)`, allocated at line 6 of `copy`, called from line 15. That is why the program ends with code 1 even though it has printed the right thing. Valgrind says the same: with `--leak-check=full`, `7 bytes in 1 blocks are definitely lost`, with the same path.
 
 ::::{div}
 :class: afondo
@@ -229,17 +229,17 @@ UBSan warns you at the moment of each operation, with line and column: `signed i
 
 ASan keeps one byte of **shadow memory** for every 8 bytes of the program, which says how many of those 8 can be used: `00`, all 8; `04`, the first 4; `fa`, none. Before each access, the code that GCC adds looks at the shadow. Around each block, each array on the stack and each global, ASan leaves a forbidden zone (*redzone*), and freed blocks go through a quarantine before being handed out again. That is the map at the end of the report in section 1. According to its documentation, a program with ASan runs, on average, about twice as slowly.
 
-Valgrind translates the program's machine code, little by little, into another one that also keeps track, bit by bit, of which memory already has a value, and byte by byte, of which memory can be used. Copying an uninitialized value doesn't worry it; according to its manual, it only checks whether a value is initialized when it is used as an address, when it decides a jump (an `if`, a loop) or when it is passed to the system. With `--track-origins=yes`, which the viewers use, it also looks for where it came from, at the price of running at half the speed. Its guide says that the program runs about 20 to 30 times slower (exercise 8).
+Valgrind translates the program's machine code, little by little, into new machine code that also keeps track, bit by bit, of which memory already has a value, and byte by byte, of which memory can be used. It doesn't mind if an uninitialized value is copied; according to its manual, it only checks whether a value is initialized when it is used as an address, when it decides a jump (an `if`, a loop) or when it is passed to the system. With `--track-origins=yes`, which the viewers use, it also looks for where it came from, at the cost of running at half the speed. Its guide says that the program runs about 20 to 30 times slower (exercise 8).
 
-The two ways can't be combined: ASan and Valgrind fight over the memory (exercise 7). The usual thing is to compile with `-fsanitize=address,undefined` while you are writing and trying out the program, and to run Valgrind from time to time, or when you have to look at an executable that you can't compile again.
+The two ways can't be combined: ASan and Valgrind fight over the memory (exercise 7). The usual thing is to compile with `-fsanitize=address,undefined` while you are writing and testing the program, and to run Valgrind from time to time, or when you have to look at an executable that you can't compile again.
 ::::
 
 :::{admonition} The same idea in three languages
 :class: seealso
 | | C | Python | Rust |
 |---|---|---|---|
-| Going outside an array | With no tools, nobody warns you; ASan, always; Valgrind, if it is on the heap | `IndexError: list index out of range`, always | *Panic* `index out of bounds`, always |
-| Using memory that has been freed | With no tools, nobody warns you; ASan and Valgrind | It can't happen: Python frees an object when nobody uses it any more | It doesn't compile: `E0382` |
+| Going outside an array | With no tools, nobody warns you; ASan almost always does; Valgrind does if it is on the heap | `IndexError: list index out of range`, always | *Panic* `index out of bounds`, always |
+| Using memory that has been freed | With no tools, nobody warns you; ASan and Valgrind do | It can't happen: Python frees an object when nobody uses it anymore | It doesn't compile: `E0382` |
 | Uninitialized values | Valgrind | They don't exist: a variable with no value gives `NameError` | It doesn't compile: `E0381` |
 
 Checked with Python 3.13 and Rust 1.97. In Rust you can write code without these checks, inside `unsafe`, and for that code there are tools like the ones for C.
@@ -247,8 +247,8 @@ Checked with Python 3.13 and Rust 1.97. In Rust you can write code without these
 
 ## Connections
 
-- Chapters 7, 10, 14 and 19 used ASan, LeakSanitizer and UBSan in passing. Here you see what each one is and what gets past it.
-- Chapter 27 writes its own `malloc`. ASan and Valgrind each bring their own `malloc`, the one that appears in their reports (`asan_malloc_linux.cpp`, `vgpreload_memcheck`): that is how they know where each block starts and ends. With a `malloc` of your own, that trick no longer works.
+- Chapters 7, 10, 14 and 19, among others, used ASan, LeakSanitizer and UBSan in passing. Here you see what each one is and what gets past it.
+- In chapter 27 you write your own `malloc`. ASan and Valgrind each bring their own `malloc`, the one that appears in their reports (`asan_malloc_linux.cpp`, `vgpreload_memcheck`): that is how they know where each block starts and ends. With a `malloc` of your own, that trick no longer works.
 
 ## What is still missing
 
@@ -256,7 +256,7 @@ ASan, UBSan and Valgrind only see what happens in the run they watch. If an erro
 
 ## Exercises
 
-1. **On the stack.** In `main`, declare `int v[3];` and fill it with `for (int i = 0; i <= 3; i++) v[i] = i;`. What happens with nothing, with ASan and with Valgrind?
+1. **On the stack.** In `main`, declare `int v[3];` and fill it with `for (int i = 0; i <= 3; i++) v[i] = i;`. What happens with no tools, with ASan and with Valgrind?
 
 2. **`free` twice.** Free the same block of one `int` twice. What do glibc, ASan and Valgrind say?
 
@@ -272,20 +272,20 @@ ASan, UBSan and Valgrind only see what happens in the run they watch. If an erro
 :class: afondo
 7. **ASan inside Valgrind.** Run the program in section 5, compiled with `-fsanitize=address`, with `valgrind`. What happens?
 
-8. **How much slower?** A program fills and adds up a block of a million `int` 100 times, and measures its time with `clock()`. Compare it with nothing, with ASan and with Valgrind.
+8. **How much slower?** A program fills and adds up a block of a million `int`s 100 times, and measures how long it takes with `clock()`. Compare it with no tools, with ASan and with Valgrind.
 ::::
 
 ## Answers
 
-1. With nothing, the canary from chapter 7 finds it on the way out of `main`: `*** stack smashing detected ***`, and the program dies with `SIGABRT`. With ASan, it stops earlier, at the write: `stack-buffer-overflow` at line 6, `WRITE of size 4`. With Valgrind, nothing new: it doesn't check arrays on the stack, and you get the same `stack smashing detected` as with nothing.
-2. glibc finds it by itself: `free(): double free detected in tcache 2`, and `SIGABRT` (chapter 10). ASan says `attempting double-free`, at the line of the second `free`, with where it was freed the first time and where it was allocated. Valgrind, `Invalid free() / delete / delete[] / realloc()`, with the same story.
+1. With no tools, the canary from chapter 7 finds it on the way out of `main`: `*** stack smashing detected ***`, and the program dies with `SIGABRT`. With ASan, it stops earlier, at the write: `stack-buffer-overflow` at line 6, `WRITE of size 4`. With Valgrind, nothing new: it doesn't check arrays on the stack, and you get the same `stack smashing detected` as with no tools.
+2. glibc finds it by itself: `free(): double free detected in tcache 2`, and `SIGABRT` (chapter 10). ASan says `attempting double-free`, at the line of the second `free`, and tells you where it was freed the first time and where it was allocated. Valgrind, `Invalid free() / delete / delete[] / realloc()`, with the same story.
 3. It no longer looks for leaks: it prints `soup purée` and ends with code 0, without any report. The tools can be adjusted with environment variables, without compiling again.
-4. ASan: `heap-buffer-overflow`, `WRITE of size 5`, `0 bytes after 4-byte region`, inside `strcpy`, called from line 9. `strcpy` copies the 4 characters of `soup` and the 0 at the end, 5 bytes, into a block of 4: the 0 is left outside (chapter 8). Valgrind warns you of a write of 1 byte (`Invalid write of size 1`), right after the block, and then of reads of 1 byte in `strlen`, when `printf` looks for the end of the string (GCC has changed it to `puts`, chapter 21).
+4. ASan: `heap-buffer-overflow`, `WRITE of size 5`, `0 bytes after 4-byte region`, inside `strcpy`, called from line 9. `strcpy` copies the 4 characters of `soup` and the 0 at the end, 5 bytes, into a block of 4: the 0 is left outside (chapter 8). Valgrind warns you of a write of 1 byte (`Invalid write of size 1`), right after the block, and then of a read of 1 byte in `strlen`, when `printf` looks for the end of the string (GCC has changed it to `puts`, chapter 21).
 5. `ERROR SUMMARY: 0 errors from 0 contexts`, and `correct sum`, now not by chance. GCC doesn't know `-fsanitize=memory`: `unrecognized argument to '-fsanitize=' option: 'memory'`. MemorySanitizer belongs to Clang.
 6. UBSan stops at the first error: it only prints the warning for line 6, and the program ends with code 1, without printing anything else.
 
 ::::{div}
 :class: afondo
 7. It doesn't work: `ASan runtime does not come first in initial library list`, and the program ends with code 1 without doing anything. Valgrind puts its own libraries before the program's, and ASan needs to be the first.
-8. On this computer, about 0.24 s with nothing, between 0.25 and 0.28 s with ASan and about 3.2 s with Valgrind: ASan, between 5% and 20% more; Valgrind, about 13 times as much. It changes from one time to another and with each program: this one does very little besides reading and writing.
+8. On this computer, about 0.24 s with no tools, between 0.25 and 0.28 s with ASan and about 3.2 s with Valgrind: ASan, between 5% and 20% more; Valgrind, about 13 times as much. It changes from one run to the next and from one program to another: this one does very little besides reading and writing.
 ::::

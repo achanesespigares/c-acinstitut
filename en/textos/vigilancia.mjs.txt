@@ -1,7 +1,7 @@
 # widgets/vigilancia.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
 .join(", ") + " y "⟹.join(", ") + " and "
 <span>Programa</span>⟹<span>Program</span>
-sin: "Sin nada"⟹sin: "With nothing"
+sin: "Sin nada"⟹sin: "No tools"
 sin: "sin ninguna herramienta", asan: "con AddressSanitizer", ubsan: "con UndefinedBehaviorSanitizer", valgrind: "con Valgrind"⟹sin: "with no tools", asan: "with AddressSanitizer", ubsan: "with UndefinedBehaviorSanitizer", valgrind: "with Valgrind"
 "salirse de un bloque del montón"⟹"going outside a block on the heap"
 "usar un bloque del montón ya liberado"⟹"using a block on the heap that has already been freed"
@@ -26,7 +26,7 @@ No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
 const enLinea = L => "la línea "⟹const enLinea = L => "line "
 "escribe " + cod(sale⟹"prints " + cod(sale
 "no escribe nada"⟹"prints nothing"
-"Compilado y ejecutado como siempre, el programa " + escribe + " y " + fin(e) + ". Nadie avisa de nada."⟹"Compiled and run as always, the program " + escribe + " and " + fin(e) + ". Nobody gives any warning."
+"Compilado y ejecutado como siempre, el programa " + escribe + " y " + fin(e) + ". Nadie avisa de nada."⟹"Compiled and run as usual, the program " + escribe + " and " + fin(e) + ". Nobody gives any warning."
 "AddressSanitizer para el programa en " + (err ? enLinea(err.linea) : "seco")⟹"AddressSanitizer stops the program " + (err ? "at " + enLinea(err.linea) : "dead")
 " Es una " + (rw[1] === "READ" ? "lectura" : "escritura") + " de " + rw[2] + " bytes"⟹" It is a " + (rw[1] === "READ" ? "read" : "write") + " of " + rw[2] + " bytes"
 "en el byte " + donde[1] + " de"⟹"at byte " + donde[1] + " of"

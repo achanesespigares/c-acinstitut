@@ -126,13 +126,13 @@ int main(void) {
 
 1050, 1102.50 and 1157.62 euros. On every pass, the arrow goes back to line 5, where the step, `t++`, and the condition are carried out. Line 5 is visited four times: three that lead to a pass and a last one, with `t` at 4, that ends the loop.
 
-1157.62? Look at the exact value of `balance` in memory: 1157.625, exactly halfway between 1157.62 and 1157.63. This time the number is stored without error, because 0.625 is 5/8 and in binary it takes three digits. When there is an exact tie, the `printf` in the Linux C library rounds toward an even last digit, and 2 is even. It is the default rule of the standard for floating-point numbers, IEEE 754: if ties were always rounded up, in a long calculation the error would build up in the same direction.
+1157.62? Look at the exact value of `balance` in memory: 1157.625, exactly halfway between 1157.62 and 1157.63. This time the number is stored without error, because 0.625 is 5/8 and in binary it takes three digits. When there is an exact tie, the `printf` in the Linux C library rounds toward an even last digit, and 2 is even. It is the default rule of the standard for floating-point numbers, IEEE 754: if ties were always rounded up, over many calculations the error would build up in the same direction.
 
 `t` is declared inside the `for`, and it only exists there: it appears in the frame of `main` when the loop starts and disappears when it ends. On line 9, `t` can no longer be used. A variable lives in the block where it is declared, and in no other: that is its **scope**.
 
 ### 4 · True is 1
 
-You can store conditions and combine them. `&&` is “and”: true if both are true. `||` is “or”: one is enough. `!` is “not”: it turns a condition around.
+You can store conditions and combine them. `&&` is “and”: true if both are true. `||` is “or”: one is enough. `!` is “not”: it reverses a condition.
 
 :::{tip} Predict
 To get into a concert you have to be 18 or be accompanied by an adult. What does line 8 print?
@@ -249,7 +249,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/04-decidir-7.json","config":{"etiqueta":"short circuit","idea":"With &&, if the first side is false, the second one isn't calculated. That is why the order of the sides can be the difference between carrying on and crashing.","titulo":"The order of the sides"}}
+{"archivo":"datos/trazas/04-decidir-7.json","config":{"etiqueta":"short circuit","idea":"With &&, if the first side is false, the second one isn't calculated. That is why the order of the sides can be the difference between going on and crashing.","titulo":"The order of the sides"}}
 ```
 
 On line 5, `n != 0` is false, and `10 / n` is never calculated: the program goes on. On line 8, `10 / n` goes first, and dividing an integer by zero has no answer. The processor stops the program and the system sends it the signal `SIGFPE`. In a terminal you would see `Floating point exception (core dumped)`, even though there isn't a single number with decimals: the name is historical. `second one, fine` is never printed.
@@ -265,7 +265,7 @@ Dividing an integer by zero is also undefined behavior. On x86-64 it crashes lik
 | Counting from 1 to 3 | `for (int t = 1; t <= 3; t++)` | `for t in range(1, 4):` | `for t in 1..=3` |
 | `if (x = 5)`? | It compiles (with a warning) | Syntax error: it suggests `==` or `:=` | Error: the condition has to be a `bool` |
 | A number as a condition? | Yes: 0 is false | Yes: 0 is false | No: only `true` or `false` |
-| Dividing an integer by 0 | Undefined behavior (`SIGFPE` on x86-64) | `ZeroDivisionError` | The program stops: `attempt to divide by zero` |
+| Dividing an integer by 0 | Undefined behavior (`SIGFPE` on x86-64) | `ZeroDivisionError` | The program stops: `attempt to divide by zero`. If the compiler can see the zero, it doesn't even compile |
 
 Checked with GCC 15.2, Python 3.13 and Rust 1.97. Python marks blocks with indentation; C and Rust, with braces. Rust doesn't let you use a number as a condition, so the mistake in section 5 can't even compile.
 :::
@@ -277,7 +277,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. Python marks blocks with inden
 
 ## What is still missing
 
-The program in section 1 turns a single grade into words. For a whole class, you would have to copy those nine lines for each student. And the compound interest calculation, for each amount, rate and number of years. Can you write a piece of code once, give it a name and use it with different data? Those are functions, and when one function calls another, the stack finally has more than one frame. That is chapter 5.
+The program in section 1 turns a single grade into words. For a whole class, you would have to copy those nine lines for each student. And you would have to copy the compound interest calculation for each amount, rate and number of years. Can you write a piece of code once, give it a name and use it with different data? That is what functions are for, and when one function calls another, the stack finally has more than one frame. That is chapter 5.
 
 ## Exercises
 
@@ -317,7 +317,7 @@ The program in section 1 turns a single grade into words. For a whole class, you
 3. 4 passes: `i` goes through 10, 5, 2, 1 and 0. It is an integer division: 5 / 2 is 2, and 1 / 2 is 0.
 4. With a 6.5, `Pass`: it doesn't reach 9 or 7, but it does reach 5. With a 9, `Excellent`: `grade >= 9` is true, because `>=` includes the 9.
 5. It always prints `Honors!`, and it also changes the grade to 10: `grade = 10` assigns and its value is 10, which is true. GCC warns you: `suggest parentheses around assignment used as truth value`.
-6. 5050. It is the sum that, as the story goes, Gauss worked out as a child without a loop: 50 pairs that add up to 101.
+6. 5050. It is the sum that, as the story goes, Gauss worked out as a child without a loop: 50 pairs that add up to 101 each.
 
 ::::{div}
 :class: afondo

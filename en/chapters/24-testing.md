@@ -45,7 +45,7 @@ static void check(int ok, const char *what) {
 
 `CHECK(is_leap(2024) == 1)` calculates the expression and prints `ok` or `FAIL` followed by the expression exactly as you wrote it: the `#e` in the macro turns it into text (the preprocessor, chapter 17). At the end, `main` prints how many have failed and returns `failures != 0`: 0 if they all pass, 1 if not.
 
-The viewers show the program with, to the left of each line, the number of times it has run, according to gcov. The lines that no test has run are shown in ochre with `#####`, the way gcov marks them; a `*` says that part of the line has never run; a `-`, that the line has no code. To count, GCC compiles the program with `--coverage`, which adds a counter to each piece, and the program saves the counters when it ends, in `program.gcda`. Below, the terminal with the tests, in green the ones that pass and in red the ones that fail, and gcov's summary. Some viewers compare two ways of compiling: choose them with the buttons.
+The viewers show the program with, to the left of each line, the number of times it has run, according to gcov. The lines that no test has run are shown in ochre with `#####`, the way gcov marks them; a `*` says that part of the line has never run; a `-`, that the line has no code. To count, GCC compiles the program with `--coverage`, which adds a counter to each piece, and the program saves the counters when it ends, in `program.gcda`. Below are the terminal with the tests, the ones that pass in green and the ones that fail in red, and gcov's summary. Some viewers compare two ways of compiling: choose them with the buttons.
 
 ### 1 · A test is a program
 
@@ -81,12 +81,12 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/pruebas.mjs
-{"archivo":"datos/pruebas/24-pruebas-1.json","config":{"etiqueta":"tests","idea":"Four tests, each one with a case and its answer. One fails: the computer has checked it by itself, and the exit code says so.","titulo":"Is 1900 a leap year?","ejecuciones":[{"nombre":"Tests"}],"notas":{"1":"Every line has run, and even so one test fails: that a line runs doesn't mean that it does what it should."}}}
+{"archivo":"datos/pruebas/24-pruebas-1.json","config":{"etiqueta":"tests","idea":"Four tests, each one with a case and its answer. One fails: the computer has checked it by itself, and the exit code says so.","titulo":"Is 1900 a leap year?","ejecuciones":[{"nombre":"Tests"}],"notas":{"1":"Every line has run, and even so one test fails: just because a line runs doesn't mean it does what it should."}}}
 ```
 
 `is_leap` only looks at whether the year is a multiple of 4, and 1900 is. The test `is_leap(1900) == 0` fails, and the program ends with code 1. Nobody has had to look at the output: the exit code already says that something is wrong.
 
-The tests don't say where the mistake is, but they say which case it fails with, and that case is exactly what you need to look for it with gdb (chapter 22). And they stay written: each time you change `is_leap`, you run them again in a second.
+The tests don't say where the mistake is, but they say which case it fails with, and that case is exactly what you need to look for it with gdb (chapter 22). And you only write them once: each time you change `is_leap`, you run them again in a second.
 
 ### 2 · What nobody has tested
 
@@ -124,10 +124,10 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/pruebas.mjs
-{"archivo":"datos/pruebas/24-pruebas-2.json","config":{"etiqueta":"gcov","idea":"Both tests pass, but gcov says that lines 5 and 7 have never run: nobody has tested the cases of the multiples of 400 and of 100.","titulo":"What gcov sees","ejecuciones":[{"nombre":"Tests"}],"notas":{"1":"Neither has line 16: <code>failures++</code> only runs if a test fails. And line 14 has a <code>*</code>: the <code>\"FAIL  \"</code> part of the <code>?:</code> has never been used."}}}
+{"archivo":"datos/pruebas/24-pruebas-2.json","config":{"etiqueta":"gcov","idea":"Both tests pass, but gcov says that lines 5 and 7 have never run: nobody has tested the cases of the multiples of 400 and of 100.","titulo":"What gcov sees","ejecuciones":[{"nombre":"Tests"}],"notas":{"1":"Line 16 hasn't run either: <code>failures++</code> only runs if a test fails. And line 14 has a <code>*</code>: the <code>\"FAIL  \"</code> part of the <code>?:</code> has never been used."}}}
 ```
 
-Both tests pass: `0 failed` and code 0. But gcov says that only 81.25% of the lines with code have run, and marks lines 5 and 7 with `#####`: the two `return` for the multiples of 400 and of 100. Those lines could be wrong, and nobody would know. With 1900 and 2000, both of them run (exercise 1).
+Both tests pass: `0 failed` and code 0. But gcov says that only 81.25% of the lines with code have run, and marks lines 5 and 7 with `#####`: the two `return`s for the multiples of 400 and of 100. Those lines could be wrong, and nobody would know. With 1900 and 2000, both of them run (exercise 1).
 
 Coverage tells you what **isn't** tested. It doesn't work the other way around: in section 1, every line ran and one test failed. A line that runs isn't a correct line.
 
@@ -170,7 +170,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/pruebas.mjs
-{"archivo":"datos/pruebas/24-pruebas-3.json","config":{"etiqueta":"assert","idea":"assert stops the program as soon as it isn't met, and says which condition, at which line and in which function. With -DNDEBUG it disappears, and the real error, dividing by 0, kills the program without a word.","titulo":"An average of zero grades","lineaSenal":9,"ejecuciones":[{"nombre":"As always"},{"nombre":"With -DNDEBUG","opciones":["-DNDEBUG"]}],"notas":{"1":"<code>program: program.c:5: average: Assertion `n &gt; 0' failed.</code> is all you need to start looking: the program, the file, the line, the function and the condition.","2":"Without <code>assert</code>, <code>average</code> goes on with <code>n</code> being 0 and gets to <code>sum / n</code>, at line 9. Dividing an integer by 0 is undefined behavior (chapter 19); on x86-64, the processor stops it with <code>SIGFPE</code>."}}}
+{"archivo":"datos/pruebas/24-pruebas-3.json","config":{"etiqueta":"assert","idea":"assert stops the program as soon as its condition isn't met, and says which condition, at which line and in which function. With -DNDEBUG it disappears, and the real error, dividing by 0, kills the program without a word.","titulo":"An average of zero grades","lineaSenal":9,"ejecuciones":[{"nombre":"As usual"},{"nombre":"With -DNDEBUG","opciones":["-DNDEBUG"]}],"notas":{"1":"<code>program: program.c:5: average: Assertion `n &gt; 0' failed.</code> is all you need to start looking: the program, the file, the line, the function and the condition.","2":"Without <code>assert</code>, <code>average</code> goes on with <code>n</code> being 0 and gets to <code>sum / n</code>, at line 9. Dividing an integer by 0 is undefined behavior (chapter 19); on x86-64, the processor stops it with <code>SIGFPE</code>."}}}
 ```
 
 `assert(n > 0)` says what `average` needs in order to work: that there is at least one grade. If it isn't met, `assert` prints the condition, the file, the line and the function, and stops the program with `abort` (`SIGABRT`). The third test never gets to print `FAIL`: the program dies inside `average`.
@@ -228,7 +228,7 @@ gcov says that 100% of the lines have run. It is no use: what is missing isn't l
 ### 5 · Tests and sanitizers together
 
 :::{tip} Predict
-`contains` goes up to `i <= n`. With nothing, will any test fail? And with `-fsanitize=address,undefined`?
+`contains` goes up to `i <= n`. With no sanitizers, will any test fail? And with `-fsanitize=address,undefined`?
 :::
 
 ```c
@@ -268,10 +268,10 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/pruebas.mjs
-{"archivo":"datos/pruebas/24-pruebas-5.json","config":{"etiqueta":"sanitizers","idea":"With nothing, both tests pass: reading v[3] goes unnoticed. With ASan, the second test stops the program at the extra read.","titulo":"A test that passes by luck","ejecuciones":[{"nombre":"With nothing"},{"nombre":"With sanitizers","opciones":["-fsanitize=address,undefined"]}],"notas":{"1":"<code>contains(v, 3, 99)</code> goes through the 3 boxes and one more, <code>v[3]</code>, which doesn't belong to the block. There wasn't a 99 there, and the test passes by luck.","2":"The first test passes without a problem: it finds the 20 in <code>v[1]</code> and doesn't get to <code>v[3]</code>. The second one looks for the 99 right to the end, and ASan stops it at <code>v[3]</code>: the 12-byte block was allocated at line 22."}}}
+{"archivo":"datos/pruebas/24-pruebas-5.json","config":{"etiqueta":"sanitizers","idea":"With no sanitizers, both tests pass: reading v[3] goes unnoticed. With ASan, the second test stops the program at the extra read.","titulo":"A test that passes by luck","ejecuciones":[{"nombre":"No sanitizers"},{"nombre":"With sanitizers","opciones":["-fsanitize=address,undefined"]}],"notas":{"1":"<code>contains(v, 3, 99)</code> goes through the 3 boxes and one more, <code>v[3]</code>, which doesn't belong to the block. There wasn't a 99 there, and the test passes by luck.","2":"The first test passes without a problem: it finds the 20 in <code>v[1]</code> and doesn't get to <code>v[3]</code>. The second one looks for the 99 right to the end, and ASan stops it at <code>v[3]</code>: the 12-byte block was allocated at line 22."}}}
 ```
 
-With nothing, both tests pass, and the program says `0 failed`. But the second one reads `v[3]`, outside the block, and it only passes because there wasn't a 99 there. With `-fsanitize=address,undefined`, ASan stops it at line 6: `heap-buffer-overflow`, `READ of size 4`.
+With no sanitizers, both tests pass, and the program says `0 failed`. But the second one reads `v[3]`, outside the block, and it only passes because there wasn't a 99 there. With `-fsanitize=address,undefined`, ASan stops it at line 6: `heap-buffer-overflow`, `READ of size 4`.
 
 That is why it is a good idea to run the tests with the sanitizers on: the tests go through the cases, and the sanitizers watch every access in every case. A test that passes by luck becomes one that really fails.
 
@@ -321,10 +321,10 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/pruebas.mjs
-{"archivo":"datos/pruebas/24-pruebas-6.json","config":{"etiqueta":"random","idea":"The tests written by hand use small numbers. With random numbers, a + b overflows half of the time. UBSan says why.","titulo":"A midpoint outside","ejecuciones":[{"nombre":"With nothing"},{"nombre":"With UBSan","opciones":["-fsanitize=undefined"]}],"notas":{"1":"<code>rand()</code> gives numbers from 0 to <code>RAND_MAX</code>, which with glibc is 2147483647, the biggest <code>int</code>. With two like that, <code>a + b</code> doesn't fit in an <code>int</code> half of the time.","2":"The first pair that <code>rand()</code> gives after <code>srand(1)</code>, 1804289383 and 846930886, already overflows."}}}
+{"archivo":"datos/pruebas/24-pruebas-6.json","config":{"etiqueta":"random","idea":"The tests written by hand use small numbers. With random numbers, a + b overflows half of the time. UBSan says why.","titulo":"A midpoint outside","ejecuciones":[{"nombre":"No sanitizers"},{"nombre":"With UBSan","opciones":["-fsanitize=undefined"]}],"notas":{"1":"<code>rand()</code> gives numbers from 0 to <code>RAND_MAX</code>, which with glibc is 2147483647, the biggest <code>int</code>. With two like that, <code>a + b</code> doesn't fit in an <code>int</code> half of the time.","2":"The first pair that <code>rand()</code> gives after <code>srand(1)</code>, 1804289383 and 846930886, already overflows."}}}
 ```
 
-The tests written by hand use small numbers, like `midpoint(2, 8)`. **Random** tests don't choose the data: they generate a lot of it and check a property that must always be met. Here, that the midpoint is between the two numbers. With a thousand pairs, it fails for 501: `a + b` overflows, gives a negative number (chapter 19), and so does half of it. UBSan says why: `signed integer overflow`, at line 5.
+The tests written by hand use small numbers, like `midpoint(2, 8)`. **Random** tests don't choose the data: they generate a lot of it and check a property that must always hold. Here, that the midpoint is between the two numbers. With a thousand pairs, it fails for 501: `a + b` overflows and gives a negative number (chapter 19), so half of it is negative too. UBSan says why: `signed integer overflow`, at line 5.
 
 With `srand(1)`, `rand()` always gives the same series, so the failure can be repeated and tracked down. The classic fix is `a + (b - a) / 2` (exercise 5).
 
@@ -403,7 +403,7 @@ Now the program does what it should, and the tests prove it every time. But doin
 3. Normally, `c = 1`. With `-DNDEBUG`, `c = 0`: the whole `assert` disappears, `++c` included. What goes inside an `assert` must not change anything the program needs.
 4. Both tests pass, `0 failed`, and neither ASan nor UBSan says anything.
 5. None: `0 of 1000 random ones wrong`, and UBSan says nothing. With `a` and `b` between 0 and `RAND_MAX`, `b - a` always fits in an `int`, and so does `a` plus half the distance. With negative numbers, `b - a` could overflow again.
-6. The one in section 1 doesn't print `all good`: it ends with code 1, and `&&` only runs what is on the right if what is on the left ends with 0. The one in section 2 does. That is how the programs that run tests by themselves chain them, like GitHub with this book.
+6. The one in section 1 doesn't print `all good`: it ends with code 1, and `&&` only runs what is on the right if what is on the left ends with 0. The one in section 2 does. That is how programs that run tests automatically chain them, as GitHub does with this book.
 
 ::::{div}
 :class: afondo

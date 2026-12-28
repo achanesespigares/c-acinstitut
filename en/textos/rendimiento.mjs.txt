@@ -12,7 +12,7 @@ No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
 " y " + miles(f) + (f === 1 ? " fallo" : " fallos") + " en la L1"⟹" and " + miles(f) + (f === 1 ? " miss" : " misses") + " in the L1"
 " (el resumen de Cachegrind, abajo)."⟹" (Cachegrind's summary, below)."
 "Las líneas de este programa no ejecutan ninguna instrucción."⟹"The lines of this program don't run any instructions."
-"Medido de verdad, sin Cachegrind, en el ordenador que ha hecho el libro: "⟹"Really measured, without Cachegrind, on the computer the programs were recorded on: "
+"Medido de verdad, sin Cachegrind, en el ordenador que ha hecho el libro: "⟹"Measured for real, without Cachegrind, on the computer the programs were recorded on: "
 "En las líneas de este programa, Cachegrind cuenta " + miles(T.Ir) + " instrucciones, "⟹"On the lines of this program, Cachegrind counts " + miles(T.Ir) + " instructions, "
 " accesos a datos y " + miles(l1) + (l1 === 1 ? " fallo" : " fallos") + " en la caché L1 de datos"⟹" data accesses and " + miles(l1) + (l1 === 1 ? " miss" : " misses") + " in the L1 data cache"
 ", y " + miles(ll) + " en la última"⟹", and " + miles(ll) + " in the last-level cache"
@@ -21,7 +21,7 @@ No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
 "no falla ninguna vez en la L1" : "falla "⟹"never misses in the L1" : "misses "
 m => miles(+m)) + " en la L1"⟹m => miles(+m)) + " in the L1"
 ", ninguna en la última" : " y " + miles(d.ll) + " en la última"⟹", never in the last-level cache" : " and " + miles(d.ll) + " in the last-level cache"
-"Ninguna línea falla apenas en la caché: todo lo que usa cabe en ella."⟹"Hardly any line misses in the cache: everything it uses fits in it."
+"Ninguna línea falla apenas en la caché: todo lo que usa cabe en ella."⟹"There are hardly any cache misses: everything the program uses fits in the cache."
 <span class="fa">últ.</span>⟹<span class="fa">last</span>
 "A la izquierda de cada línea, lo que cuenta Cachegrind: <b>instr.</b>, las instrucciones que ha ejecutado; "⟹"To the left of each line, what Cachegrind counts: <b>instr.</b>, the instructions it has run; "
 "<b>L1</b>, los fallos en la caché L1 de datos, las veces que un dato no estaba en ella"⟹"<b>L1</b>, the misses in the L1 data cache, the times a piece of data wasn't in it"

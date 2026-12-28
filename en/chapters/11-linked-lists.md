@@ -15,7 +15,7 @@ And adding a stop in the middle is easy. You change what one clue says so that i
 
 ## The question
 
-An array stores its data side by side, one after another. To put a value at the beginning of an array of a million, you have to shift a million places. Can you store a row of data without it being side by side in memory?
+An array stores its data side by side, one after another. To put a value at the beginning of an array of a million, you have to shift a million values. Can you store a row of data without it being side by side in memory?
 
 ## The idea
 
@@ -76,7 +76,7 @@ int main(void) {
 {"archivo":"datos/trazas/11-listas-1.json","config":{"etiqueta":"nodes","idea":"A linked list is a chain of blocks on the heap: each one stores a value and the address of the next one. The last one points to NULL.","titulo":"Three nodes and their arrows"}}
 ```
 
-It prints `10 20 30`. The node with the 30 is created first, and it is `block 1`, but the order of the list isn't given by where each block is: it is given by the arrows. `a` points to `block 3`, the one with the 10. Its `next` leads to `block 2`, the one with the 20, and the `next` of that one, to `block 1`, the one with the 30, whose `next` is `NULL`.
+It prints `10 20 30`. The node with the 30 is created first, and it is `block 1`, but the order of the list isn't given by where each block is: it is given by the arrows. `a` points to `block 3`, the one with the 10. Its `next` leads to `block 2`, the one with the 20, and the `next` of that one leads to `block 1`, the one with the 30, whose `next` is `NULL`.
 
 In the viewer, each node is shown field by field, like the cards in chapter 9: `value` at `+0`, 4 bytes of padding and `next` at `+8`. 16 bytes per node. The header of each block says which variables on the stack store its address: `← a`, `← b`, `← c`.
 
@@ -141,13 +141,13 @@ int main(void) {
 
 Line 38 creates a node whose `next` is the one that was first until now, and makes it the first. With 10, 20 and 30, the list ends up as `30 20 10`: the last one in is at the front. It prints `3 nodes, the first one is 30`.
 
-Putting a node at the front doesn't move any other: it costs the same with 3 nodes as with a million. The price is on the other side. To get to node number one thousand you have to go through the 999 before it: there is no `list[999]`. `length` does it that way, counting as it jumps.
+Putting a node at the front doesn't move any of the others: it costs the same with 3 nodes as with a million. The price comes elsewhere. To get to node number one thousand you have to go through the 999 before it: there is no `list[999]`. `length` does it that way, counting as it jumps.
 
 `release` goes through the list too, with one precaution: it stores `p->next` in `next` **before** `free(p)`. After the `free`, the node no longer belongs to the program, and reading its `next` would be using a dangling pointer, as in chapter 10.
 
 ### 3 · Inserting and erasing in the middle
 
-In an array, putting a value in the middle or taking one out means moving everything behind it. In a list, changing arrows is enough.
+In an array, putting a value in the middle or taking one out means moving everything after it. In a list, changing arrows is enough.
 
 :::{tip} Predict
 The list starts as `10 30`. How many arrows change when you put the 20 in the middle? And when you take it out afterward?
@@ -199,7 +199,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/11-listas-3.json","config":{"etiqueta":"insert and erase","idea":"Inserting a node means giving it as next the one that was coming, and pointing to it from the previous one. Erasing it means skipping it and freeing it.","titulo":"Changing arrows"}}
+{"archivo":"datos/trazas/11-listas-3.json","config":{"etiqueta":"insert and erase","idea":"Inserting a node means making it point to the one that came next, and making the previous one point to it. Erasing it means skipping it and freeing it.","titulo":"Changing arrows"}}
 ```
 
 Line 34 does both things from the treasure hunt at once. `new_node(20, list->next)` creates a node that points to where the 10 was pointing, the 30. And `list->next = …` makes the 10 point to the new node. Two arrows, and the list is `10 20 30`.
@@ -406,9 +406,9 @@ It prints `30 20 10`. On each pass, line 35 stores where the node was leading, l
 | A linked list | By hand: a `struct` with a pointer to the next one | It doesn't come ready-made | `LinkedList`, in the standard library |
 | The everyday “list” | The array from chapter 7 | `list`: internally, a side-by-side row that grows | `Vec`: a side-by-side row that grows |
 | Putting a value at the front | A new node and an arrow | `my_list.insert(0, x)` shifts all the others | `push_front` in `LinkedList`; `insert(0, x)` in `Vec` shifts them all |
-| Freeing | Node by node, storing the next one | By itself | By itself |
+| Freeing | Node by node, storing the next one | Automatic | Automatic |
 
-Checked with GCC 15.2, Python 3.13 and Rust 1.97. Neither Python nor Rust uses linked lists by default: a side-by-side row is much faster to go through, because the processor reads memory in contiguous pieces. The linked list wins when a lot of data is inserted and erased in the middle.
+Checked with GCC 15.2, Python 3.13 and Rust 1.97. Neither Python nor Rust uses linked lists by default: a side-by-side row is much faster to go through, because the processor reads memory in contiguous pieces. The linked list wins when a lot of data is inserted and erased in the middle and you already have a pointer to the place.
 :::
 
 ## Connections
@@ -438,7 +438,7 @@ In section 2, the last node in ends up at the front, and it is the first one you
 :class: afondo
 7. **Erasing without special cases.** Write `void erase(struct node **p, int x)`, which erases the first node whose value is `x`, with a pointer to a pointer that moves along the `next` fields. Why is there no need to treat the first node separately?
 
-8. **A list that bites its own tail.** If the last node points to the first one, `print` never ends. Write `int has_cycle(const struct node *p)` with two pointers: one moves one node per pass, and the other, two. Why, if there is a cycle, do they end up meeting?
+8. **A list that bites its own tail.** If the last node points to the first one, `print` never ends. Write `int has_cycle(const struct node *p)` with two pointers: one moves one node per pass, and the other moves two. Why, if there is a cycle, do they end up meeting?
 ::::
 
 ## Answers
@@ -446,7 +446,7 @@ In section 2, the last node in ends up at the front, and it is the first one you
 1. `int sum(const struct node *p) { int s = 0; for (; p != NULL; p = p->next) s += p->value; return s; }`. It gives 60.
 2. `struct node *find(struct node *p, int x) { for (; p != NULL; p = p->next) if (p->value == x) return p; return NULL; }`. Searching a list means going through it: there are no shortcuts.
 3. `struct node *add_last(struct node *list, int x) { struct node *n = new_node(x, NULL); if (list == NULL) return n; struct node *p = list; while (p->next != NULL) p = p->next; p->next = n; return list; }`. With `n` nodes, `n - 1` jumps to the last one. To add at the end without going through the list, you have to store a pointer to the last one too: that is the queue in chapter 12.
-4. Because of the padding from chapter 9: the pointer needs to start at a multiple of 8, so there are 4 bytes of padding behind `value`. A million nodes are 16,000,000 bytes. And the heap uses more: in the viewer, the 16-byte blocks are 32 bytes apart, because each one has the heap's bookkeeping in front of it. An array of a million `int` takes up 4,000,000.
+4. Because of the padding from chapter 9: the pointer needs to start at a multiple of 8, so there are 4 bytes of padding behind `value`. A million nodes are 16,000,000 bytes. And the heap uses more: in the viewer, the 16-byte blocks are 32 bytes apart, because each one has the heap's bookkeeping in front of it. An array of a million `int`s takes up 4,000,000.
 5. After `free(p)`, the `p = p->next` part of the `for` reads the `next` of a freed node. GCC already warns you when you compile: `pointer 'p' used after 'free'`. When you run it, it may work by chance, or not: glibc writes its own data inside the freed block, right where `next` was. AddressSanitizer stops it on the first pass: `heap-use-after-free`, `READ of size 8`, the 8 bytes of the pointer. You have to store the next one beforehand, as `release` does.
 6. `print(NULL)` prints an empty line and `length(NULL)` gives 0. Both loops check `p != NULL` before going in, so the empty list doesn't need a separate case.
 

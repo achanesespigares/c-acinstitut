@@ -21,9 +21,9 @@ So far, each program's data was written in its code, and what it calculated went
 
 In C, you use a file through a **`FILE *`**. `fopen` opens the file and returns the address of a `FILE`: a card kept by the C library with everything it needs in order to use it, including how far along the file it is. The usual functions have their version for files, with the `FILE *` as the first argument: `fprintf` and `fscanf` are `printf` and `scanf` for a file, and `fgets` reads a line. When you finish, `fclose` closes it.
 
-Along the way there is a **buffer**: a piece of memory where the library gathers what you write before sending it to the disk, or where it keeps what it has read from the disk before handing it to you. Going to the disk costs much more than copying a few bytes in memory, so it goes rarely and with a lot at once. A file that has just been opened is fully buffered, unless it is connected to a terminal, in which case it is buffered line by line.
+Along the way there is a **buffer**: a piece of memory where the library gathers what you write before sending it to the disk, or where it keeps what it has read from the disk before handing it to you. Going to the disk costs much more than copying a few bytes in memory, so the library goes there rarely, and moves a lot each time. A file that has just been opened is fully buffered, unless it is connected to a terminal, in which case it is buffered line by line.
 
-The terminal is files too: `stdin`, `stdout` and `stderr` are three `FILE *` that are already open when the program starts. `printf(…)` is `fprintf(stdout, …)`.
+The terminal works through files too: `stdin`, `stdout` and `stderr` are three `FILE *` that are already open when the program starts. `printf(…)` is `fprintf(stdout, …)`.
 
 ## Building it
 
@@ -56,7 +56,7 @@ int main(void) {
 {"archivo":"datos/trazas/16-archivos-1.json","config":{"etiqueta":"fprintf","idea":"fprintf doesn't write to the disk: it leaves the text in the FILE's buffer. fclose empties it into the file and closes it.","titulo":"Two lines that wait"}}
 ```
 
-The mode `"w"` on line 4 opens the file for writing: since `grades.txt` didn't exist, it creates it, and it appears empty in the files panel. If it had existed, it would have left it empty all the same: `"w"` always starts from scratch.
+The mode `"w"` on line 4 opens the file for writing: since `grades.txt` didn't exist, it creates it, and it appears empty in the files panel. If the file had existed, `"w"` would have emptied it all the same: it always starts from scratch.
 
 Lines 9 and 10 write the two grades, but on the disk `grades.txt` is still empty. The text is in the buffer of `f`: `"Ana 8.5↵Biel 7↵"`, 15 bytes waiting. It is on line 11, with `fclose`, that the library sends them to the disk all at once and closes the file. After that, `f` points to a `FILE` that no longer exists, and it can't be used.
 
@@ -136,7 +136,7 @@ It prints `3 grades, average 8.25`. On each pass, `%15s` reads a word, the name,
 
 The `15` in `%15s` is the size of `name` minus one: without it, a name of 20 letters would go outside the array, like the `strcpy` in chapter 8. And comparing with `== 2`, and not with `!= EOF`, also protects you from a badly written line: if a grade weren't a number, `fscanf` would return 1, and the loop would stop instead of going around with old data.
 
-### 4 · Reading without looking
+### 4 · Reading without checking
 
 :::{tip} Predict
 This program looks for `grades.txt` in a folder where it isn't. What happens on line 6?
@@ -201,7 +201,7 @@ If a program ends well, by returning from `main` or with `exit`, the library emp
 `fprintf` writes numbers as text: `8.5` is three characters. `fwrite` writes the bytes in memory as they are, without converting anything, and `fread` reads them the same way. A file like this is **binary**: you can't read it with an editor, but it is written and read without conversions, and every record is the same size, so you can jump straight to the one you want with `fseek`.
 
 :::{tip} Predict
-The file stores two `struct grade` of 16 bytes. How big is it? What does the `fread` on line 20 read?
+The file stores two `struct grade`s of 16 bytes. How big is it? What does the `fread` on line 20 read?
 :::
 
 ```c
@@ -235,7 +235,7 @@ int main(void) {
 {"archivo":"datos/trazas/16-archivos-6.json","config":{"etiqueta":"binary","idea":"fwrite copies the bytes in memory to the file as they are. Since every record is the same size, fseek jumps straight to the one you want.","titulo":"Two records of 16 bytes"}}
 ```
 
-`grades.bin` is 32 bytes: the two `struct`, byte by byte, as they were in memory. You can see them in the panel: `41 6e 61 00`, which is “Ana” and its zero, the zeros missing up to 8, and then `00 00 00 00 00 00 21 40`, which are the 8 bytes of the `double` 8.5, with the least significant byte first. The number isn't written as text anywhere.
+`grades.bin` is 32 bytes: the two `struct`s, byte by byte, as they were in memory. You can see them in the panel: `41 6e 61 00`, which is “Ana” and its zero, the zeros that fill it up to 8 bytes, and then `00 00 00 00 00 00 21 40`, which are the 8 bytes of the `double` 8.5, with the least significant byte first. The number isn't written as text anywhere.
 
 `fseek(f, sizeof(struct grade), SEEK_SET)` sets the position to byte 16, without reading anything that comes before, and `fread` reads the 16 bytes of the second record into `loaded`: it prints `Biel 7.0`. With a text file, to get to the second line you would have to read the first one, because each line is as long as it is.
 
@@ -248,8 +248,8 @@ The price is that the file depends on the machine: the size of each type, the or
 |---|---|---|---|
 | Opening | `fopen`, which returns a `FILE *` or `NULL` | `open()`, which raises `FileNotFoundError` if it doesn't exist | `File::open()`, which returns a `Result`: `Err` if it doesn't exist |
 | Reading line by line | `fgets` into an array | `for line in f:` | `BufReader::new(f).lines()` |
-| Closing | `fclose`, by hand | When the `with` block ends | When the variable ceases to exist |
-| The buffer | Always; `fflush` empties it | Always; `f.flush()` | `File` has none; `BufWriter` does, and it is emptied when it ceases to exist |
+| Closing | `fclose`, by hand | When the `with` block ends | When the variable goes out of scope |
+| The buffer | Always; `fflush` empties it | Always; `f.flush()` | `File` has none; `BufWriter` does, and it is emptied when it goes out of scope |
 
 Checked with GCC 15.2, Python 3.13 and Rust 1.97. Opening a file that doesn't exist gives, in Python, `FileNotFoundError: [Errno 2] No such file or directory: 'grades.txt'`, and in Rust, an `Err` that says `No such file or directory (os error 2)`: the same system error 2 as in C, `ENOENT`, with three ways of telling you. Neither of them lets you use the file without first checking whether it has been opened.
 :::
@@ -257,7 +257,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. Opening a file that doesn't ex
 ## Connections
 
 - The project in chapter 26 reads a whole book from a text file, word by word, to count the words with the hash table from chapter 14.
-- The `ctid` in [chapter 18 of the SQL book](https://sql.antonychanes.com/en/chapters/indexes), such as `(90,96)`, are page 90 of the table's file and row 96 inside it: PostgreSQL stores each table in a binary file of pages that are all the same size and jumps to the one it needs, like the `fseek` in section 6.
+- The `ctid` values in [chapter 18 of the SQL book](https://sql.antonychanes.com/en/chapters/indexes), such as `(90,96)`, mean page 90 of the table's file and row 96 inside it: PostgreSQL stores each table in a binary file of pages that are all the same size and jumps to the one it needs, like the `fseek` in section 6.
 
 ## What is still missing
 
@@ -291,10 +291,10 @@ The `FILE` is a card kept by the C library, but it isn't the one that talks to t
 3. `int c, characters = 0, lines = 0; while ((c = fgetc(f)) != EOF) { characters++; if (c == '\n') lines++; }` gives 26 characters and 3 lines. `fgetc` returns an `int`: any byte, from 0 to 255, or `EOF`, which is −1 and isn't any of them. In a signed `char`, the byte 255 would be mistaken for `EOF` and the reading would stop too soon; in an unsigned one, `EOF` couldn't be stored and the loop would never stop.
 4. It counts 5. `fgets` reads at most 7 characters and the zero. “Ana 8.5↵” has 8, so it arrives in two pieces: `Ana 8.5` and, on its own, the line break. “Biel 7↵” just fits. “Carla 9.25↵” arrives as `Carla 9` and `.25↵`. To count real lines, you have to check whether each piece ends in `'\n'`.
 5. `while (fgets(line, sizeof line, source) != NULL) fputs(line, copy);`, with both files opened and closed. Both are 26 bytes.
-6. Yes: when `main` returns, the library empties and closes the open files, and `grades.txt` has its two lines. In section 5, the program is killed by a signal and doesn't return from `main`. Even so, it is a good idea to close each file as soon as you finish with it: there is a limit on the number of files open at the same time, and you only see an error in the writing if `fclose` returns it.
+6. Yes: when `main` returns, the library empties and closes the open files, and `grades.txt` has its two lines. In section 5, the program is killed by a signal and doesn't return from `main`. Even so, it is a good idea to close each file as soon as you finish with it: there is a limit on the number of files open at the same time, and a write error may not show up until `fclose` returns it.
 
 ::::{div}
 :class: afondo
-7. The text one is 17 bytes, `Ana 8.5↵Biel 7.0↵`, and the binary one, 32. Here the text wins, because the numbers are short and the names don't take up their 8 bytes. And any program on any computer reads the text one the same way; the binary one, only a program that has the same `struct`, with the same sizes, the same padding and the same byte order.
+7. The text one is 17 bytes, `Ana 8.5↵Biel 7.0↵`, and the binary one is 32. Here the text wins, because the numbers are short and the names don't take up their 8 bytes. And any program on any computer reads the text one the same way; the binary one can only be read by a program that has the same `struct`, with the same sizes, the same padding and the same byte order.
 8. `fseek(f, 0, SEEK_END); long size = ftell(f);` gives 32, and 32 / `sizeof(struct grade)` = 2 records. The complete solution is in [`checks/16-files-h.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/en/checks/16-files-h.c).
 ::::

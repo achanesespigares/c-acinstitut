@@ -15,7 +15,7 @@ The number says nothing about the coat. It only says where it is.
 
 ## The question
 
-A balanced tree finds a value among a million in about 20 steps, and a list needs up to a million. Can you do it as at the coat check: work out the spot from the value itself and look only there?
+A balanced tree finds a value among a million in about 20 steps, and a list needs up to a million. Can you do what they do at the coat check: work out the spot from the value itself and look only there?
 
 ## The idea
 
@@ -65,7 +65,7 @@ int main(void) {
 {"archivo":"datos/trazas/14-hash-1.json","config":{"etiqueta":"djb2","idea":"A hash function turns the key into a number. With the remainder of dividing it by the number of buckets, that number says which bucket the key goes in.","titulo":"From a word to a number"}}
 ```
 
-For “sun”, `h` starts at 5381. The `s`: 5381 · 33 + 115 = 177,688. The `u`: 177,688 · 33 + 117 = 5,863,821. The `n`: 5,863,821 · 33 + 110 = 193,506,203. The remainder when you divide by 7 is 2, and line 16 prints `sun: 193506203, bucket 2`. “sea” goes to bucket 0 and “star”, to bucket 6.
+For “sun”, `h` starts at 5381. The `s`: 5381 · 33 + 115 = 177,688. The `u`: 177,688 · 33 + 117 = 5,863,821. The `n`: 5,863,821 · 33 + 110 = 193,506,203. The remainder when you divide by 7 is 2, and line 16 prints `sun: 193506203, bucket 2`. “sea” goes to bucket 0 and “star” goes to bucket 6.
 
 Each letter multiplies everything before it by 33, so the order they come in matters: “star” and “rats” give different numbers. Why 33 works better than other numbers has never been fully explained: it is a choice that gives good results in practice.
 
@@ -227,7 +227,7 @@ int main(void) {
 
 It prints `sea 1`, `sun 1`, `the 3`, `and 2` and `sky 1`. The numbers are right; the order is neither that of the text nor alphabetical: it is that of the buckets, 0, 2, 4 and 5, and within each one, from the last to arrive to the first. A hash table keeps each thing where its number says, and remembers nothing else.
 
-In the viewer, the second time “and” arrives, `count` finds its entry in bucket 4 at the first try and only changes its `value`: there is no `malloc`. At the end there are 5 blocks on the heap, one per different word, and `clear` frees them all.
+In the viewer, the second time “and” arrives, `count` finds its entry in bucket 4 on the first try and only changes its `value`: there is no `malloc`. At the end there are 5 blocks on the heap, one per different word, and `clear` frees them all.
 
 ### 4 · A table that grows
 
@@ -317,16 +317,16 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/14-hash-4.json","config":{"etiqueta":"growing","idea":"When the number of buckets changes, so does each key's remainder: they all have to be placed again. The entries aren't copied, they only change lists.","titulo":"From 3 to 7 buckets"}}
+{"archivo":"datos/trazas/14-hash-4.json","config":{"etiqueta":"growing","idea":"When the number of buckets changes, the remainders change too: every key has to be placed again. The entries aren't copied, they only change lists.","titulo":"From 3 to 7 buckets"}}
 ```
 
-With 3 buckets, “sun” and “earth” go to bucket 2 and “star”, to 0. When “sea” is inserted, `n` is 3, the same as `n_buckets`, and `grow` uses `calloc` to ask for an array of 7 pointers, all set to zero: on this computer, as on almost all of them, a pointer with all its bytes set to zero is `NULL`.
+With 3 buckets, “sun” and “earth” go to bucket 2 and “star” goes to 0. When “sea” is inserted, `n` is 3, the same as `n_buckets`, and `grow` uses `calloc` to ask for an array of 7 pointers, all set to zero: on this computer, as on almost all of them, a pointer with all its bytes set to zero is `NULL`.
 
-Then it takes the entries out of the old buckets one by one and puts them in their new bucket. With 7 buckets, each key has another remainder: “sun” goes to 2 and “earth”, to 0. They are no longer together. That is why a `realloc` like the one in chapter 10 isn't enough: with more buckets, everything changes places.
+Then it takes the entries out of the old buckets one by one and puts them in their new bucket. With 7 buckets, the remainders have to be worked out again: “sun” gets 2 once more, but “earth” gets 0. They are no longer together. That is why a `realloc` like the one in chapter 10 isn't enough: with more buckets, almost every key changes places.
 
 Look at the heap while it grows: the entries are the same blocks as before, at the same addresses, and only their `next` arrows change. The only new thing is the array of 7 buckets, and the one of 3 is freed on line 38. “sea” arrives when the table is already big, at bucket 0, in front of “earth”. Its entry takes the spot left by the old array: the heap makes use of the gap, as in chapter 10, and it is block 1 again. Line 65 prints `4 keys in 7 buckets`.
 
-Growing means placing everything again, but since the table more than doubles each time, it happens rarely: from 3 to 1000 keys, only 8 times. Shared among all the insertions, it works out as very little for each one.
+Growing means placing everything again, but since the table more than doubles each time, it happens rarely: from 3 to 1000 keys, only 8 times. Spread over all the insertions, it comes to very little for each one.
 
 ### 5 · A hash function that only adds
 
@@ -406,7 +406,7 @@ The four words have the same letters, so they add up to the same, 454, and all f
 
 With djb2, the order of the letters counts: the same four words land in buckets 4, 6, 4 and 5. A good hash function changes the number a lot even if the key changes very little.
 
-And some people collide on purpose: if someone knows which function a server uses, they can send it thousands of keys that land in the same bucket and make it extremely slow. That is why Python and Rust mix a random number into their hash function, a different one each time the program starts: from outside, there is no way to know where each key lands.
+And some people cause collisions on purpose: if someone knows which function a server uses, they can send it thousands of keys that land in the same bucket and make it extremely slow. That is why Python and Rust mix a random number into their hash function, a different one each time the program starts: from outside, there is no way to know where each key lands.
 
 ::::{div}
 :class: afondo
@@ -415,7 +415,7 @@ And some people collide on purpose: if someone knows which function a server use
 There is another way to resolve collisions, without nodes or `malloc`: if the bucket is taken, you try the next one, and the next, wrapping around when you get to the end. It is **open addressing** with **linear probing**. Here the table is an array of keys, and `NULL` is a free slot.
 
 :::{tip} Predict
-“sky” and “fire” go to bucket 5, and “star”, to 6. Where does each one end up? Then “fire” is erased by setting its slot to `NULL`. What does line 50 print?
+“sky” and “fire” go to bucket 5, and “star” goes to 6. Where does each one end up? Then “fire” is erased by setting its slot to `NULL`. What does line 50 print?
 :::
 
 ```c
@@ -477,13 +477,13 @@ int main(void) {
 {"archivo":"datos/trazas/14-hash-6.json","config":{"etiqueta":"linear probing","idea":"If the slot is taken, you try the next one. To search you follow the same path, and an empty slot says that the key isn't there.","titulo":"A gap where there shouldn't be one"}}
 ```
 
-“sky” stays in 5. “fire” finds it taken and moves on to 6. “star” finds 6 taken and, since `(6 + 1) % 7` is 0, wraps around and stays in 0, like the circular queue in chapter 12. In the viewer, each slot of `table` has its arrow to the literal it stores.
+“sky” stays in 5. “fire” finds it taken and moves on to 6. “star” finds 6 taken and, since `(6 + 1) % 7` is 0, wraps around and ends up in 0, like the circular queue in chapter 12. In the viewer, each slot of `table` has its arrow to the literal it stores.
 
 `contains` follows the same path that `insert` followed. For “star” it starts at 6, sees “fire”, moves on to 0 and finds it: line 48 prints `star: 1`. To know that a key isn't there, it is enough to get to an empty slot: if the key existed, `insert` would have put it there or earlier.
 
 That is why you can't just erase. `erase` sets slot 6 to `NULL`, and now `contains` starts at 6, sees it empty and stops: `star: 0`, even though “star” is still in 0. The gap has cut the path. The solution is to leave a mark in the erased slot, a **tombstone**, that says “there was something here, keep looking” (exercise 7).
 
-Probing has another limit: the table can never be completely full, or `insert` would go around forever. Real tables grow much earlier: Python's `dict`, when it is two thirds full.
+Probing has another limit: the table can never be completely full, or `insert` would go around forever. Real tables grow much earlier: Python's `dict` grows when it is two thirds full.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -492,7 +492,7 @@ Probing has another limit: the table can never be completely full, or `insert` w
 |---|---|---|---|
 | The table | By hand: an array of buckets | `dict` (and `set`) | `HashMap` (and `HashSet`) |
 | Collisions | Lists in each bucket, or the next free one | The next free one, along a path that mixes bits of the number | The next free one, looking at several slots at once |
-| Growing | By hand | By itself, when it is two thirds full | By itself |
+| Growing | By hand | Automatic, when it is two thirds full | Automatic |
 | The hash function | The one you write, always the same | With a random number on each run | SipHash 1-3, with random keys |
 | When you go through it | The order of the buckets | The order in which they were inserted | Any order |
 
@@ -501,7 +501,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. When you count “the sun and 
 
 ## Connections
 
-- The `Hash Join` plan in [chapter 7 of the SQL book](https://sql.antonychanes.com/en/chapters/join) is this: PostgreSQL puts one of the tables into a hash table by the column in the `ON` and looks up each row of the other one in it.
+- The `Hash Join` plan in [chapter 7 of the SQL book](https://sql.antonychanes.com/en/chapters/join) is this: PostgreSQL puts one of the tables into a hash table keyed by the column in the `ON` and looks up each row of the other one in it.
 - The project in chapter 26 counts the words of a whole book with a table like the one in section 3. There the words come from a file, and each key has to be a copy (exercise 8).
 
 ## What is still missing
@@ -540,6 +540,6 @@ The table counts well, but it prints the words in the order of their buckets: `s
 
 ::::{div}
 :class: afondo
-7. `contains` and `erase` check `table[i] != DELETED` before the `strcmp`, and `insert` also stops at a `DELETED` slot. Now “star” is found and “fire” isn't, and “boat”, which lands in 5, taken by “sky”, stays in 6, the one with the tombstone. The mark is recognized by its address, not by its contents. The complete solution is in [`checks/14-hash-tables-g.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/en/checks/14-hash-tables-g.c), in the book's repository.
+7. `contains` and `erase` check `table[i] != DELETED` before the `strcmp`, and `insert` also stops at a `DELETED` slot. Now “star” is found and “fire” isn't, and “boat”, which lands in 5, taken by “sky”, ends up in 6, the one with the tombstone. The mark is recognized by its address, not by its contents. The complete solution is in [`checks/14-hash-tables-g.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/en/checks/14-hash-tables-g.c), in the book's repository.
 8. It prints `sky 1`, `sky 4`, `sky 2` and `sky 1`: all the entries store the same address, that of `word`, which holds another word on each pass. At the end they all say “sky”. And “sun” never gets inserted: when it was looked up in bucket 2, the entry for “the” already said “sun”, and `count` added one to it. With `e->key = strdup(word);` each entry has its own copy on the heap, and `clear` has to free it before the entry. `strdup` has been in the standard library since C23, in `<string.h>`. The solution is in [`checks/14-hash-tables-h.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/en/checks/14-hash-tables-h.c).
 ::::

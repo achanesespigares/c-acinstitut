@@ -9,7 +9,7 @@ subtitle: Passing a way to compare
 
 ## Starting point
 
-In a race, the runners are ranked by time. In an exam, by grade. In the phone book, by last name. The way of sorting is always the same, putting each thing in its place; what changes is the question you ask when you compare two of them: who got there first? who scored higher? who comes first in the alphabet?
+In a race, the runners are ranked by time. On an exam, by grade. In the phone book, by last name. The way of sorting is always the same, putting each thing in its place; what changes is the question you ask when you compare two of them: who got there first? who scored higher? who comes first in the alphabet?
 
 ## The question
 
@@ -26,7 +26,7 @@ int r = f(5);            // calls twice(5)
 
 The parentheses in `(*f)` are needed: `int *f(int)` would declare a function that returns an `int *`.
 
-`qsort` takes a **comparator**: a function that looks at two elements and returns a negative number if the first one goes before, a positive one if it goes after, and 0 if it makes no difference. Every time `qsort` needs to know which of two goes first, it calls it.
+`qsort` takes a **comparator**: a function that looks at two elements and returns a negative number if the first one goes before, a positive one if it goes after, and 0 if it makes no difference. Every time `qsort` needs to know which of two goes first, it calls the comparator.
 
 ## Building it
 
@@ -61,13 +61,13 @@ int main(void) {
 {"archivo":"datos/trazas/15-qsort-1.json","config":{"etiqueta":"function pointer","idea":"A function pointer stores the address where a function's code starts. Calling through it means calling that function.","titulo":"The same call, two functions"}}
 ```
 
-It prints `10`, `15` and `1`. Line 13 writes `f(5)` and calls `twice`; line 15 writes exactly the same and calls `triple`, because `f` has changed on line 14. In the viewer, `f` stores an address such as `0x555555555149`, in a read-only area: it is the program's code, not its data. Next to it is the name of the function it points to.
+It prints `10`, `15` and `1`. Line 13 says `f(5)` and calls `twice`; line 15 says exactly the same and calls `triple`, because `f` has changed on line 14. In the viewer, `f` stores an address such as `0x555555555149`, in a read-only area: it is the program's code, not its data. Next to it is the name of the function it points to.
 
 The name of a function, without parentheses, is its address, just as the name of an array is the address of its first element (chapter 7). That is why `f = triple` has no `&`, and that is why `f == triple` is 1: it compares two addresses.
 
 ### 2 · `qsort` and its comparator
 
-`qsort` is in `<stdlib.h>` and takes four things: the array, how many elements it has, how big each one is and the comparator. It doesn't know what type the elements are: to `qsort`, the array is bytes, and each element, a piece of `sizeof(int)` bytes. That is why the comparator takes two `const void *`, pointers to “something”, and it is the comparator that converts them to what they really are.
+`qsort` is in `<stdlib.h>` and takes four things: the array, how many elements it has, how big each one is and the comparator. It doesn't know what type the elements are: to `qsort`, the array is bytes, and each element is a piece of `sizeof(int)` bytes. That is why the comparator takes two `const void *`, pointers to “something”, and it is the comparator that converts them to what they really are.
 
 :::{tip} Predict
 `v` starts as `{40, 10, 30, 20}`. How many times do you think `qsort` calls `compare`?
@@ -103,7 +103,7 @@ int main(void) {
 
 It prints `10 20 30 40`. On line 16, `main` gives `qsort` the name `compare`, without parentheses: it doesn't call it, it passes its address. The one that calls it is `qsort`, from inside the C library.
 
-In the viewer, each call appears on top of the frame of `main`, with `a` and `b` pointing to two boxes of `v`. Between the two frames there are others, those of `qsort`, which you can't see: they are library code, with no information for the debugger. On this computer, `qsort` asks 5 times: it compares 40 with 10 and 30 with 20, and then it joins the two pairs, already sorted, 10 with 20, 40 with 20 and 40 with 30. Between one question and the next, the boxes of `v` keep changing places.
+In the viewer, each call appears on top of the frame of `main`, with `a` and `b` pointing to two boxes of `v`. Between the two frames there are others, those of `qsort`, which you can't see: they are library code, with no information for the debugger. On this computer, `qsort` asks 5 times: it compares 40 with 10 and 30 with 20, and then it merges the two pairs, which are already sorted: 10 with 20, 40 with 20 and 40 with 30. During the first questions, the values in `v` change places.
 
 Lines 5 and 6 convert `a` to a `const int *` and read the `int` it points to. If `v` were made of `double`, the comparator would be another one, but `qsort` would be the same.
 
@@ -193,13 +193,13 @@ int main(void) {
 
 For the 60, `bsearch` calls `compare` with the key and `v[3]`, the 40: the key is greater, so it rules out the left half. Then, with `v[5]`: the 60, found in 2 comparisons. Line 19 prints `60 is at v[5]`: subtracting two pointers to the same array gives how many elements there are between them (chapter 7), and `%td` is the format for that difference.
 
-For the 65 it looks at the 40, the 60 and the 70, and then there is nothing left in between: `bsearch` returns `NULL` and line 22 prints `65: not found`. With `bsearch`, the first argument of the comparator is always the key, and the second, an element of the array: in the viewer, `a` points to `key` and `b`, to a box of `v`.
+For the 65 it looks at the 40, the 60 and the 70, and then there is nothing left in between: `bsearch` returns `NULL` and line 22 prints `65: not found`. With `bsearch`, the first argument of the comparator is always the key, and the second is an element of the array: in the viewer, `a` points to `key` and `b` points to a box of `v`.
 
 `bsearch` doesn't check that the array is sorted. If it isn't, the result means nothing (exercise 6).
 
 ### 5 · A comparator that subtracts
 
-There is a shortcut that you see a lot: instead of the two `if`, return the difference. If `x` is less than `y`, `x - y` is negative; if it is greater, positive. It looks like the same thing, only shorter.
+There is a shortcut that you see a lot: instead of the two `if`s, return the difference. If `x` is less than `y`, `x - y` is negative; if it is greater, positive. It looks like the same thing, only shorter.
 
 :::{tip} Predict
 `v` is `{2000000000, -2000000000, 0}`. What does line 11 print?
@@ -227,7 +227,7 @@ int main(void) {
 
 It prints `2000000000 -2000000000 0`, not sorted, and without any warning. The first question, −2,000,000,000 − 0, goes well. The second one is 2,000,000,000 − (−2,000,000,000), which should give 4,000,000,000, but the biggest `int` is 2,147,483,647: it doesn't fit. On this computer the calculation wraps around and `compare` returns −294,967,296, negative, as if 2,000,000,000 were smaller. `qsort` believes it.
 
-In C, a calculation with signed integers that overflows is **undefined behavior**: the standard doesn't say what happens, and the compiler can assume that it never does. With `-fsanitize=undefined`, the program warns you when it runs: `signed integer overflow: 2000000000 - -2000000000 cannot be represented in type 'int'`. The safe way is the two `if`, or their short version, `(x > y) - (x < y)`, which only compares and never overflows.
+In C, a calculation with signed integers that overflows is **undefined behavior**: the standard doesn't say what happens, and the compiler can assume that it never does. With `-fsanitize=undefined`, the program warns you when it runs: `signed integer overflow: 2000000000 - -2000000000 cannot be represented in type 'int'`. The safe way is the two `if`s, or their short version, `(x > y) - (x < y)`, which only compares and never overflows.
 
 ::::{div}
 :class: afondo
@@ -275,7 +275,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/15-qsort-6.json","config":{"etiqueta":"table of functions","idea":"Each row of the table stores a symbol and the address of the function that calculates it. Choosing the operation means finding the row; doing it, calling through its pointer.","titulo":"One symbol, one function"}}
+{"archivo":"datos/trazas/15-qsort-6.json","config":{"etiqueta":"table of functions","idea":"Each row of the table stores a symbol and the address of the function that calculates it. Choosing the operation means finding the row; doing it means calling through its pointer.","titulo":"One symbol, one function"}}
 ```
 
 It prints `42` and `-1`. `calculate` goes through the table until it finds the row with the symbol, and on line 23 it calls that row's function with `ops[i].run(a, b)`. Each row of `ops` takes up 16 bytes: the `char`, 7 of padding and the pointer. In the viewer, each pointer says which function it points to.
@@ -288,8 +288,8 @@ Adding an operation means adding a row, without touching `calculate`. Language i
 | | C | Python | Rust |
 |---|---|---|---|
 | Passing a function | A function pointer | The function itself: it is an object like any other | A function or a closure (`\|a, b\| …`) |
-| Sorting | `qsort` with a comparator that takes `const void *` | `sorted(my_list, key=…)`: a function that gives the key of each element | `v.sort_by(\|a, b\| …)`, which returns an `Ordering` |
-| Ties | In any order | The previous order is kept (stable) | `sort_by`, stable; `sort_unstable_by`, not |
+| Sorting | `qsort` with a comparator that takes `const void *` | `sorted(my_list, key=…)`: a function that gives the key of each element | `v.sort_by(\|a, b\| …)`, with a closure that returns an `Ordering` |
+| Ties | In any order | The previous order is kept (stable) | `sort_by` is stable; `sort_unstable_by` isn't |
 | Searching a sorted array | `bsearch`: a pointer or `NULL` | `bisect` | `binary_search`: `Ok(i)` if it is there, `Err(i)` with where it would go |
 
 Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, `sorted(words, key=lambda p: (-p[1], p[0]))` gives the same order as section 3, without writing any comparator: the key of each word is the pair (−count, text). In Rust, looking for the 65 in the array in section 4 gives `Err(6)`: it isn't there, and it would go at position 6. Neither of them has to convert a `void *`: they know the type of what they are sorting.
@@ -302,7 +302,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, `sorted(words, key=
 
 ## What is still missing
 
-All the programs so far have their data inside the code. The words in chapter 14 were an array of literals; a real book is in a file, and what the program counts should be able to be saved in another one for next time. How do you read and write a file in C, and what is there between the program and the disk? That is chapter 16: files.
+All the programs so far have their data inside the code. The words in chapter 14 were an array of literals; a real book is in a file, and you should be able to save what the program counts in another one for next time. How do you read and write a file in C, and what is there between the program and the disk? That is chapter 16: files.
 
 ## Exercises
 
@@ -329,7 +329,7 @@ All the programs so far have their data inside the code. The words in chapter 14
 
 1. `int *f(int);` declares a function that takes an `int` and returns an `int *`: it isn't a variable, you can't assign anything to it, and GCC rejects `int *f(int) = twice;` with `function 'f' is initialized like a variable`. `int (*f)(int);` declares a function pointer, and it is the one that accepts `f = twice`.
 2. `void apply(int v[], int n, int (*f)(int)) { for (int i = 0; i < n; i++) v[i] = f(v[i]); }`. With `twice`, `{1, 2, 3}` ends up as `{2, 4, 6}`.
-3. Changing the two `return` is enough: `if (x < y) return 1; if (x > y) return -1; return 0;`. In short, `return (x < y) - (x > y);`. You get `40 30 20 10`.
+3. Changing the two `return`s is enough: `if (x < y) return 1; if (x > y) return -1; return 0;`. In short, `return (x < y) - (x > y);`. You get `40 30 20 10`.
 4. Each element of the array is a `const char *`, so the comparator gets pointers to them: `const char *const *`. `int alphabetical(const void *a, const void *b) { return strcmp(*(const char *const *) a, *(const char *const *) b); }`, with `qsort(words, 5, sizeof(words[0]), alphabetical)`. You get `and sea sky sun the`. Passing `strcmp` directly would compare the addresses as if they were text.
 5. 10: each question leaves half, and 2¹⁰ = 1024 is the first power of 2 greater than 1000. If you count the calls to the comparator while looking for each of the 1000 elements and one that isn't there, no search goes over 10.
 6. `NULL`, even though the 40 is there. `bsearch` looks first at the one in the middle, the 30: since 40 is greater, it rules out the left half, which is where the 40 is. Then it looks at the 20, which isn't it either, and that is the end. With the array unsorted, the standard says that the behavior is undefined: here you get `NULL`, but you can't count on anything.

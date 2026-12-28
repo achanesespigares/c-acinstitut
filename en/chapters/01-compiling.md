@@ -19,11 +19,11 @@ What happens between writing a program in C and seeing it work? And what happens
 
 ## The idea
 
-A computer's processor doesn't understand C. It understands **machine code**: very simple instructions, written as numbers. A C program is a text, and to make it work you have to translate all of it into machine code. The translator is called a **compiler**, and in this book it is **GCC**.
+A computer's processor doesn't understand C. It understands **machine code**: very simple instructions, written as numbers. A C program is just text, and to make it work you have to translate all of it into machine code. The translator is called a **compiler**, and in this book it is **GCC**.
 
 That is why in C there are two moments, and it pays not to mix them up.
 
-1. **Compiling.** GCC reads the file `program.c` from top to bottom, checks that it is well written and, if it is, creates a new file, `program`, with the machine code. If it finds an error, it says so and creates nothing.
+1. **Compiling.** GCC reads the file `program.c` from top to bottom, checks that it is correctly written and, if it is, creates a new file, `program`, with the machine code. If it finds an error, it says so and creates nothing.
 2. **Running.** You start `program`. From here on, GCC is gone: the processor runs the machine code.
 
 In a Linux or Mac terminal, the two moments are two commands:
@@ -35,8 +35,8 @@ gcc -Wall -Wextra -g -O0 program.c -o program
 
 The first one compiles. The options `-Wall -Wextra` ask GCC to warn about anything suspicious, `-g` saves what gdb needs to follow the program line by line and `-O0` tells GCC not to reorder or remove anything when it translates. `-o program` is the name of the file it creates. The second command runs the program: `./` means “the one in this folder”.
 
-:::{important} An error when compiling is not an error when running
-If GCC finds an error, there is no program: not a single line has run. An error when running is something else: the program exists and has started to work. Both show up in the terminal, but they happen at different moments.
+:::{important} A compile error is not a runtime error
+If GCC finds an error, there is no program: not a single line has run. A runtime error is something else: the program exists and has started running. Both show up in the terminal, but they happen at different moments.
 :::
 
 ## Building it
@@ -100,7 +100,7 @@ int main(void) {
 `7 / 2` gives **3**. `7` and `2` are integers, and dividing two integers gives an integer: the decimals are dropped, without rounding. It is enough for one of them to have decimals, `2.0`, for the result to be 3.5. `%f` prints it with six decimals: `3.500000`.
 
 :::{important} The type of a number depends on how you write it
-`2` is an integer, an `int`; `2.0` is a number with decimals, a `double`. To you they are the same number, but to C they have different types, and the type decides how the calculation is done. That is the story of the whole of chapter 2.
+`2` is an integer, an `int`; `2.0` is a number with decimals, a `double`. To you they are the same number, but to C they have different types, and the type decides how the calculation is done. That is what all of chapter 2 is about.
 :::
 
 ### 3 · One semicolon short
@@ -121,7 +121,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/traza-c.mjs
-{"archivo":"datos/trazas/01-compilar-3.json","config":{"etiqueta":"GCC error","idea":"GCC reads the whole file before it creates the program. If something isn't well written, there is no program to run.","titulo":"An error when compiling"}}
+{"archivo":"datos/trazas/01-compilar-3.json","config":{"etiqueta":"GCC error","idea":"GCC reads the whole file before it creates the program. If something isn't written correctly, there is no program to run.","titulo":"A compile error"}}
 ```
 
 GCC hasn't created the program, so there is nothing to run: no stack, no terminal output. Just its message, which you read like this:
@@ -177,7 +177,7 @@ $ echo $?
 3
 ```
 
-Terminal programs use it to chain together. With `./program && echo done`, the second one only runs if the first one ends with 0. With this program, `done` doesn't appear.
+In the terminal, it is used to chain programs together. With `./program && echo done`, the second one only runs if the first one ends with 0. With this program, `done` doesn't appear.
 
 ::::{div}
 :class: afondo
@@ -208,7 +208,7 @@ Terminal programs use it to chain together. With `./program && echo done`, the s
            ret
    ```
 
-   There is a surprise: it doesn't call `printf` but `puts`, and the text no longer has the `\n`. `puts` prints a text and a line break, without looking for any `%` to replace. GCC knows that `printf("Hello, world\n")` does the same and picks the simpler function, even with `-O0`. `movl $0, %eax` is the `return 0`: the value a function returns goes in the `eax` register. The first instruction, `endbr64`, is a security marker: it tells the processor that jumping in here is allowed.
+   There is a surprise: it doesn't call `printf` but `puts`, and the text no longer has the `\n`. `puts` prints some text and a line break, without looking for any `%` to replace. GCC knows that `printf("Hello, world\n")` does the same and picks the simpler function, even with `-O0`. `movl $0, %eax` is the `return 0`: the value a function returns goes in the `eax` register. The first instruction, `endbr64`, is a security marker: it tells the processor that jumping in here is allowed.
 
 3. **Assembling** (`gcc -c`). It turns the assembly into real machine code, an **object file** (`program.o`). It can't run yet: `puts` is unresolved. The object file says that it needs it, but not where it is.
 
@@ -225,7 +225,7 @@ Terminal programs use it to chain together. With `./program && echo done`, the s
 | `7 / 2` | 3 (two integers) | 3.5 | 3 (two integers) |
 | `-7 / 2` | −3 | −3.5 (and `-7 // 2` gives −4) | −3 |
 
-Checked with GCC 15.2, Python 3.13 and Rust 1.97. C and Rust translate the whole program before running it, and they drop the decimals of an integer division toward zero. Python divides with decimals, and its integer division, `//`, goes down.
+Checked with GCC 15.2, Python 3.13 and Rust 1.97. C and Rust translate the whole program before running it, and they drop the decimals of an integer division toward zero. Python divides with decimals, and its integer division, `//`, rounds down.
 :::
 
 ## Connections
@@ -239,7 +239,7 @@ The programs in this chapter have no variables: the stack has a frame, but it is
 
 ## Exercises
 
-1. **Your greeting.** Change Hello, world so that it prints two lines: `Hello, I'm` and your name on the second one. Do you need two `printf`, or is one enough?
+1. **Your greeting.** Change Hello, world so that it prints two lines: `Hello, I'm` and your name on the second one. Do you need two `printf` calls, or is one enough?
 
 2. **No line break.** Remove the `\n` from Hello, world and run it in a terminal. Where does the next thing the terminal prints show up?
 
@@ -269,9 +269,9 @@ The programs in this chapter have no variables: the stack has a frame, but it is
 
 ## Answers
 
-1. One is enough: `printf("Hello, I'm\nTony\n");`. Every `\n` is a line break, wherever it is. With two `printf` you get the same.
+1. One is enough: `printf("Hello, I'm\nTony\n");`. Every `\n` is a line break, wherever it is. With two `printf` calls you get the same result.
 2. The program prints `Hello, world` without ending the line, and the next thing the terminal prints (the prompt, such as `$`) appears right after it, on the same line.
-3. `2 2 2.500000`. `10 / 4` is a division between integers and gives 2; the remainder, `10 % 4`, is also 2; `10 / 4.0` has decimals and gives 2.5, which `%f` prints with six decimals.
+3. `2 2 2.500000`. `10 / 4` is an integer division and gives 2; the remainder, `10 % 4`, is also 2; `10 / 4.0` has decimals and gives 2.5, which `%f` prints with six decimals.
 4. `program.c:5:13: error: expected ';' before '}' token`. The semicolon of `return 0`, on line 5, is missing. GCC notices when it reaches the brace on line 6, and that is why it says “before `}`”.
 5. It is an error: `implicit declaration of function 'Printf'; did you mean 'printf'?`. To C, `Printf` and `printf` are different names, and nobody has declared `Printf`. GCC looks for a similar name that it does know and suggests it.
 6. `44`. On Linux, the exit code is a number from 0 to 255: of the value `main` returns, only the remainder of dividing it by 256 gets through, and 300 − 256 = 44. That is why programs use small codes.
