@@ -1,0 +1,37 @@
+# widgets/pruebas.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+.join(", ") + " y "⟹.join(", ") + " and "
+<span>Programa y pruebas</span><span>veces que se ejecuta cada línea</span>⟹<span>Program and tests</span><span>times each line runs</span>
+"1 vez" : n + " veces"⟹"once" : n + " times"
+/^FALLA /.test(linea)⟹/^FAIL /.test(linea)
+/^FALLA /.test(l)⟹/^FAIL /.test(l)
+/^FALLA\s+/⟹/^FAIL\s+/
+Faltan las pruebas: ejecuta herramientas/probar.py sobre este programa.⟹The tests are missing: run herramientas/probar.py on this program.
+Cargando el visualizador…⟹Loading the viewer…
+No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
+"muere con la señal " + cod(e.senal) : "termina con el código "⟹"dies with the signal " + cod(e.senal) : "ends with code "
+n === 1 ? "Pasa 1 prueba" : "Pasan " + n + " pruebas"⟹n === 1 ? "1 test passes" : n + " tests pass"
+" falla" + (fallas.length > 1 ? "n " : " ") + lista(fallas.map(cod))⟹" " + lista(fallas.map(cod)) + (fallas.length > 1 ? " fail" : " fails")
+"No llega a terminar ninguna prueba."⟹"No test gets to finish."
+(fallas.length ? " y" + falla() : "") + "; la siguiente ya no termina."⟹(fallas.length ? " and" + falla() : "") + "; the next one doesn't finish."
+"Pasan " + oks + " de " + (oks + fallas.length) + " pruebas. F" + falla().slice(2) + "."⟹oks + " of " + (oks + fallas.length) + " tests pass." + falla() + "."
+"Pasa la única prueba." : "Pasan las " + oks + " pruebas."⟹"The only test passes." : "All " + oks + " tests pass."
+" El programa " + fin(e) + (e.senal ? "." : e.codigo_salida === 0 ? ": todo bien." : ": algo ha fallado.")⟹" The program " + fin(e) + (e.senal ? "." : e.codigo_salida === 0 ? ": all good." : ": something has failed.")
+"Lo ha parado un " + cod("assert") + ": " + cod(asr[1]) + " no se cumple en la línea " + errLinea + ", así que " + cod("assert") + " escribe el aviso y aborta el programa ("⟹"An " + cod("assert") + " has stopped it: " + cod(asr[1]) + " isn't met at line " + errLinea + ", so " + cod("assert") + " prints the message and aborts the program ("
+"Ha dividido entre 0 en la línea " + (errLinea || "?") + ": la señal " + cod("SIGFPE") + " mata el programa, sin decir nada."⟹"It has divided by 0 at line " + (errLinea || "?") + ": the signal " + cod("SIGFPE") + " kills the program, without a word."
+"AddressSanitizer lo para en la línea " + errLinea⟹"AddressSanitizer stops it at line " + errLinea
+/programa\.c:(\d+):\d+: runtime error: ([^\n]*)/g⟹/program\.c:(\d+):\d+: runtime error: ([^\n]*)/g
+"UBSan avisa en la línea " + ub[0][1]⟹"UBSan warns at line " + ub[0][1]
+" (y " + (ub.length - 1) + " veces más)" : ". Lo dice una sola vez, aunque pase muchas más"⟹" (and " + (ub.length - 1) + " more times)" : ". It says so only once, even if it happens many more times"
+"Según gcov, se han ejecutado " + (pct ? pct[1].replace(".", ",") + " % de las " + pct[2] + " líneas con código" : "las líneas que ves") + "."⟹"According to gcov, " + (pct ? pct[1] + "% of the " + pct[2] + " lines with code" : "the lines you see") + " have run."
+(nunca.length === 1 ? "Una no se ha ejecutado" : nunca.length + " no se han ejecutado") + " ninguna vez (en ocre): " + lista(nunca.map(n => "la " + n))⟹(nunca.length === 1 ? "One has never run" : nunca.length + " have never run") + " (in ochre): " + (nunca.length === 1 ? "line " : "lines ") + lista(nunca)
+" No queda ninguna sin ejecutar."⟹" None is left without running."
+"Como ha muerto de una señal, no ha llegado a guardar los contadores de gcov: no hay cobertura."⟹"Since it died from a signal, it never got to save the gcov counters: there is no coverage."
+"En esta ejecución no se mide la cobertura: con un sanitizer, GCC añade código a cada línea, y los contadores ya no dicen lo mismo."⟹"Coverage isn't measured in this run: with a sanitizer, GCC adds code to each line, and the counters no longer mean the same."
+/programa\.c:(\d+): \w+: Assertion/⟹/program\.c:(\d+): \w+: Assertion/
+\S*programa\.c:(\d+)/⟹\S*program\.c:(\d+)/
+/programa\.c:(\d+):\d+: runtime error/)⟹/program\.c:(\d+):\d+: runtime error/)
+"A la izquierda, las veces que se ha ejecutado cada línea, según gcov; <b>#####</b>, ninguna (en ocre); con <b>*</b>, una parte de la línea no se ha ejecutado nunca; <b>-</b>, una línea sin código."⟹"On the left, the times each line has run, according to gcov; <b>#####</b>, none (in ochre); with <b>*</b>, part of the line has never run; <b>-</b>, a line with no code."
+" En vino, la línea donde se para."⟹" In dark red, the line where it stops."
+"Sin cobertura en esta ejecución."⟹"No coverage in this run."
+"señal " + e.senal : "código de salida "⟹"signal " + e.senal : "exit code "
+gcov programa.c⟹gcov program.c

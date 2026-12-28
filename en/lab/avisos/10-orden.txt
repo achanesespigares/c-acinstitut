@@ -1,0 +1,43 @@
+program.c: In function 'wrong':
+program.c:27:12: warning: function returns address of local variable [-Wreturn-local-addr]
+   27 |     return &v;
+      |            ^~
+program.c: In function 'main':
+program.c:33:11: warning: comparison of integer expressions of different signedness: 'int' and 'unsigned int' [-Wsign-compare]
+   33 |     if (w < u) return 1;
+      |           ^
+program.c: In function 'g':
+program.c:10:10: warning: this statement may fall through [-Wimplicit-fallthrough=]
+   10 |         n++;
+      |         ~^~
+program.c:11:5: note: here
+   11 |     case 2:
+      |     ^~~~
+program.c:16:1: warning: control reaches end of non-void function [-Wreturn-type]
+   16 | }
+      | ^
+program.c:7:5: warning: 'x' is used uninitialized [-Wuninitialized]
+    7 |     printf("%d\n", x);
+      |     ^~~~~~~~~~~~~~~~~
+program.c:6:9: note: 'x' was declared here
+    6 |     int x;
+      |         ^
+program.c: In function 'wrong':
+program.c:24:8: warning: pointer 'p' used after 'free' [-Wuse-after-free]
+   24 |     *p = 1;
+      |     ~~~^~~
+program.c:23:5: note: call to 'free' here
+   23 |     free(p);
+      |     ^~~~~~~
+program.c:21:5: warning: '__builtin_memcpy' writing 10 bytes into a region of size 4 overflows the destination [-Wstringop-overflow=]
+   21 |     strcpy(c, "Barcelona");
+      |     ^~~~~~~~~~~~~~~~~~~~~~
+program.c:20:10: note: destination object 'c' of size 4
+   20 |     char c[4];
+      |          ^
+program.c:26:5: warning: 'free' called on unallocated object 'k' [-Wfree-nonheap-object]
+   26 |     free(&k);
+      |     ^~~~~~~~
+program.c:25:9: note: declared here
+   25 |     int k;
+      |         ^

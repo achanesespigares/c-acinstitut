@@ -1,0 +1,28 @@
+program.c: In function 'rec':
+program.c:3:5: warning: infinite recursion detected [-Winfinite-recursion]
+    3 | int rec(int n) {
+      |     ^~~
+program.c:6:12: note: recursive call
+    6 |     return rec(n - 1) + c[0];
+      |            ^~~~~~~~~~
+program.c: In function 'three':
+program.c:13:5: warning: infinite recursion detected [-Winfinite-recursion]
+   13 | int three(int n) { return three(n) + 1; }
+      |     ^~~~~
+program.c:13:27: note: recursive call
+   13 | int three(int n) { return three(n) + 1; }
+      |                           ^~~~~~~~
+program.c: In function 'rec':
+program.c:5:5: warning: '__builtin_memcpy' writing 6 bytes into a region of size 2 overflows the destination [-Wstringop-overflow=]
+    5 |     strcpy(c, "hello");
+      |     ^~~~~~~~~~~~~~~~~~
+program.c:4:10: note: destination object 'c' of size 2
+    4 |     char c[2];
+      |          ^
+program.c: In function 'two':
+program.c:10:5: warning: '__builtin_memcpy' writing 6 bytes into a region of size 2 overflows the destination [-Wstringop-overflow=]
+   10 |     strcpy(c, "hello");
+      |     ^~~~~~~~~~~~~~~~~~
+program.c:9:10: note: destination object 'c' of size 2
+    9 |     char c[2];
+      |          ^

@@ -1,0 +1,4 @@
+# lab/c/avisos.mjs · los avisos de GCC ya están en inglés: solo cambia el nombre del programa.
+`programa.c: In function '⟹`program.c: In function '
+"programa.c: At top level:⟹"program.c: At top level:
+`programa.c:${L.l}⟹`program.c:${L.l}

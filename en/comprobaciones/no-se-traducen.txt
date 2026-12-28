@@ -17,3 +17,5 @@ cap SIZE_MAX abort alignas alignof asan_interface ckd_mul max_align_t sanitizer 
 "En un lugar de la Mancha"
 "PINGÜINO" "SEÑOR" "pingüino" "señor" "¡ÉL!" "él" "quijote" "sancho" "dulcinea" "rocinante" "quijote.txt" "mancha.txt"
 "¡Él, SEÑOR!"
+"ab" "abcd" "cdef" "ghij" "ok"
+EXIT_SUCCESS Strlen abs arr big ch f1 f2 fprint getchar global inf lenght ll malocc other prinft puts putz rec rec2 sc sin sprnitf stdbool strcat strcpi sum sw totl totla ul v1 v2 "40 bytes: %s\n" "%zu bytes: %.*s"

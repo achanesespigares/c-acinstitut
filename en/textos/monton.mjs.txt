@@ -1,0 +1,11 @@
+# lab/c/monton.mjs · lo que el laboratorio dice que no sabe hacer. Una frase por línea: español⟹inglés.
+"calloc de un bloque tan grande (glibc lo pide con mmap)"⟹"calloc of such a big block (glibc requests it with mmap)"
+"free de una dirección que no devolvió malloc"⟹"free of an address that malloc didn't return"
+"liberar dos veces un bloque que no está en la tcache"⟹"freeing twice a block that isn't in the tcache"
+"realloc de una dirección que no está viva en el montón"⟹"realloc of an address that isn't live on the heap"
+"realloc con un trozo libre grande detrás"⟹"realloc with a big free chunk behind it"
+"un bloque tan grande (glibc lo pide con mmap)"⟹"such a big block (glibc requests it with mmap)"
+"un montón de más de " + (TAM_REGION >> 20) + " MiB"⟹"a heap of more than " + (TAM_REGION >> 20) + " MiB"
+"un bloque grande con trozos en las fastbins (glibc los junta antes)"⟹"a big block with chunks in the fastbins (glibc joins them first)"
+"pedir memoria con trozos grandes libres en medio del montón (glibc los reparte antes)"⟹"requesting memory with big free chunks in the middle of the heap (glibc hands them out first)"
+=montón

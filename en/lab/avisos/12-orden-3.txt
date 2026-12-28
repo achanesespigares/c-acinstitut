@@ -1,0 +1,74 @@
+program.c: In function 'a':
+program.c:7:27: warning: this statement may fall through [-Wimplicit-fallthrough=]
+    7 |     switch (n) { case 1: n++; case 2: n--; }
+      |                          ~^~
+program.c:7:31: note: here
+    7 |     switch (n) { case 1: n++; case 2: n--; }
+      |                               ^~~~
+program.c:9:1: warning: control reaches end of non-void function [-Wreturn-type]
+    9 | }
+      | ^
+program.c: In function 'b':
+program.c:17:1: warning: control reaches end of non-void function [-Wreturn-type]
+   17 | }
+      | ^
+program.c: In function 'main':
+program.c:24:27: warning: this statement may fall through [-Wimplicit-fallthrough=]
+   24 |     switch (x) { case 1: x++; case 2: x--; }
+      |                          ~^~
+program.c:24:31: note: here
+   24 |     switch (x) { case 1: x++; case 2: x--; }
+      |                               ^~~~
+program.c: In function 'd':
+program.c:34:1: warning: control reaches end of non-void function [-Wreturn-type]
+   34 | }
+      | ^
+program.c: In function 'a':
+program.c:6:5: warning: 'x' is used uninitialized [-Wuninitialized]
+    6 |     printf("%d\n", x);
+      |     ^~~~~~~~~~~~~~~~~
+program.c:5:9: note: 'x' was declared here
+    5 |     int x;
+      |         ^
+program.c: In function 'b':
+program.c:15:5: warning: 'x' is used uninitialized [-Wuninitialized]
+   15 |     printf("%d\n", x);
+      |     ^~~~~~~~~~~~~~~~~
+program.c:12:9: note: 'x' was declared here
+   12 |     int x;
+      |         ^
+program.c: In function 'main':
+program.c:23:5: warning: 'x' is used uninitialized [-Wuninitialized]
+   23 |     printf("%d\n", x);
+      |     ^~~~~~~~~~~~~~~~~
+program.c:20:9: note: 'x' was declared here
+   20 |     int x;
+      |         ^
+program.c: In function 'd':
+program.c:32:5: warning: 'x' is used uninitialized [-Wuninitialized]
+   32 |     printf("%d\n", x);
+      |     ^~~~~~~~~~~~~~~~~
+program.c:29:9: note: 'x' was declared here
+   29 |     int x;
+      |         ^
+program.c: In function 'b':
+program.c:14:5: warning: '__builtin_memcpy' writing 6 bytes into a region of size 2 overflows the destination [-Wstringop-overflow=]
+   14 |     strcpy(c, "hello");
+      |     ^~~~~~~~~~~~~~~~~~
+program.c:13:10: note: destination object 'c' of size 2
+   13 |     char c[2];
+      |          ^
+program.c: In function 'main':
+program.c:22:5: warning: '__builtin_memcpy' writing 6 bytes into a region of size 2 overflows the destination [-Wstringop-overflow=]
+   22 |     strcpy(c, "hello");
+      |     ^~~~~~~~~~~~~~~~~~
+program.c:21:10: note: destination object 'c' of size 2
+   21 |     char c[2];
+      |          ^
+program.c: In function 'd':
+program.c:31:5: warning: '__builtin_memcpy' writing 6 bytes into a region of size 2 overflows the destination [-Wstringop-overflow=]
+   31 |     strcpy(c, "hello");
+      |     ^~~~~~~~~~~~~~~~~~
+program.c:30:10: note: destination object 'c' of size 2
+   30 |     char c[2];
+      |          ^

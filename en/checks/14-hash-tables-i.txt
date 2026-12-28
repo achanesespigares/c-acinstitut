@@ -2,9 +2,9 @@ $ gcc -Wall -Wextra -g -O0 program.c -o program
 $ ./program
 4
 (exit code 0)
-$ python3 -c 'exec("count = {}\nfor p in \"el sol y el mar y el cielo\".split():\n    count[p] = count.get(p, 0) + 1\nprint(count)")'
-{'el': 3, 'sol': 1, 'y': 2, 'mar': 1, 'cielo': 1}
-$ a=$(python3 -c 'print(hash("sol"))'); b=$(python3 -c 'print(hash("sol"))'); test "$a" != "$b" && echo "dos ejecuciones, dos hash distintos"
-dos ejecuciones, dos hash distintos
-$ printf 'use std::collections::HashMap;\nfn main() { let mut c: HashMap<&str, i32> = HashMap::new(); for p in "el sol y el mar y el cielo".split_whitespace() { *c.entry(p).or_insert(0) += 1; } let mut v: Vec<_> = c.into_iter().collect(); v.sort(); println!("{:?}", v); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
-[("cielo", 1), ("el", 3), ("mar", 1), ("sol", 1), ("y", 2)]
+$ python3 -c 'exec("count = {}\nfor p in \"the sun and the sea and the sky\".split():\n    count[p] = count.get(p, 0) + 1\nprint(count)")'
+{'the': 3, 'sun': 1, 'and': 2, 'sea': 1, 'sky': 1}
+$ a=$(python3 -c 'print(hash("sun"))'); b=$(python3 -c 'print(hash("sun"))'); test "$a" != "$b" && echo "two runs, two different hashes"
+two runs, two different hashes
+$ printf 'use std::collections::HashMap;\nfn main() { let mut c: HashMap<&str, i32> = HashMap::new(); for p in "the sun and the sea and the sky".split_whitespace() { *c.entry(p).or_insert(0) += 1; } let mut v: Vec<_> = c.into_iter().collect(); v.sort(); println!("{:?}", v); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+[("and", 2), ("sea", 1), ("sky", 1), ("sun", 1), ("the", 3)]

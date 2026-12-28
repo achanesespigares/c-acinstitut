@@ -4,7 +4,7 @@ $ ./program
 (exit code 0)
 $ printf 'int length(const char *s) { *s = 118; return 0; }\n' > c.c && gcc -c c.c -o /dev/null 2>&1 | grep -o "error: assignment of read-only location '\*s'"
 error: assignment of read-only location '*s'
-$ python3 -c "print(len('año'))"
+$ python3 -c "print(len('Zoë'))"
 3
-$ printf 'fn main() { println!("{} {}", "año".len(), "año".chars().count()); }\n' > r.rs && rustc r.rs -o r && ./r
+$ printf 'fn main() { println!("{} {}", "Zoë".len(), "Zoë".chars().count()); }\n' > r.rs && rustc r.rs -o r && ./r
 4 3

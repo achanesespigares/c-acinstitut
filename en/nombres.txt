@@ -586,9 +586,9 @@ $con el de glibc⟹with the glibc one
 $Escriben lo mismo⟹They print the same
 $cob⟹cov
 $27-tu-malloc-6⟹27-your-malloc-6
-$cuenta.c⟹counting.c
-$-o cuenta⟹-o counting
-$./cuenta⟹./counting
+[27i] $cuenta.c⟹counting.c
+[27i] $-o cuenta⟹-o counting
+[27i] $./cuenta⟹./counting
 $mio⟹mine
 $static void fin(⟹static void at_end(
 $%%zu llamadas a malloc, %%zu pasos en free⟹%%zu calls to malloc, %%zu steps in free
@@ -600,3 +600,39 @@ $let antes⟹let before
 $let despues⟹let after
 $despues - antes⟹after - before
 $"{} cadenas, {} reservas"⟹"{} strings, {} allocations"
+# ── lab/avisos: los programas que provocan cada aviso de GCC ──
+nadie⟹nobody
+usada⟹used_one
+crea⟹create
+cosa⟹thing
+cosaa⟹thingg
+filas⟹rows
+ignora⟹ignore
+llena⟹fill
+nombre_dia⟹day_name
+dos⟹two
+tres⟹three
+siempre⟹always
+cuneta⟹conut
+ROJO⟹RED
+VERDE⟹GREEN
+AZUL⟹BLUE
+"Número %d: "⟹"Number %d: "
+"El máximo de los dos primeros: %f\n"⟹"The maximum of the first two: %f\n"
+"Hola, %s. La media es %d\n"⟹"Hello, %s. The average is %d\n"
+"Nombre: "⟹"Name: "
+"Ninguno\n"⟹"None\n"
+"Hola"⟹"Home"
+[AV19] "hola"⟹"home"
+" mundo, qué tal"⟹" world, how are you"
+"nulo"⟹"null"
+"bien"⟹"good"
+"tres"⟹"three"
+[AV17] fin⟹finish
+[AV17] nada⟹nothing
+[AV18] sin⟹spare
+g_sin⟹g_spare
+[AV09] par⟹pair
+$dos ejecuciones, dos hash distintos⟹two runs, two different hashes
+$'año'⟹'Zoë'
+$echo compilado⟹echo compiled

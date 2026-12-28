@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void crea(void) {
+void create(void) {
     FILE *f = fopen("grades.txt", "w");
     if (f == NULL)
         exit(1);
@@ -10,7 +10,7 @@ void crea(void) {
 }
 
 int main(void) {
-    crea();
+    create();
     FILE *source = fopen("grades.txt", "r");
     FILE *copy = fopen("copy.txt", "w");
     if (source == NULL || copy == NULL)

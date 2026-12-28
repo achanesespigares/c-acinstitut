@@ -1,0 +1,229 @@
+# widgets/traza-c.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+<span>Programa</span>⟹<span>Program</span>
+<span>Memoria</span>⟹<span>Memory</span>
+<span>GCC y el programa</span>⟹<span>GCC and the program</span>
+<span>Archivos</span><span>en el disco</span>⟹<span>Files</span><span>on the disk</span>
+aria-label="Paso atrás">◀⟹aria-label="Previous step">◀
+class="pri paso">Paso ▶⟹class="pri paso">Step ▶
+<button class="repro">Reproducir</button><button class="reini">Reiniciar</button>⟹<button class="repro">Play</button><button class="reini">Restart</button>
+textContent = "Reproducir"⟹textContent = "Play"
+textContent = "Pausa"⟹textContent = "Pause"
+" (violación de segmento): ha intentado usar una dirección de memoria que no es suya, o escribir donde solo se puede leer."⟹" (segmentation fault): it has tried to use a memory address that isn't its own, or to write where you can only read."
+" (excepción aritmética): ha hecho una cuenta imposible, como dividir un entero entre cero."⟹" (arithmetic exception): it has done an impossible calculation, such as dividing an integer by zero."
+" (abortar): el propio programa, o una comprobación de la biblioteca, ha pedido pararlo."⟹" (abort): the program itself, or a check in the library, has asked for it to be stopped."
+" (instrucción ilegal): el procesador ha encontrado algo que no es una instrucción válida."⟹" (illegal instruction): the processor has found something that isn't a valid instruction."
+return "¿?";⟹return "??";
+return "¿? ("⟹return "?? ("
+" (la dirección de <code>"⟹" (the address of <code>"
+Falta la traza: ejecuta herramientas/trazar.py sobre este programa.⟹The trace is missing: run herramientas/trazar.py on this program.
+Cargando el visualizador…⟹Loading the viewer…
+No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
+^programa\.c:(\d+):\d+: (warning|error)⟹^program\.c:(\d+):\d+: (warning|error)
+(?:^|\/)programa\.c:(\d+):\(⟹(?:^|\/)program\.c:(\d+):\(
+^programa\.c:\d+:\d+: error⟹^program\.c:\d+:\d+: error
+"bloque "⟹"block "
+^(bloque \d+)⟹^(block \d+)
+^bloque \d+⟹^block \d+
+{ nombre: "fuera", fuera: true }⟹{ nombre: "outside", fuera: true }
+<span class="ptr">→ la función ⟹<span class="ptr">→ the function 
+">→ el archivo '⟹">→ the file '
+" (cerrado)"⟹" (closed)"
+" (en " + esc(v.seccion)⟹" (in " + esc(v.seccion)
+" (solo lectura" + (v.seccion ? ", en "⟹" (read-only" + (v.seccion ? ", in "
+<span class="ptr mal">→ ¿?</span>⟹<span class="ptr mal">→ ??</span>
+" (liberado)"⟹" (freed)"
+(no se ha creado el programa)⟹(the program has not been created)
+</span>./programa\n⟹</span>./program\n
+"(el laboratorio se para aquí: todavía no sabe hacer "⟹"(the lab stops here: it can't do this yet: "
+"(el programa se para: "⟹"(the program stops: "
+"(el programa termina con el código "⟹"(the program ends with code "
+"descriptor"⟹"descriptor"
+"posición en el disco"⟹"position on the disk"
+"búfer, por escribir"⟹"buffer, to be written"
+"vacío"⟹"empty"
+"búfer, por leer"⟹"buffer, to be read"
+fila("final", "ya ha llegado al final del archivo"⟹fila("end", "it has reached the end of the file"
+La carpeta del programa no tiene ningún archivo.⟹The folder of the program has no files.
+" · binario"⟹" · binary"
+<span class="vacio">(vacío)</span>⟹<span class="vacio">(empty)</span>
+<span class="ix">relleno</span>⟹<span class="ix">padding</span>
+"el marco de "⟹"the frame of "
+"fuera del programa (quien llamó a main)"⟹"outside the program (whoever called main)"
+"la biblioteca de C (" + esc(w.a.biblioteca) + "), que llamó a main"⟹"the C library (" + esc(w.a.biblioteca) + "), which called main"
+", a mitad de la línea "⟹", halfway through line "
+Por dentro · ' + total + " bytes, de " + hex(ps[0].dir) + " a "⟹On the inside · ' + total + " bytes, from " + hex(ps[0].dir) + " to "
+"libre" ? "sin usar" : w.papel === "canario" ? "canario"⟹"libre" ? "unused" : w.papel === "canario" ? "canary"
+"rbp guardado" : "dirección de vuelta"⟹"saved rbp" : "return address"
+un 00 y 7 bytes al azar, distintos en cada ejecución⟹a 00 and 7 random bytes, different on each run
+<span class="et">cabecera</span>⟹<span class="et">header</span>
+<span>trozo de <b>" + c.trozo + " bytes</b>"⟹<span>chunk of <b>" + c.trozo + " bytes</b>"
+en la tcache · siguiente libre: ⟹in the tcache · next free: 
+? "ninguno" :⟹? "none" :
+Sin programa, no hay memoria que mirar.⟹With no program, there is no memory to look at.
+Fuera de la pila · globales y static⟹Outside the stack · globals and static
+<span>todo el programa</span>⟹<span>the whole program</span>
+<span class="nota">static de '⟹<span class="nota">static in '
+<span class="exacto">exactamente '⟹<span class="exacto">exactly '
+<p class="tc-sec">Pila</p>⟹<p class="tc-sec">Stack</p>
+"esperando en la línea " + m.linea : "línea " + m.linea⟹"waiting at line " + m.linea : "line " + m.linea
+<span class="tc-vacio">sin variables</span>⟹<span class="tc-vacio">no variables</span>
+<span class="nota">aún no declarada</span>⟹<span class="nota">not declared yet</span>
+<p class="tc-sec">Montón</p>⟹<p class="tc-sec">Heap</p>
+<span>bloque '⟹<span>block '
+" · liberado"⟹" · freed"
+" · perdido"⟹" · lost"
+" en el montón"⟹" on the heap"
+" global · " : " globales · "⟹" global · " : " globals · "
+" marco" : " marcos"⟹" frame" : " frames"
+va = "la línea " + hasta⟹va = "line " + hasta
+"la condición "⟹"the condition "
+" se cumple, y entra en su bloque."⟹" is met, and it goes into its block."
+" no se cumple: la flecha salta a "⟹" isn't met: the arrow jumps to "
+" se cumple, y el bucle vuelve a empezar en "⟹" is met, and the loop starts again at "
+" no se cumple: el bucle termina."⟹" isn't met: the loop ends."
+" se cumple: una vuelta más."⟹" is met: one more pass."
+" no se cumple: el bucle termina y la flecha salta a "⟹" isn't met: the loop ends and the arrow jumps to "
+" mira cuánto vale "⟹" looks at the value of "
+" y salta a "⟹" and jumps to "
+" sale del bloque: la flecha salta a "⟹" leaves the block: the arrow jumps to "
+" se salta el resto de la vuelta."⟹" skips the rest of the pass."
+" Lo saca de la <b>tcache</b>: es el primero de su lista de trozos libres de "⟹" It takes it out of the <b>tcache</b>: it is the first in its list of free chunks of "
+" Delante, en los 8 bytes de su <b>cabecera</b>, glibc apunta el tamaño del trozo entero, "⟹" In front of it, in the 8 bytes of its <b>header</b>, glibc notes down the size of the whole chunk, "
+", más la bandera M, porque este trozo no sale del montón: se lo ha pedido al sistema con "⟹", plus the M flag, because this chunk doesn't come from the heap: it has asked the system for it with "
+", más la bandera P (el trozo de antes está en uso)"⟹", plus the P flag (the previous chunk is in use)"
+" Como venía de " + cod("mmap") + ", se devuelve entero al sistema: esa memoria ya no es del programa."⟹" Since it came from " + cod("mmap") + ", the whole of it is given back to the system: that memory no longer belongs to the program."
+" No vuelve al sistema: glibc lo guarda en la <b>tcache</b>, su lista de trozos libres de "⟹" It doesn't go back to the system: glibc keeps it in the <b>tcache</b>, its list of free chunks of "
+" bytes, y escribe en sus primeros 8 bytes, cifrada, la dirección del siguiente libre: "⟹" bytes, and writes in its first 8 bytes, scrambled, the address of the next free one: "
+"no hay ninguno, es el único de la lista."⟹"there is none, it is the only one in the list."
+"el bloque " + (k + 1) + ", que se liberó antes."⟹"block " + (k + 1) + ", which was freed before."
+"GCC ha traducido el programa a código máquina sin ningún error. El fallo llega al final, al montar el ejecutable: el <b>enlazador</b> ("⟹"GCC has translated the program into machine code without any errors. The failure comes at the end, when the executable is put together: the <b>linker</b> ("
+"busca " + lista(falta.map(cod)) + " y no " + (falta.length === 1 ? "la" : "las") + " encuentra en ninguna parte: ni en este programa ni en la biblioteca de C. "⟹"looks for " + lista(falta.map(cod)) + " and doesn't find " + (falta.length === 1 ? "it" : "them") + " anywhere: neither in this program nor in the C library. "
+"La línea " + lista(donde.map(String)) + " " + (falta.length === 1 ? "la" : "las") + " llama, pero solo hay una declaración, que promete que existe; nadie " + (falta.length === 1 ? "la" : "las") + " define. "⟹(donde.length === 1 ? "Line " : "Lines ") + lista(donde.map(String)) + (donde.length === 1 ? " calls " : " call ") + (falta.length === 1 ? "it" : "them") + ", but there is only a declaration, which promises that it exists; nobody defines " + (falta.length === 1 ? "it" : "them") + ". "
+"encuentra " + lista(doble.map(cod)) + " definida dos veces, y no sabe con cuál quedarse. " : "no puede terminar. "⟹"finds " + lista(doble.map(cod)) + " defined twice, and doesn't know which one to keep. " : "can't finish. "
+"Sin ejecutable no hay programa que ejecutar."⟹"With no executable there is no program to run."
+"GCC no ha podido traducir el programa: " + (errores === 1 ? "hay un error" : "hay " + errores + " errores")⟹"GCC couldn't translate the program: " + (errores === 1 ? "there is one error" : "there are " + errores + " errors")
+". Sin traducción no hay programa que ejecutar: la terminal enseña qué ha encontrado y en qué línea."⟹". With no translation there is no program to run: the terminal shows what it has found and at which line."
+"Hasta aquí llega el laboratorio: " + (D.noSoportado.linea ? "en la línea " + D.noSoportado.linea + " " : "") + "el programa usa "⟹"This is as far as the lab goes: " + (D.noSoportado.linea ? "at line " + D.noSoportado.linea + " " : "") + "the program uses "
+", que el intérprete todavía no sabe hacer. No se inventa lo que pasaría: para verlo entero, ejecútalo con GCC en la nube o en tu ordenador."⟹", which the interpreter can't do yet. It doesn't make up what would happen: to see all of it, run it with GCC in the cloud or on your computer."
+"El laboratorio se para a los " + pasos.length + " pasos, como el visualizador de los capítulos: el programa podría seguir, pero ya no se cuenta."⟹"The lab stops after " + pasos.length + " steps, like the viewer in the chapters: the program could go on, but it is no longer told."
+"Al salir de "⟹"On the way out of "
+", el programa comprueba el <b>canario</b> que GCC puso detrás de sus variables, y no es el mismo: alguien ha escrito donde no debía. Escribe "⟹", the program checks the <b>canary</b> that GCC put behind its variables, and it isn't the same: somebody has written where they shouldn't. It prints "
+" y se aborta a sí mismo con la señal "⟹" and aborts itself with the signal "
+": la biblioteca de C comprueba sus listas de bloques libres y encuentra un error: escribe "⟹": the C library checks its lists of free blocks and finds an error: it prints "
+" y para el programa con la señal "⟹" and stops the program with the signal "
+" No llega al final de main."⟹" It doesn't get to the end of main."
+"El programa se para en la línea " + lineaSenal() + ": el sistema le manda la señal "⟹"The program stops at line " + lineaSenal() + ": the system sends it the signal "
+"main ha terminado: devuelve "⟹"main has ended: it returns "
+", y ese es el <b>código de salida</b> del programa. Su marco desaparece de la pila"⟹", and that is the program's <b>exit code</b>. Its frame disappears from the stack"
+", y con él todas sus variables."⟹", and with it all its variables."
+(quedan === 1 ? "El bloque del montón que nadie liberó lo recupera" : "Los " + quedan + " bloques del montón que nadie liberó los recupera") + " el sistema, que se queda con toda la memoria del programa al acabar."⟹(quedan === 1 ? "The block on the heap that nobody freed goes" : "The " + quedan + " blocks on the heap that nobody freed go") + " back to the system, which takes all the program's memory when it ends."
+"El programa empieza por " + cod("main") + ". Su <b>marco</b> ya está en la pila"⟹"The program starts with " + cod("main") + ". Its <b>frame</b> is already on the stack"
+", con sitio para " + lista(vs) + ". Lo que hay ahora en esos bytes es lo que había antes en la memoria: todavía no son valores del programa."⟹", with room for " + lista(vs) + ". What is in those bytes now is what was in memory before: they aren't values of the program yet."
+", sin variables."⟹", with no variables."
+"Al final del marco, en las direcciones más altas, hay dos palabras más que no son variables: el <b>rbp guardado</b> y la <b>dirección de vuelta</b> de quien llamó a " + cod("main") + ", que es la biblioteca de C."⟹"At the end of the frame, at the highest addresses, there are two more words that aren't variables: the <b>saved rbp</b> and the <b>return address</b> of whoever called " + cod("main") + ", which is the C library."
+"Fuera de la pila ya están, desde que se cargó el programa, "⟹"Outside the stack, since the program was loaded, there are already "
+" (la " + cod("static") + " de " + cod(v.funcion) + ")"⟹" (the " + cod("static") + " in " + cod(v.funcion) + ")"
+" en " + cod(v.seccion)⟹" in " + cod(v.seccion)
+". No esperan a su línea: existen, con su valor, durante todo el programa."⟹". They don't wait for their line: they exist, with their value, for the whole program."
+" termina" + (p.vuelve.valor ? " y devuelve "⟹" ends" + (p.vuelve.valor ? " and returns "
+": su marco desaparece de la pila."⟹": its frame disappears from the stack."
+"Con " + cod("ret") + ", el procesador recoge la dirección de vuelta, "⟹"With " + cod("ret") + ", the processor picks up the return address, "
+", y sigue en "⟹", and goes on at "
+" recupera el valor que se guardó, "⟹" gets back the value that was saved, "
+", y vuelve a señalar "⟹", and points again to "
+" Los bytes del marco que se va no se borran: se quedan en la memoria hasta que otra llamada los pise."⟹" The bytes of the frame that goes away aren't cleared: they stay in memory until another call overwrites them."
+" vuelve a llamar a " : " llama a "⟹" calls again " : " calls "
+" con " + lista(args)⟹" with " + lista(args)
+": encima del marco de " + cod(abajo.funcion) + " aparece uno nuevo, el suyo"⟹": on top of the frame of " + cod(abajo.funcion) + " a new one appears, its own"
+". Entre los dos están los marcos de " + cod(lib) + ", que no se ven: son de la biblioteca de C."⟹". Between the two are the frames of " + cod(lib) + ", which can't be seen: they belong to the C library."
+"Se llama " + (otraVez ? "otra vez " : "") + "a " + cod(m.funcion)⟹cod(m.funcion) + (otraVez ? " is called again" : " is called")
+", en el mismo sitio que ocupaba el anterior."⟹", in the same place that the previous one took up."
+"La instrucción " + cod("call") + " deja en la pila la <b>dirección de vuelta</b>, "⟹"The instruction " + cod("call") + " leaves on the stack the <b>return address</b>, "
+"), y al entrar, " + cod(m.funcion)⟹"), and on the way in, " + cod(m.funcion)
+" pone a su lado el <b>rbp</b> de "⟹" puts next to it the <b>rbp</b> of "
+". Son las dos últimas palabras de su marco, las de direcciones más altas"⟹". They are the last two words of its frame, the ones with the highest addresses"
+"; justo antes, GCC ha puesto un <b>canario</b>."⟹"; right before them, GCC has put a <b>canary</b>."
+" Su " + cod("rbp") + " vale "⟹" Its " + cod("rbp") + " is "
+" bytes por debajo del de " + cod(abajo.funcion) + ", porque la pila crece hacia las direcciones bajas."⟹" bytes below the one of " + cod(abajo.funcion) + ", because the stack grows toward the low addresses."
+" reserva " + e.tam + " bytes en el <b>montón</b> y devuelve su dirección, "⟹" allocates " + e.tam + " bytes on the <b>heap</b> and returns their address, "
+" Además los pone todos a 0."⟹" It also sets them all to 0."
+" Es la misma dirección del bloque que se liberó antes: el montón aprovecha el sitio."⟹" It is the same address as that of the block that was freed before: the heap makes use of the space."
+" todavía la " + (guardan.length === 1 ? "guarda" : "guardan") + ", así que ahora señala" + (guardan.length === 1 ? "" : "n") + " el bloque nuevo, sin que nadie lo haya pedido."⟹" still " + (guardan.length === 1 ? "holds" : "hold") + " it, so now " + (guardan.length === 1 ? "it points" : "they point") + " to the new block, without anyone having asked for it."
+" cambia el bloque a " + e.tam + " bytes"⟹" changes the block to " + e.tam + " bytes"
+": no cabía donde estaba. Reserva otro en "⟹": it didn't fit where it was. It allocates another one at "
+", copia lo que había y libera el viejo."⟹", copies what there was and frees the old one."
+" todavía guarda" : " todavía guardan") + " la dirección vieja: apunta" + (viejos.length === 1 ? "" : "n") + " a un bloque liberado."⟹" still holds" : " still hold") + " the old address: " + (viejos.length === 1 ? "it points" : "they point") + " to a freed block."
+": cabe donde estaba, y el bloque no se mueve."⟹": it fits where it was, and the block doesn't move."
+"para leer"⟹"for reading"
+"para escribir: si no existía, lo crea, y si existía, lo deja vacío"⟹"for writing: if it didn't exist, it creates it, and if it did, it empties it"
+"para añadir al final de lo que ya tenga"⟹"for adding to the end of whatever it already has"
+" abre " + cod(e.nombre)⟹" opens " + cod(e.nombre)
+", en modo binario"⟹", in binary mode"
+". Devuelve la dirección de un " + cod("FILE") + ", la ficha con la que el programa usa el archivo."⟹". It returns the address of a " + cod("FILE") + ", the card the program uses to work with the file."
+" no puede abrir "⟹" can't open "
+". Devuelve " + cod("NULL")⟹". It returns " + cod("NULL")
+" cierra " + cod(e.nombre || "el archivo")⟹" closes " + cod(e.nombre || "the file")
+": antes escribe en el disco lo que quedaba en su búfer, y después" : " y") + " libera su "⟹": first it writes to the disk what was left in its buffer, and then" : " and") + " frees its "
+" devuelve el bloque de " + cod(hex(e.dir)) + " al montón."⟹" gives the block at " + cod(hex(e.dir)) + " back to the heap."
+" sigue" : " siguen") + " guardando esa dirección, pero lo que " + (quien.length === 1 ? "señala" : "señalan") + " ya no es del programa."⟹" still holds" : " still hold") + " that address, but what " + (quien.length === 1 ? "it points" : "they point") + " to no longer belongs to the program."
+"La línea " + a.linea + " lee de la entrada lo que escribe el usuario: "⟹"Line " + a.linea + " reads from the input what the user types: "
+" (a través de "⟹" (through "
+"la dirección de la función "⟹"the address of the function "
+", la dirección de la función "⟹", the address of the function "
+", en " + cod(v.seccion)⟹", in " + cod(v.seccion)
+", la dirección del " + cod("FILE") + " con el que el programa usa "⟹", the address of the " + cod("FILE") + " the program uses to work with "
+", la dirección del texto "⟹", the address of the text "
+", en una zona de la memoria de solo lectura"⟹", in a read-only area of memory"
+", la dirección del " + cod(d.nombre⟹", the address of " + cod(d.nombre
+", la dirección de " + cod(d.nombre)⟹", the address of " + cod(d.nombre)
+" (en realidad, "⟹" (actually, "
+" (en binario, "⟹" (in binary, "
+": su byte es " : ": sus " + v.tam + " bytes son "⟹": its byte is " : ": its " + v.tam + " bytes are "
+"cambian bytes del relleno de " + cod(v.nombre) + ", que no son de ningún campo"⟹"bytes of the padding of " + cod(v.nombre) + " change, which don't belong to any field"
+" pasa a valer "⟹" becomes "
+". Los campos de una unión comparten los mismos " + v.tam + " bytes, ahora "⟹". The fields of a union share the same " + v.tam + " bytes, now "
+", así que "⟹", so "
+" también cambia: vale " : " también cambian: valen "⟹" changes too: it is " : " change too: they are "
+" recibe su primer valor, "⟹" gets its first value, "
+"el bloque " + (conPuntero ? "que señala " + cod(base) : cod(base)) + " guarda ahora el texto "⟹(conPuntero ? "the block that " + cod(base) + " points to" : cod(base)) + " now holds the text "
+"el campo " + cod(c.nombre) + " del " + cod(base)⟹"the field " + cod(c.nombre) + " of " + cod(base)
+"cambian bytes del " + cod("bloque " + (n + 1))⟹"bytes of " + cod("block " + (n + 1)) + " change"
+"el búfer de " + quien_ + " pasa a guardar " + largo(f.escribir) + " bytes que no son texto: todavía no están en el disco"⟹"the buffer of " + quien_ + " now holds " + largo(f.escribir) + " bytes that aren't text: they aren't on the disk yet"
+"el búfer de " + quien_ + " guarda "⟹"the buffer of " + quien_ + " holds "
+", detrás de lo que ya tenía" : "") + ": todavía no está en el disco"⟹", after what it already had" : "") + ": it isn't on the disk yet"
+"el búfer de " + quien_ + " se vacía: sus " + largo(fa.escribir) + " bytes pasan al disco"⟹"the buffer of " + quien_ + " is emptied: its " + largo(fa.escribir) + " bytes go to the disk"
+"el búfer de " + quien_ + " pasa a tener "⟹"the buffer of " + quien_ + " now has "
+"la posición de " + quien_ + " salta al byte " + f.posicion + ", sin leer nada de lo que hay antes"⟹"the position of " + quien_ + " jumps to byte " + f.posicion + ", without reading anything of what comes before"
+" lee del disco " + avanza⟹" reads " + avanza
+" de una vez y los guarda en su búfer"⟹" from the disk in one go and keeps them in its buffer"
+": quedan por entregar "⟹": still to be handed over: "
+", que lo entrega todo enseguida"⟹", which hands it all over right away"
+"en el búfer de " + quien_ + " quedan por entregar "⟹"in the buffer of " + quien_ + ", still to be handed over: "
+"el búfer de " + quien_ + " ya lo ha entregado todo"⟹"the buffer of " + quien_ + " has already handed everything over"
+" ha llegado al final del archivo: ya no queda nada que leer"⟹" has reached the end of the file: there is nothing left to read"
+", que no son texto"⟹", which aren't text"
+"Aparece en el disco el archivo " + cod(x.nombre) + (x.tam ? ", con "⟹"The file " + cod(x.nombre) + " appears on the disk" + (x.tam ? ", with "
+", vacío"⟹", empty"
+"En el disco, " + cod(x.nombre) + " pasa a tener "⟹"On the disk, " + cod(x.nombre) + " now has "
+" desaparece del disco."⟹" disappears from the disk."
+"Mientras tanto, " + cod(libDe(marcoQueVuelve)) + " cambia cosas de sitio: "⟹"Meanwhile, " + cod(libDe(marcoQueVuelve)) + " moves things around: "
+"Línea "⟹"Line "
+"Empieza el bloque de la línea " + p.linea + ": " + (aparecen.length === 1 ? "aparece " + lista(aparecen) + ", que solo existe dentro de él. Aún no tiene valor; se lo dará esa línea."⟹"The block of line " + p.linea + " starts: " + (aparecen.length === 1 ? lista(aparecen) + " appears, which only exists inside it. It has no value yet; that line will give it one."
+"aparecen " + lista(aparecen) + ", que solo existen dentro de él. Aún no tienen valor; se lo darán sus líneas."⟹lista(aparecen) + " appear, which only exist inside it. They have no value yet; their lines will give them one."
+" desaparece" : " desaparecen") + ": su bloque ha terminado."⟹" disappears" : " disappear") + ": its block has ended."
+"El " + cod("bloque " + perdidos[0]) + " ya no lo señala ningún puntero: queda <b>perdido</b>. Sigue reservado, y nadie podrá liberarlo"⟹"No pointer points to " + cod("block " + perdidos[0]) + " any more: it is <b>lost</b>. It is still allocated, and nobody will be able to free it"
+"Los bloques " + lista(perdidos.map(x => cod("bloque " + x))) + " ya no los señala ningún puntero: quedan <b>perdidos</b>. Siguen reservados, y nadie podrá liberarlos"⟹"No pointer points to " + lista(perdidos.map(x => cod("block " + x))) + " any more: they are <b>lost</b>. They are still allocated, and nobody will be able to free them"
+": es una <b>fuga de memoria</b>."⟹": it is a <b>memory leak</b>."
+"La línea " + quien + " escribe " + cod(p.escribe.replace(/\n/g, "↵")) + " en la terminal."⟹"Line " + quien + " prints " + cod(p.escribe.replace(/\n/g, "↵")) + " to the terminal."
+", sin valor, termina " + cod(fn) + " ahí mismo. Queda la llave que cierra la función: con ella se sale de "⟹", with no value, ends " + cod(fn) + " right there. The brace that closes the function is left: that is where the program leaves "
+" deja preparado el valor que devuelve " + cod(fn) + ". Queda la llave que cierra la función: con ella se sale de "⟹" leaves the value that " + cod(fn) + " returns ready. The brace that closes the function is left: that is where the program leaves "
+" hecha. Queda la llave que cierra la función: con ella se sale de "⟹" done. The brace that closes the function is left: that is where the program leaves "
+" no existe: " + cod(v.nombre) + " tiene " + n + " elementos, del " + cod(v.nombre + "[0]") + " al "⟹" doesn't exist: " + cod(v.nombre) + " has " + n + " elements, from " + cod(v.nombre + "[0]") + " to "
+". La línea escribe igualmente en la dirección donde estaría, "⟹". The line writes all the same to the address where it would be, "
+", que no es de ninguna variable de las que se ven aquí. C no comprueba nada."⟹", which doesn't belong to any of the variables you see here. C checks nothing."
+": no cambia ningún byte de la memoria. Si escribe algo, es lo mismo que ya había."⟹": no byte in memory changes. If it writes something, it is the same as what was already there."
+"no compila" : corta ? "el laboratorio se para" : fin ? (D.senal ? "se para" : "ha terminado") : "va a ejecutar la línea "⟹"it doesn't compile" : corta ? "the lab stops" : fin ? (D.senal ? "it stops" : "it has ended") : "about to run line "
+La pila está vacía: el programa ha terminado.⟹The stack is empty: the program has ended.
+"paso " + (k + 1) + " de "⟹"step " + (k + 1) + " of "
+.join(", ") + " y "⟹.join(", ") + " and "
+=<div class="tc-el

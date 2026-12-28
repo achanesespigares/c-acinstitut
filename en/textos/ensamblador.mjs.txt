@@ -1,0 +1,27 @@
+# widgets/ensamblador.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+.join(", ") + " y "⟹.join(", ") + " and "
+<span>Programa</span><span>instrucciones por línea</span>⟹<span>Program</span><span>instructions per line</span>
+aria-label="Línea anterior">◀</button><button class="pri sig">Línea ▶⟹aria-label="Previous line">◀</button><button class="pri sig">Line ▶
+<button class="todo">Todo<⟹<button class="todo">All<
+<span>Con -O0</span>⟹<span>With -O0</span>
+<span>Con -O2</span>⟹<span>With -O2</span>
+<span>GCC y el programa</span>⟹<span>GCC and the program</span>
+"1 instrucción" : n + " instrucciones"⟹"1 instruction" : n + " instructions"
+Falta el código máquina: ejecuta herramientas/ensamblar.py sobre este programa.⟹The machine code is missing: run herramientas/ensamblar.py on this program.
+Cargando el visualizador…⟹Loading the viewer…
+No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
+</span>./programa\n⟹</span>./program\n
+<span class="de">de '⟹<span class="de">from '
+"Con " + cod("-O0") + ", GCC traduce cada línea por separado: "⟹"With " + cod("-O0") + ", GCC translates each line separately: "
+" en las funciones del programa. Con " + cod("-O2")⟹" in the functions of the program. With " + cod("-O2")
+". Las dos versiones escriben lo mismo. Elige una línea para ver qué ha sido de ella; a la izquierda del programa, cuántas instrucciones tiene en cada versión."⟹". Both versions print the same. Choose a line to see what has become of it; to the left of the program, how many instructions it has in each version."
+"Línea " + L + ", " + cod(t) + ": con " + cod("-O0")⟹"Line " + L + ", " + cod(t) + ": with " + cod("-O0")
+"ninguna instrucción"⟹"no instructions"
+"; con " + cod("-O2") + ", " + (b.length ? instr(b.length) : "ninguna")⟹"; with " + cod("-O2") + ", " + (b.length ? instr(b.length) : "none")
+(b.length === 1 ? "Es una instrucción copiada" : "Todas son instrucciones copiadas") : instr(deOtra.length) + " son copiadas"⟹(b.length === 1 ? "It is an instruction copied" : "They are all instructions copied") : instr(deOtra.length) + (deOtra.length === 1 ? " is copied" : " are copied")
+" de " + lista(origenes.map(cod)) + " (en azul): en lugar de llamar a la función, GCC ha puesto su código aquí."⟹" from " + lista(origenes.map(cod)) + " (in blue): instead of calling the function, GCC has put its code here."
+"Con " + cod("-O2") + " salen en " + lista(sitios.map(cod)) + ": el código de la función se ha copiado dentro de la que la llama."⟹"With " + cod("-O2") + " they appear in " + lista(sitios.map(cod)) + ": the code of the function has been copied inside the one that calls it."
+"Además, con " + cod("-O2") + " hay aquí " + instr(c.length) + " copiadas de "⟹"Besides, with " + cod("-O2") + " there " + (c.length === 1 ? "is" : "are") + " " + instr(c.length) + " here copied from "
+"otra función"⟹"another function"
+": en lugar de llamar a la función, GCC ha puesto su código en esta línea (en azul)."⟹": instead of calling the function, GCC has put its code on this line (in blue)."
+L ? "línea " + L : "todo"⟹L ? "line " + L : "all"

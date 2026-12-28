@@ -1,0 +1,19 @@
+program.c: In function 'main':
+program.c:19:5: warning: pointer 'a' used after 'free' [-Wuse-after-free]
+   19 |     printf("%d\n", a[0]);
+      |     ^~~~~~~~~~~~~~~~~~~~
+program.c:17:5: note: call to 'free' here
+   17 |     free(a);
+      |     ^~~~~~~
+program.c:28:5: warning: pointer 's' used after 'free' [-Wuse-after-free]
+   28 |     puts(s);
+      |     ^~~~~~~
+program.c:27:5: note: call to 'free' here
+   27 |     free(s);
+      |     ^~~~~~~
+program.c:31:5: warning: 'free' called on unallocated object 'x' [-Wfree-nonheap-object]
+   31 |     free(q);
+      |     ^~~~~~~
+program.c:29:9: note: declared here
+   29 |     int x = 5;
+      |         ^

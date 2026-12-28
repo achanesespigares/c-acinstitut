@@ -1,0 +1,43 @@
+# widgets/laboratorio.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+C en el navegador</p><span class="lab-etq">Laboratorio<⟹C in the browser</p><span class="lab-etq">Lab<
+Empieza por un ejemplo del libro</label>⟹Start with an example from the book</label>
+<option>Cargando…</option>⟹<option>Loading…</option>
+>Tu programa</label>⟹>Your program</label>
+Entrada · lo que teclea quien lo usa (scanf, fgets…)⟹Input · what the person using it types (scanf, fgets…)
+lab-ejecuta">Ejecutar ▶⟹lab-ejecuta">Run ▶
+lab-restaura">Volver al ejemplo⟹lab-restaura">Back to the example
+Ábrelo con GCC 15.2 en Compiler Explorer ↗⟹Open it with GCC 15.2 in Compiler Explorer ↗
+"Compilar", "Variables", "Expresiones", "Decidir", "Funciones", "Punteros", "Arrays", "Cadenas", "struct",⟹"Compiling", "Variables", "Expressions", "Deciding", "Functions", "Pointers", "Arrays", "Strings", "struct",
+"malloc", "Listas", "Pilas", "Árboles", "Hash", "qsort", "Archivos", "El ejecutable", "Bits", "Indefinido", "La pila",⟹"malloc", "Lists", "Stacks", "Trees", "Hash", "qsort", "Files", "The executable", "Bits", "Undefined", "The stack",
+"El optimizador", "gdb", "Sanitizers", "Pruebas", "Rendimiento", "Palabras", "Tu malloc"⟹"The optimizer", "gdb", "Sanitizers", "Testing", "Performance", "Words", "Your malloc"
+setItem("lab-c-codigo"⟹setItem("lab-c-en-codigo"
+setItem("lab-c-entrada"⟹setItem("lab-c-en-entrada"
+setItem("lab-c-ejemplo"⟹setItem("lab-c-en-ejemplo"
+getItem("lab-c-codigo"⟹getItem("lab-c-en-codigo"
+getItem("lab-c-entrada"⟹getItem("lab-c-en-entrada"
+getItem("lab-c-ejemplo"⟹getItem("lab-c-en-ejemplo"
+"En la carpeta del programa: "⟹"In the program's folder: "
+"Cargando el ejemplo…"⟹"Loading the example…"
+"Ejecutando…"⟹"Running…"
+El laboratorio todavía no sabe hacer <b>⟹The lab can’t do this yet: <b>
+" (línea " + e.linea + ")"⟹" (line " + e.linea + ")"
+". No se inventa el resultado: ejecútalo con GCC en Compiler Explorer (el enlace de arriba) o en tu ordenador.</p>"⟹". It doesn't make up the result: run it with GCC in Compiler Explorer (the link above) or on your computer.</p>"
+"Se ha parado en la línea " + traza.noSoportado.linea + ": todavía no sabe hacer <b>"⟹"It has stopped at line " + traza.noSoportado.linea + ": it can't do this yet: <b>"
+"</b>. Hasta ahí, lo enseña; lo demás, ejecútalo con GCC en Compiler Explorer o en tu ordenador."⟹"</b>. It shows everything up to there; for the rest, run it with GCC in Compiler Explorer or on your computer."
+"<b>¿?</b> es memoria que el programa aún no ha escrito. En el de verdad tendría restos de antes, distintos en cada ejecución; el laboratorio no se los inventa."⟹"<b>??</b> is memory that the program hasn't written to yet. In the real one it would hold leftovers from before, different on each run; the lab doesn't make them up."
+"Un puntero a función sale como <b>¿?</b> con la función a la que apunta. En el de verdad guarda la dirección del código máquina de esa función, que depende de cómo la compile GCC; el laboratorio no genera ese código y no se inventa la dirección."⟹"A pointer to a function is shown as <b>??</b> with the function it points to. In the real one it holds the address of that function's machine code, which depends on how GCC compiles it; the lab doesn't generate that code and doesn't make up the address."
+Lo que dice GCC, en castellano⟹What GCC says, in plain words
+<span class="lab-gcc-l">Línea '⟹<span class="lab-gcc-l">Line '
+"Con un error, GCC no crea el programa: no hay nada que ejecutar hasta que lo arregles. Empieza por el primero: a veces los demás vienen de él."⟹"With an error, GCC doesn't create the program: there is nothing to run until you fix it. Start with the first one: sometimes the others come from it."
+"Un aviso no para a GCC: el programa se crea y se ejecuta igual. Pero casi siempre señala un error de verdad. El mensaje original está en la terminal."⟹"A warning doesn't stop GCC: the program is created and runs all the same. But it nearly always points to a real mistake. The original message is in the terminal."
+titulo: "Tu programa", etiqueta: "Intérprete del libro"⟹titulo: "Your program", etiqueta: "The book's interpreter"
+traza.pasos.length + " pasos."⟹traza.pasos.length + " steps."
+El laboratorio ha fallado (⟹The lab has failed (
+"). Ejecútalo con GCC en Compiler Explorer o en tu ordenador.</p>"⟹"). Run it with GCC in Compiler Explorer or on your computer.</p>"
+"Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en los " + c.total + " programas del libro"⟹"Today the interpreter gives the same trace as GCC 15 and gdb, step by step, for all " + c.total + " programs in the book"
+", y al compilar da los mismos errores y avisos que GCC, letra a letra, en " + (c.total + c.avisos.total) + " programas"⟹", and when it compiles it gives the same errors and warnings as GCC, letter for letter, for " + (c.total + c.avisos.total) + " programs"
+". Con los tuyos, si llega a algo que aún no sabe hacer, se para y lo dice."⟹". With yours, if it gets to something it can't do yet, it stops and says so."
+"Hoy el intérprete da la misma traza que GCC 15 y gdb, paso a paso, en " + c.coincide.length + " de los " + c.total +⟹"Today the interpreter gives the same trace as GCC 15 and gdb, step by step, for " + c.coincide.length + " of the " + c.total +
+" programas del libro. En los demás se para donde llega a algo que aún no sabe hacer, y lo dice."⟹" programs in the book. In the others it stops where it gets to something it can't do yet, and says so."
+" · programa "⟹" · program "
+No se han podido cargar los ejemplos⟹The examples couldn't be loaded

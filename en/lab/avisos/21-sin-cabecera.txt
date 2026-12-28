@@ -1,0 +1,9 @@
+program.c: In function 'main':
+program.c:2:5: error: implicit declaration of function 'prinft' [-Wimplicit-function-declaration]
+    2 |     prinft("x");
+      |     ^~~~~~
+program.c:4:5: error: 'thingg' undeclared (first use in this function); did you mean 'thing'?
+    4 |     thingg = 2;
+      |     ^~~~~~
+      |     thing
+program.c:4:5: note: each undeclared identifier is reported only once for each function it appears in

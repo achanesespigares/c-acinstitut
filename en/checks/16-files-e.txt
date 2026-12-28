@@ -5,5 +5,5 @@ $ wc -c grades.txt copy.txt
 26 grades.txt
 26 copy.txt
 52 total
-$ cmp grades.txt copy.txt && echo iguales
-iguales
+$ cmp grades.txt copy.txt && echo the same
+the same

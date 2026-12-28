@@ -1,0 +1,84 @@
+program.c: In function 'wrong':
+program.c:10:12: warning: function returns address of local variable [-Wreturn-local-addr]
+   10 |     return arr;
+      |            ^~~
+program.c: In function 'w':
+program.c:14:30: warning: 'sizeof' on array function parameter 'v' will return size of 'int *' [-Wsizeof-array-argument]
+   14 |     printf("%zu %d\n", sizeof(v) / sizeof(v[0]), n);
+      |                              ^
+program.c:13:12: note: declared here
+   13 | void w(int v[], int n) {
+      |        ~~~~^~~
+program.c: In function 'main':
+program.c:18:5: warning: missing initializer for field 'y' of 'point' [-Wmissing-field-initializers]
+   18 |     point p = {1};
+      |     ^~~~~
+program.c:5:29: note: 'y' declared here
+    5 | typedef struct { int x; int y; } point;
+      |                             ^
+program.c:19:12: warning: missing initializer for field 'b' of 'struct pair' [-Wmissing-field-initializers]
+   19 |     struct pair q = {1};
+      |            ^~~~
+program.c:6:28: note: 'b' declared here
+    6 | struct pair { int a; char *b; };
+      |                            ^
+program.c:21:24: warning: unsigned conversion from 'int' to 'unsigned char' changes value from '300' to '44' [-Woverflow]
+   21 |     unsigned char uc = 300;
+      |                        ^~~
+program.c:22:16: warning: overflow in conversion from 'int' to 'short int' changes value from '70000' to '4464' [-Woverflow]
+   22 |     short sh = 70000;
+      |                ^~~~~
+program.c:23:22: warning: overflow in conversion from 'int' to 'signed char' changes value from '-200' to '56' [-Woverflow]
+   23 |     signed char sc = -200;
+      |                      ^
+program.c:29:11: warning: suggest parentheses around comparison in operand of '&' [-Wparentheses]
+   29 |     if (x & 2 == 2) puts("a");
+      |           ^
+program.c:30:11: warning: suggest parentheses around comparison in operand of '|' [-Wparentheses]
+   30 |     if (x | 1 != 0) puts("b");
+      |           ^
+program.c:31:16: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+   31 |     if (x || x && x) puts("c");
+      |              ~~^~~~
+program.c:32:11: warning: suggest parentheses around '+' inside '<<' [-Wparentheses]
+   32 |     if (x << 1 + 1) puts("d");
+      |           ^~
+program.c:32:11: warning: '<<' in boolean context, did you mean '<'? [-Wint-in-bool-context]
+   32 |     if (x << 1 + 1) puts("d");
+      |         ~~^~~~~~~~
+program.c:33:5: warning: statement with no effect [-Wunused-value]
+   33 |     x;
+      |     ^
+program.c:34:5: warning: statement with no effect [-Wunused-value]
+   34 |     5;
+      |     ^
+program.c:35:7: warning: statement with no effect [-Wunused-value]
+   35 |     x + 1;
+      |     ~~^~~
+program.c:37:11: warning: comparison with string literal results in unspecified behavior [-Waddress]
+   37 |     if (s != "hello") puts("e");
+      |           ^~
+program.c:38:11: warning: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]
+   38 |     if (x >= 0u) puts("f");
+      |           ^~
+program.c:40:11: warning: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]
+   40 |     if (v >= 0) puts("g");
+      |           ^~
+program.c:41:11: warning: comparison of unsigned expression in '< 0' is always false [-Wtype-limits]
+   41 |     if (v < 0) puts("h");
+      |           ^
+program.c:42:22: warning: right shift count >= width of type [-Wshift-count-overflow]
+   42 |     printf("%d\n", 1 >> 33);
+      |                      ^~
+program.c:43:22: warning: division by zero [-Wdiv-by-zero]
+   43 |     printf("%d\n", x % 0);
+      |                      ^
+program.c:44:24: warning: left shift count >= width of type [-Wshift-count-overflow]
+   44 |     printf("%ld\n", 1L << 70);
+      |                        ^~
+program.c:17:14: warning: unused parameter 'argc' [-Wunused-parameter]
+   17 | int main(int argc, char *argv[]) {
+      |          ~~~~^~~~
+program.c:17:26: warning: unused parameter 'argv' [-Wunused-parameter]
+   17 | int main(int argc, char *argv[]) {
+      |                    ~~~~~~^~~~~~

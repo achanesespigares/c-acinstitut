@@ -1,0 +1,30 @@
+# widgets/rendimiento.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+.join(", ") + " y "⟹.join(", ") + " and "
+<span>Programa</span><span>lo que cuenta Cachegrind</span>⟹<span>Program</span><span>what Cachegrind counts</span>
+"1 vez" : n + " veces"⟹"once" : n + " times"
+/\B(?=(\d{3})+(?!\d))/g, "\u00a0"⟹/\B(?=(\d{3})+(?!\d))/g, ","
+x.toFixed(0)).replace(".", ",") + u⟹x.toFixed(0)) + u
+const ms = x => x.replace(".", ",") + "\u00a0ms"⟹const ms = x => x + "\u00a0ms"
+Faltan las medidas: ejecuta herramientas/medir.py sobre este programa.⟹The measurements are missing: run herramientas/medir.py on this program.
+Cargando el visualizador…⟹Loading the viewer…
+No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
+"En todo el programa, con la biblioteca de C, son " + miles(ir) + " instrucciones"⟹"In the whole program, with the C library, there are " + miles(ir) + " instructions"
+" y " + miles(f) + (f === 1 ? " fallo" : " fallos") + " en la L1"⟹" and " + miles(f) + (f === 1 ? " miss" : " misses") + " in the L1"
+" (el resumen de Cachegrind, abajo)."⟹" (Cachegrind's summary, below)."
+"Las líneas de este programa no ejecutan ninguna instrucción."⟹"The lines of this program don't run any instructions."
+"Medido de verdad, sin Cachegrind, en el ordenador que ha hecho el libro: "⟹"Really measured, without Cachegrind, on the computer the programs were recorded on: "
+"En las líneas de este programa, Cachegrind cuenta " + miles(T.Ir) + " instrucciones, "⟹"On the lines of this program, Cachegrind counts " + miles(T.Ir) + " instructions, "
+" accesos a datos y " + miles(l1) + (l1 === 1 ? " fallo" : " fallos") + " en la caché L1 de datos"⟹" data accesses and " + miles(l1) + (l1 === 1 ? " miss" : " misses") + " in the L1 data cache"
+", y " + miles(ll) + " en la última"⟹", and " + miles(ll) + " in the last-level cache"
+"La línea " + caro + " (" + codigo(caro) + ") se lleva el " + p + " % de las instrucciones."⟹"Line " + caro + " (" + codigo(caro) + ") takes " + p + "% of the instructions."
+"La línea " + n + " (" + codigo(n) + ") hace " + miles(d.acc) + " accesos a datos y "⟹"Line " + n + " (" + codigo(n) + ") makes " + miles(d.acc) + " data accesses and "
+"no falla ninguna vez en la L1" : "falla "⟹"never misses in the L1" : "misses "
+m => miles(+m)) + " en la L1"⟹m => miles(+m)) + " in the L1"
+", ninguna en la última" : " y " + miles(d.ll) + " en la última"⟹", never in the last-level cache" : " and " + miles(d.ll) + " in the last-level cache"
+"Ninguna línea falla apenas en la caché: todo lo que usa cabe en ella."⟹"Hardly any line misses in the cache: everything it uses fits in it."
+<span class="fa">últ.</span>⟹<span class="fa">last</span>
+"A la izquierda de cada línea, lo que cuenta Cachegrind: <b>instr.</b>, las instrucciones que ha ejecutado; "⟹"To the left of each line, what Cachegrind counts: <b>instr.</b>, the instructions it has run; "
+"<b>L1</b>, los fallos en la caché L1 de datos, las veces que un dato no estaba en ella"⟹"<b>L1</b>, the misses in the L1 data cache, the times a piece of data wasn't in it"
+"; <b>últ.</b>, las que tampoco estaba en la última caché"⟹"; <b>last</b>, the times it wasn't in the last-level cache either"
+". Cuantos más fallos, más oscuro. La caché es simulada: L1 de datos de 32 KiB, última de 8 MiB, líneas de 64 bytes."⟹". The more misses, the darker. The cache is simulated: L1 data cache of 32 KiB, last-level cache of 8 MiB, lines of 64 bytes."
+"señal " + e.senal : "código de salida "⟹"signal " + e.senal : "exit code "

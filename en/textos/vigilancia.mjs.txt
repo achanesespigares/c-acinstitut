@@ -1,0 +1,58 @@
+# widgets/vigilancia.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+.join(", ") + " y "⟹.join(", ") + " and "
+<span>Programa</span>⟹<span>Program</span>
+sin: "Sin nada"⟹sin: "With nothing"
+sin: "sin ninguna herramienta", asan: "con AddressSanitizer", ubsan: "con UndefinedBehaviorSanitizer", valgrind: "con Valgrind"⟹sin: "with no tools", asan: "with AddressSanitizer", ubsan: "with UndefinedBehaviorSanitizer", valgrind: "with Valgrind"
+"salirse de un bloque del montón"⟹"going outside a block on the heap"
+"usar un bloque del montón ya liberado"⟹"using a block on the heap that has already been freed"
+"salirse de una variable global"⟹"going outside a global variable"
+"salirse de una variable de la pila"⟹"going outside a variable on the stack"
+"usar el marco de una función que ya ha vuelto"⟹"using the frame of a function that has already returned"
+"liberar dos veces el mismo bloque"⟹"freeing the same block twice"
+"liberar algo que no salió de malloc"⟹"freeing something that didn't come from malloc"
+"el error", "acento"⟹"the error", "acento"
+"desde dónde se llegó"⟹"how it got there"
+"dónde se reservó el bloque"⟹"where the block was allocated"
+"dónde se liberó"⟹"where it was freed"
+"de dónde sale el valor sin inicializar"⟹"where the uninitialized value comes from"
+"dónde se define la variable"⟹"where the variable is defined"
+/programa\.c:(\d+):\d+: runtime error: (.*)$/⟹/program\.c:(\d+):\d+: runtime error: (.*)$/
+defined in 'programa\.c:⟹defined in 'program\.c:
+/(?:programa\.c|\(programa\.c):⟹/(?:program\.c|\(program\.c):
+Faltan las ejecuciones: ejecuta herramientas/vigilar.py sobre este programa.⟹The runs are missing: run herramientas/vigilar.py on this program.
+Cargando el visualizador…⟹Loading the viewer…
+No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
+"muere con la señal " + cod(e.senal) : "termina con el código "⟹"dies with the signal " + cod(e.senal) : "ends with code "
+const enLinea = L => "la línea "⟹const enLinea = L => "line "
+"escribe " + cod(sale⟹"prints " + cod(sale
+"no escribe nada"⟹"prints nothing"
+"Compilado y ejecutado como siempre, el programa " + escribe + " y " + fin(e) + ". Nadie avisa de nada."⟹"Compiled and run as always, the program " + escribe + " and " + fin(e) + ". Nobody gives any warning."
+"AddressSanitizer para el programa en " + (err ? enLinea(err.linea) : "seco")⟹"AddressSanitizer stops the program " + (err ? "at " + enLinea(err.linea) : "dead")
+" Es una " + (rw[1] === "READ" ? "lectura" : "escritura") + " de " + rw[2] + " bytes"⟹" It is a " + (rw[1] === "READ" ? "read" : "write") + " of " + rw[2] + " bytes"
+"en el byte " + donde[1] + " de"⟹"at byte " + donde[1] + " of"
+"justo después del final de"⟹"right after the end of"
+"después del final de" : "antes de"⟹"after the end of" : "before"
+" un bloque de " + donde[3] + " bytes"⟹" a block of " + donde[3] + " bytes"
+" que se reservó en la línea " + res.linea⟹" that was allocated at line " + res.linea
+" y se liberó en la línea " + lib.linea⟹" and freed at line " + lib.linea
+(glob[1] === "0" ? "justo" : glob[1] + " bytes") + " después del final de la variable global " + cod(glob[3]) + ", de " + glob[4] + " bytes."⟹(glob[1] === "0" ? "right" : glob[1] + " bytes") + " after the end of the global variable " + cod(glob[3]) + ", of " + glob[4] + " bytes."
+" El programa no sigue: "⟹" The program doesn't go on: it "
+"El programa " + escribe + ", pero al terminar, LeakSanitizer (que va con ASan) encuentra " + lk[1] + " bytes que nadie ha liberado, en " + lk[2] + (lk[2] === "1" ? " bloque" : " bloques")⟹"The program " + escribe + ", but when it ends, LeakSanitizer (which comes with ASan) finds " + lk[1] + " bytes that nobody has freed, in " + lk[2] + (lk[2] === "1" ? " block" : " blocks")
+", reservados en la línea " + res.linea⟹", allocated at line " + res.linea
+". Por eso " + fin(e)⟹". That is why it " + fin(e)
+"AddressSanitizer no encuentra nada: el programa " + escribe + " y " + fin(e)⟹"AddressSanitizer finds nothing: the program " + escribe + " and " + fin(e)
+"UBSan avisa " + (ub.length === 1 ? "una vez" : ub.length === 2 ? "dos veces" : ub.length + " veces") + ", en el momento de cada operación, y deja seguir al programa: "⟹"UBSan warns " + (ub.length === 1 ? "once" : ub.length === 2 ? "twice" : ub.length + " times") + ", at the moment of each operation, and lets the program go on: "
+"en la línea " + r.linea⟹"at line " + r.linea
+". Después, el programa " + escribe + " y " + fin(e)⟹". Then the program " + escribe + " and " + fin(e)
+"UBSan no encuentra nada: el programa " + escribe + " y " + fin(e)⟹"UBSan finds nothing: the program " + escribe + " and " + fin(e)
+"Valgrind avisa: "⟹"Valgrind warns: "
+", en la línea " + errs[j].linea⟹", at line " + errs[j].linea
+"; el bloque se reservó en la línea " + res.linea⟹"; the block was allocated at line " + res.linea
+"; el valor sin inicializar viene de la línea "⟹"; the uninitialized value comes from line "
+"Mientras el programa va, Valgrind no ve nada raro. "⟹"While the program is running, Valgrind sees nothing odd. "
+"Al terminar, cuenta " + perdido[1] + " bytes en " + perdido[2] + (perdido[2] === "1" ? " bloque" : " bloques") + " perdidos ("⟹"When it ends, it counts " + perdido[1] + " bytes in " + perdido[2] + (perdido[2] === "1" ? " block" : " blocks") + " lost ("
+"Avisa y deja seguir: el programa " : perdido && perdido[1] !== "0" ? "El programa " : "Valgrind no encuentra nada: el programa ") + escribe + " y " + fin(e)⟹"It warns and lets it go on: the program " : perdido && perdido[1] !== "0" ? "The program " : "Valgrind finds nothing: the program ") + escribe + " and " + fin(e)
+" Resumen: "⟹" Summary: "
+"Sin herramientas, no hay informe."⟹"With no tools, there is no report."
+"No hay informe: " + NOMBRES[e.herramienta] + " no ha encontrado nada."⟹"There is no report: " + NOMBRES[e.herramienta] + " hasn't found anything."
+"señal " + e.senal : "código de salida "⟹"signal " + e.senal : "exit code "

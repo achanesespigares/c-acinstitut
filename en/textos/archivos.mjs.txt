@@ -1,0 +1,9 @@
+# lab/c/archivos.mjs · lo que el laboratorio dice que no sabe hacer. Una frase por línea: español⟹inglés.
+"archivos fuera de la carpeta del programa"⟹"files outside the program's folder"
+"abrir un archivo para leer y escribir a la vez ("⟹"opening a file for reading and writing at the same time ("
+"el modo " + modo + " de fopen"⟹"the fopen mode " + modo
+this.flujo(dir, "escribir")⟹this.flujo(dir, "writing")
+" con un FILE que no viene de fopen"⟹" with a FILE that doesn't come from fopen"
+" con un archivo ya cerrado (en el de verdad, el FILE ya está liberado)"⟹" with a file that has already been closed (in the real one, the FILE has been freed)"
+"ungetc de un carácter distinto del que se leyó"⟹"ungetc of a character other than the one that was read"
+"fseek más allá del final de un archivo"⟹"fseek past the end of a file"

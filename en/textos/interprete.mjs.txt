@@ -1,0 +1,67 @@
+# lab/c/interprete.mjs · el nombre del programa y lo que el laboratorio dice que no sabe hacer. Una frase por línea: español⟹inglés.
+gcc -Wall -Wextra -g -O0 programa.c -o programa⟹gcc -Wall -Wextra -g -O0 program.c -o program
+/tmp/mirar-y-ver-c/programa.c:⟹/tmp/mirar-y-ver-en/program.c:
+`programa.c:${linea(x.nodo)}⟹`program.c:${linea(x.nodo)}
+`programa.c: In function '⟹`program.c: In function '
+`programa.c:${e.linea}⟹`program.c:${e.linea}
+`programa.c:1:1: note:⟹`program.c:1:1: note:
+"leer un valor de tipo "⟹"reading a value of type "
+"escribir un valor de tipo "⟹"writing a value of type "
+"convertir a " + a.nombre⟹"converting to " + a.nombre
+"el programa no se puede leer: error de sintaxis"⟹"the program can't be read: syntax error"
+"variables extern"⟹"extern variables"
+"variables de cada hilo"⟹"thread-local variables"
+"una constante global con direcciones dentro"⟹"a global constant with addresses inside"
+"una global declarada dos veces"⟹"a global declared twice"
+"textos anchos"⟹"wide texts"
+"el tipo " + nodoTipo.text⟹"the type " + nodoTipo.text
+"esto dentro de un struct: "⟹"this inside a struct: "
+"campos de bits"⟹"bit fields"
+"structs o unions anónimos dentro de otro"⟹"anonymous structs or unions inside another one"
+"arrays sin tamaño al final de un struct"⟹"arrays with no size at the end of a struct"
+"un struct vacío"⟹"an empty struct"
+"la declaración "⟹"the declaration "
+La condición de la línea ${⟹The condition on line ${
+ ocupa varias líneas. gdb se para en ellas, una tras otra, mientras la comprueba; el laboratorio la comprueba de una vez.⟹ takes up several lines. gdb stops at them, one after another, while it checks it; the lab checks it in one go.
+"enseñar una variable de tipo "⟹"showing a variable of type "
+"la sentencia "⟹"the statement "
+"asignar un " + x.t.nombre + " a un " + t.nombre⟹"assigning " + x.t.nombre + " to " + t.nombre
+"convertir un struct"⟹"converting a struct"
+"guardar " + STD_DE.get(Number(v)) + " en una variable (su dirección está en la biblioteca de C)"⟹"storing " + STD_DE.get(Number(v)) + " in a variable (its address is in the C library)"
+"este valor inicial de un array"⟹"this initial value of an array"
+"valores iniciales con nombre ([i] = …)"⟹"named initial values ([i] = …)"
+"este valor inicial con nombre"⟹"this named initial value"
+"el campo " + nom⟹"the field " + nom
+"el campo " + n.childForFieldName⟹"the field " + n.childForFieldName
+"más valores que campos"⟹"more values than fields"
+"el nombre " + n.text⟹"the name " + n.text
+"-> de algo que no es un puntero"⟹"-> of something that isn't a pointer"
+"un campo de " + tipo.nombre⟹"a field of " + tipo.nombre
+"[] de algo que no es un puntero"⟹"[] of something that isn't a pointer"
+"asignar a " + n.type⟹"assigning to " + n.type
+"caracteres de más de un byte"⟹"characters of more than one byte"
+"el operador " + op⟹"the operator " + op
+"la dirección de una función como número (el laboratorio no sabe dónde queda el código)"⟹"the address of a function as a number (the lab doesn't know where the code is)"
+"la expresión "⟹"the expression "
+"* de " + a.nombre⟹"* of " + a.nombre
+"lo que devuelve "⟹"what this returns: "
+"el tipo de " + n.type⟹"the type of " + n.type
+"un desplazamiento constante fuera de rango (GCC lo resuelve al compilar)"⟹"a constant shift out of range (GCC works it out while compiling)"
+" con reales"⟹" with real numbers"
+"número − puntero"⟹"number − pointer"
+" con punteros"⟹" with pointers"
+"llamar a algo que no es una función"⟹"calling something that isn't a function"
+"llamar a una función de la biblioteca a través de un puntero"⟹"calling a library function through a pointer"
+"la función ") + nombre⟹"the function ") + nombre
+"qsort sin comparador"⟹"qsort with no comparator"
+"un comparador que no es una función del programa"⟹"a comparator that isn't a function of the program"
+"qsort con elementos de más de 32 bytes (glibc los ordena por punteros)"⟹"qsort with elements of more than 32 bytes (glibc sorts them by pointers)"
+"qsort de más de 1024 bytes (glibc pide memoria con malloc)"⟹"qsort of more than 1024 bytes (glibc requests memory with malloc)"
+"scanf con menos argumentos que %"⟹"scanf with fewer arguments than %"
+"scanf %i con 0x"⟹"scanf %i with 0x"
+"scanf con un número mal escrito tras la e"⟹"scanf with a badly written number after the e"
+"scanf con %"⟹"scanf with %"
+"printf con menos argumentos que %"⟹"printf with fewer arguments than %"
+"escribir la dirección de una función (el laboratorio no sabe dónde queda su código)"⟹"printing the address of a function (the lab doesn't know where its code is)"
+"printf con %"⟹"printf with %"
+"* de algo que no es un puntero"⟹"* of something that isn't a pointer"

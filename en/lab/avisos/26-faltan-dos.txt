@@ -1,0 +1,14 @@
+program.c: In function 'twice':
+program.c:4:17: error: expected ';' before '}' token
+    4 |     return 2 * x
+      |                 ^
+      |                 ;
+    5 | }
+      | ~                
+program.c: In function 'main':
+program.c:9:5: error: expected ',' or ';' before 'printf'
+    9 |     printf("%d\n", n);
+      |     ^~~~~~
+program.c:8:9: warning: unused variable 'n' [-Wunused-variable]
+    8 |     int n = twice(3)
+      |         ^

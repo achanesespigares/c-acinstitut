@@ -10,5 +10,5 @@ None
 index out of bounds: the len is 3 but the index is 3
 $ printf 'fn main() {\n    let x: i32;\n    println!("{}", x);\n}\n' > s.rs && rustc -A warnings s.rs -o s 2>&1 | grep -oE '^error\[E0381\]'
 error[E0381]
-$ python3 -c 'exec("try:\n    print(nada)\nexcept NameError as e:\n    print(\"NameError:\", e)")'
-NameError: name 'nada' is not defined
+$ python3 -c 'exec("try:\n    print(nothing)\nexcept NameError as e:\n    print(\"NameError:\", e)")'
+NameError: name 'nothing' is not defined
