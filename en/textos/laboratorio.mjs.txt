@@ -41,3 +41,4 @@ El laboratorio ha fallado (⟹The lab has failed (
 " programas del libro. En los demás se para donde llega a algo que aún no sabe hacer, y lo dice."⟹" programs in the book. In the others it stops where it gets to something it can't do yet, and says so."
 " · programa "⟹" · program "
 No se han podido cargar los ejemplos⟹The examples couldn't be loaded
+d.nivel + "</span>" + d.texto⟹(d.nivel === "aviso" ? "warning" : d.nivel) + "</span>" + d.texto

@@ -172,7 +172,7 @@ va = "la línea " + hasta⟹va = "line " + hasta
 ", la dirección de la función "⟹", the address of the function "
 ", en " + cod(v.seccion)⟹", in " + cod(v.seccion)
 ", la dirección del " + cod("FILE") + " con el que el programa usa "⟹", the address of the " + cod("FILE") + " the program uses to work with "
-", la dirección del texto "⟹", the address of the text "
+", la dirección del texto "⟹", the address of the string "
 ", en una zona de la memoria de solo lectura"⟹", in a read-only area of memory"
 ", la dirección del " + cod(d.nombre⟹", the address of " + cod(d.nombre
 ", la dirección de " + cod(d.nombre)⟹", the address of " + cod(d.nombre)
@@ -185,7 +185,7 @@ va = "la línea " + hasta⟹va = "line " + hasta
 ", así que "⟹", so "
 " también cambia: vale " : " también cambian: valen "⟹" changes too: it is " : " change too: they are "
 " recibe su primer valor, "⟹" gets its first value, "
-"el bloque " + (conPuntero ? "que señala " + cod(base) : cod(base)) + " guarda ahora el texto "⟹(conPuntero ? "the block that " + cod(base) + " points to" : cod(base)) + " now holds the text "
+"el bloque " + (conPuntero ? "que señala " + cod(base) : cod(base)) + " guarda ahora el texto "⟹(conPuntero ? "the block that " + cod(base) + " points to" : cod(base)) + " now holds the string "
 "el campo " + cod(c.nombre) + " del " + cod(base)⟹"the field " + cod(c.nombre) + " of " + cod(base)
 "cambian bytes del " + cod("bloque " + (n + 1))⟹"bytes of " + cod("block " + (n + 1)) + " change"
 "el búfer de " + quien_ + " pasa a guardar " + largo(f.escribir) + " bytes que no son texto: todavía no están en el disco"⟹"the buffer of " + quien_ + " now holds " + largo(f.escribir) + " bytes that aren't text: they aren't on the disk yet"
