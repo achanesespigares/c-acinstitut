@@ -245,7 +245,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97 (in Rust, compiling in debug mo
 
 ## What is still missing
 
-Every variable has an address, and the viewer shows it. But the program doesn't use it for anything yet. Can a program know where its variable is? Can it store that address in another variable and use it to change the first one from far away? It is the most important idea in C, pointers, and it comes in chapter 6. Before that, you need to know how types mix in a calculation: chapter 3.
+Every variable has an address, and the viewer shows it. But the program doesn't use it for anything yet. Can a program know where its variable is? Can it store that address in another variable and use it to change the first one from far away? That takes pointers, the most important idea in C, and they come in chapter 6. Before that, you need to know how types mix in a calculation: chapter 3.
 
 ## Exercises
 

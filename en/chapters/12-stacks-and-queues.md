@@ -359,7 +359,7 @@ The boxes above `n` keep old values, like the 2 in `stack[1]`. It doesn't matter
 
 `isdigit`, from `<ctype.h>`, says whether a character is a digit, and `*s - '0'` turns it into its value: the codes from `'0'` to `'9'` are consecutive, so `'3' - '0'` is 3. The `(unsigned char)` prevents a failure with bytes above 127, like those of the `ë` in chapter 8.
 
-Python does the same with the expressions in a program: it rewrites them in this order and evaluates them with a stack. And the program itself, when it runs, keeps its calls in another one: the stack from chapter 5, in which the last function called is the first one to return.
+Python does the same with the expressions in a program: it rewrites them in this order and evaluates them with a stack. And any program, when it runs, keeps its calls in another one: the stack from chapter 5, in which the last function called is the first one to return.
 ::::
 
 :::{admonition} The same idea in three languages

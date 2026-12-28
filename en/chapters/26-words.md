@@ -39,7 +39,7 @@ We count the words of the original, and not of a translation, for two reasons: i
 
 ## Building it
 
-The first three sections build the pieces with short pieces of text, and the usual viewer shows the memory step by step. The fourth puts them together and reads the whole book, watched by ASan and Valgrind (chapter 23). The fifth tests the pieces (chapter 24), and the sixth, In depth, measures the table with Cachegrind (chapter 25).
+The first three sections build the parts with short pieces of text, and the usual viewer shows the memory step by step. The fourth puts them together and reads the whole book, watched by ASan and Valgrind (chapter 23). The fifth tests the pieces (chapter 24), and the sixth, In depth, measures the table with Cachegrind (chapter 25).
 
 ### 1 · Reading a whole file
 
