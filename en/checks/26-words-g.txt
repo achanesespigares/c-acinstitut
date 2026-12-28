@@ -1,0 +1,18 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'letter':
+program.c:43:53: warning: unused parameter 'size' [-Wunused-parameter]
+   43 | int letter(const unsigned char *s, size_t i, size_t size) {
+      |                                              ~~~~~~~^~~~
+$ ./program
+Can't read short.txt
+(exit code 1)
+$ printf 'End\303' > short.txt && ./program
+1 words, 1 different
+      1 end
+$ gcc -g -O0 -fsanitize=address program.c -o watched && ./watched
+1 words, 1 different
+      1 endþ
+$ valgrind ./program 2>&1 | grep -oE 'Conditional jump or move depends on uninitialised value\(s\)|at 0x[0-9A-F]+: letter \(program.c:[0-9]+\)|ERROR SUMMARY: [0-9]+ errors' | sed -E 's/at 0x[0-9A-F]+: /at /' | sort | uniq -c
+      2 Conditional jump or move depends on uninitialised value(s)
+      1 ERROR SUMMARY: 2 errors
+      2 at letter (program.c:46)

@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+in the place of a: yes; 0 0 0 0
+my_calloc(SIZE_MAX / 2, 4): NULL
+(SIZE_MAX / 2) * 4 unchecked: 18446744073709551612
+(exit code 0)

@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+struct point: 32 bytes
+averages: 2 2
+~ average_x_structs: 0.303 ms
+~ average_x_array: 0.269 ms
+(exit code 0)
+$ setarch -R valgrind --tool=cachegrind --cache-sim=yes --I1=32768,8,64 --D1=32768,8,64 --LL=8388608,16,64 --cachegrind-out-file=cg --log-file=/dev/null ./program > /dev/null && cg_annotate --show=Ir,D1mr,D1mw cg | sed -E 's/ \([0-9.]+%\)//g; s/ +/ /g' | grep -E 's \+= (points\[i\]\.x|xs\[i\])'
+900,000 50,000 0 s += points[i].x;
+800,000 12,500 0 s += xs[i];

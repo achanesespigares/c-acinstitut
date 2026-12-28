@@ -1,0 +1,17 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+alignof(max_align_t) = 16, sizeof(struct unit) = 16
+'s' = 115
+(exit code 0)
+$ sed 's/^        prev = next;$/        prev = next;\n        steps++;/; s/^void \*malloc(size_t n) {$/size_t steps, calls;\n\nvoid *malloc(size_t n) {\n    calls++;/' 27-your-malloc-6.c > counting.c && printf '#include <stdio.h>\n__attribute__((destructor)) static void at_end(void) {\n    fprintf(stderr, "%%zu calls to malloc, %%zu steps in free\\n", calls, steps);\n}\n' >> counting.c && gcc-15 -g -O0 counting.c words.c -o counting && ./counting 2>&1 > /dev/null
+45918 calls to malloc, 86981897 steps in free
+$ gcc -g -O0 27-your-malloc-6.c words.c -o mine && size -A mine | grep -E '^\.(data|bss) ' | sed -E 's/ +/ /g'
+.data 16 20480
+.bss 16777248 20496
+$ python3 -c 'import sys; sys._debugmallocstats()' 2>&1 | grep -E 'Small block threshold|bytes/arena'
+Small block threshold = 512, in 32 size classes.
+2 arenas * 1048576 bytes/arena     =            2,097,152
+$ PYTHONMALLOC=malloc python3 -c 'import sys; sys._debugmallocstats()' 2>&1 | grep -c "Small block threshold"
+0
+$ printf 'use std::alloc::{GlobalAlloc, Layout, System};\nuse std::sync::atomic::{AtomicUsize, Ordering};\n\nstruct Counter;\nstatic ALLOCATIONS: AtomicUsize = AtomicUsize::new(0);\n\nunsafe impl GlobalAlloc for Counter {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 {\n        ALLOCATIONS.fetch_add(1, Ordering::Relaxed);\n        unsafe { System.alloc(l) }\n    }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {\n        unsafe { System.dealloc(p, l) }\n    }\n}\n\n#[global_allocator]\nstatic A: Counter = Counter;\n\nfn main() {\n    let before = ALLOCATIONS.load(Ordering::Relaxed);\n    let v: Vec<String> = (0..10).map(|i| i.to_string()).collect();\n    let after = ALLOCATIONS.load(Ordering::Relaxed);\n    println!("{} strings, {} allocations", v.len(), after - before);\n}\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+10 strings, 11 allocations

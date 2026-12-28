@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+ok     is_leap(2024) == 1
+ok     is_leap(2023) == 0
+FAIL   is_leap(1900) == 0
+ok     is_leap(2000) == 1
+1 failed
+(exit code 1)
+$ ./program > /dev/null && echo "all good"; echo "code $?"
+code 1

@@ -1,0 +1,2 @@
+gdb -batch -ex run -ex backtrace ./program > gdb.txt 2>&1; echo "gdb termina con el code $?"
+grep -v -e libthread_db -e 'index cache' gdb.txt

@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+my_malloc(1): 2 units, in unit 1
+my_malloc(16): 2 units, in unit 1
+my_malloc(17): 3 units, in unit 1
+my_malloc(100): 8 units, in unit 1
+my_malloc(112): 8 units, in unit 1
+my_malloc(113): NULL
+my_malloc(0): 1 units, in unit 1
+(exit code 0)

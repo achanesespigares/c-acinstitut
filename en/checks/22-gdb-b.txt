@@ -1,0 +1,18 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+14
+(exit code 0)
+$ stdbuf -o0 gdb -q -nx -batch -ex 'break 16' -ex run -ex next ./program 2>&1 | grep -v -e libthread_db -e "index cache"
+Breakpoint 1 at 0x11a7: file program.c, line 16.
+
+Breakpoint 1, main () at program.c:16
+16	    printf("%d\n", sum_squares(3));
+14
+17	    return 0;
+$ stdbuf -o0 gdb -q -nx -batch -ex 'break 16' -ex run -ex step ./program 2>&1 | grep -v -e libthread_db -e "index cache"
+Breakpoint 1 at 0x11a7: file program.c, line 16.
+
+Breakpoint 1, main () at program.c:16
+16	    printf("%d\n", sum_squares(3));
+sum_squares (n=3) at program.c:9
+9	    int s = 0;

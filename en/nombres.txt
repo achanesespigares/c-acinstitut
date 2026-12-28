@@ -382,3 +382,221 @@ $visita_global⟹global_visit
 $printf("tres⟹printf("three
 $printf("uno⟹printf("one
 $printf("dos⟹printf("two
+# ── capítulos 19 a 21 ──
+"se ha pasado\n"⟹"it went over\n"
+guarda⟹hide
+lee⟹peek
+"guarda %d\n"⟹"hide %d\n"
+"lee %d\n"⟹"peek %d\n"
+siguiente⟹next
+contador⟹counter
+cabe_la_suma⟹sum_fits
+"Hola, %s\n"⟹"Hello, %s\n"
+baja⟹descend
+antes⟹before
+aqui⟹here
+cabecera⟹header
+inicio⟹start
+crudo⟹raw
+descifrado⟹decoded
+otros⟹others
+pide⟹request
+"%zu: cabecera %#zx, trozo %zu, útiles %zu\n"⟹"%zu: header %#zx, chunk %zu, usable %zu\n"
+"fin\n"⟹"end\n"
+"Python y Rust, en las órdenes\n"⟹"Python and Rust, in the commands\n"
+suma_hasta⟹sum_to
+# ── capítulo 22 ──
+"media = %.2f\n"⟹"average = %.2f\n"
+suma_cuadrados⟹sum_squares
+"máxima = %d\n"⟹"maximum = %d\n"
+"último: %d\n"⟹"last: %d\n"
+[22] vacia⟹empty
+[22] borra⟹clear
+"La caja de los tres lenguajes: Python y Rust, en las órdenes.\n"⟹"The three-language box: Python and Rust, in the commands.\n"
+[21i] $call.*suma⟹call.*r3sum
+$código $?⟹code $?
+$código de salida $?⟹exit code $?
+$gdb termina con el código $?⟹gdb ends with code $?
+$sin_canario⟹no_canary
+$todo bien⟹all good
+# ── capítulo 23 ──
+[23] "hola"⟹"soup"
+"adiós"⟹"purée"
+"suma %ld\n"⟹"sum %ld\n"
+"suma correcta\n"⟹"correct sum\n"
+"suma rara\n"⟹"strange sum\n"
+$suma (correcta|rara)⟹(correct|strange) sum
+$con_asan⟹with_asan
+$con_msan⟹with_msan
+$con_ubsan⟹with_ubsan
+$salida.txt⟹output.txt
+$print(nada)⟹print(nothing)
+seg⟹secs
+# ── capítulo 24 ──
+COMPRUEBA⟹CHECK
+comprueba⟹check
+fallos⟹failures
+que⟹what
+"FALLA "⟹"FAIL  "
+"%d fallos\n"⟹"%d failed\n"
+es_bisiesto⟹is_leap
+[24-1] a⟹y
+[24-2] a⟹y
+[24a] a⟹y
+[24f] a⟹y
+[24g] a⟹y
+[24h] a⟹y
+punto_medio⟹midpoint
+malos⟹bad
+menor⟹low
+mayor⟹high
+"%d de 1000 al azar mal\n"⟹"%d of 1000 random ones wrong\n"
+cuenta_palabras⟹count_words
+contiene⟹contains
+"hola mundo"⟹"hello world"
+"hola  mundo"⟹"hello  world"
+" hola "⟹" hello "
+$sin_assert⟹no_assert
+$sin assert⟹no assert
+$vigilado⟹watched
+$difuso⟹fuzzed
+# ── capítulo 25 ──
+es_primo⟹is_prime
+cuenta_primos⟹count_primes
+hasta⟹limit
+ahora⟹now
+vez⟹run
+"%d primos por debajo de 20000\n"⟹"%d primes below 20000\n"
+"~ vez %d: %.2f ms\n"⟹"~ run %d: %.2f ms\n"
+por_filas⟹by_rows
+por_columnas⟹by_columns
+"por filas: %ld\npor columnas: %ld\n"⟹"by rows: %ld\nby columns: %ld\n"
+"~ por_filas: %.2f ms\n"⟹"~ by_rows: %.2f ms\n"
+"~ por_columnas: %.2f ms\n"⟹"~ by_columns: %.2f ms\n"
+LECTURAS⟹READS
+salta⟹hop
+"%d int (%zu KiB): %ld lecturas\n"⟹"%d int (%zu KiB): %ld reads\n"
+"~ salta: %.2f ms\n"⟹"~ hop: %.2f ms\n"
+suma_array⟹sum_array
+suma_lista⟹sum_list
+nodos⟹nodes
+"array %ld, lista %ld\n"⟹"array %ld, list %ld\n"
+"~ suma_array: %.3f ms\n"⟹"~ sum_array: %.3f ms\n"
+"~ suma_lista: %.3f ms\n"⟹"~ sum_list: %.3f ms\n"
+"~ suma: %.3f ms\n"⟹"~ sum: %.3f ms\n"
+puntos⟹points
+peso⟹weight
+media_x_structs⟹average_x_structs
+media_x_array⟹average_x_array
+"struct punto: %zu bytes\nmedias: %g %g\n"⟹"struct point: %zu bytes\naverages: %g %g\n"
+"~ media_x_structs: %.3f ms\n"⟹"~ average_x_structs: %.3f ms\n"
+"~ media_x_array: %.3f ms\n"⟹"~ average_x_array: %.3f ms\n"
+"~ bucle: %.3f ms\n"⟹"~ loop: %.3f ms\n"
+ORDENADO⟹SORTED
+$DORDENADO⟹DSORTED
+$ordenado⟹sorted
+$saltos:⟹branches:
+$fallos de predicción, en centenas:⟹mispredictions, in hundreds:
+$puntos\[i\]\.x⟹points\[i\]\.x
+# ── capítulo 26 ──
+lee_todo⟹read_all
+[26] leidos⟹got
+[27] leidos⟹got
+mas⟹bigger
+LARGA⟹MAX_WORD
+pal⟹word
+[26] palabra⟹next_word
+[27] palabra⟹next_word
+CRECE⟹GROWS
+INICIAL⟹INITIAL
+ncubetas⟹nbuckets
+todas⟹all
+cuantas⟹how_many
+primera⟹first_word
+larga⟹long_word
+[26] veces⟹times
+solas⟹once
+crecidas⟹growths
+"%ld palabras, %zu distintas\n"⟹"%ld words, %zu different\n"
+"%zu cubetas, %zu palabras\n"⟹"%zu buckets, %zu words\n"
+"cubeta %zu: %s %ld\n"⟹"bucket %zu: %s %ld\n"
+"No se puede leer quijote.txt\n"⟹"Can't read quijote.txt\n"
+"No se puede leer corto.txt\n"⟹"Can't read short.txt\n"
+"corto.txt"⟹"short.txt"
+"bien-hecho"⟹"well-made"
+"año 1605"⟹"year 1605"
+"una sola vez: %zu\n"⟹"only once: %zu\n"
+"crece %d veces, hasta %zu cubetas\n"⟹"it grows %d times, up to %zu buckets\n"
+"~ contar: %.1f ms\n"⟹"~ count: %.1f ms\n"
+$DINICIAL⟹DINITIAL
+$DCRECE⟹DGROWS
+$Fin\303⟹End\303
+$corto.txt⟹short.txt
+$\'palabras,\'⟹\'words,\'
+$\'distintas\'⟹\'different\'
+$"{} palabras, {} distintas"⟹"{} words, {} different"
+$Python da lo mismo⟹Python gives the same
+$Rust da lo mismo⟹Rust gives the same
+# ── capítulo 27 ──
+mi_malloc⟹my_malloc
+mi_free⟹my_free
+mi_realloc⟹my_realloc
+mi_calloc⟹my_calloc
+TAM⟹SIZE
+UNIDADES⟹UNITS
+unidad⟹unit
+monton⟹heap
+libres⟹free_list
+ant⟹prev
+[27] antes⟹link
+[27] resto⟹rest
+cuenta_libres⟹count_free
+donde⟹where
+empezado⟹started
+empieza⟹start_again
+mucho⟹big
+cabe⟹room
+[27] "hola"⟹"home"
+"Maximiliano de la Fuentes"⟹"Maximilian Harcourt-Jones"
+"%s: %d y %d\n"⟹"%s: %d and %d\n"
+"%s %.1f, y 32 bytes más: %s\n"⟹"%s %.1f, and 32 more bytes: %s\n"
+"16 bytes más: %s\n"⟹"16 more bytes: %s\n"
+"sí"⟹"yes"
+"cima: %zu\n"⟹"top: %zu\n"
+"%d %s, c en la unidad %td\n"⟹"%d %s, c in unit %td\n"
+"libres: %zu unidades\n"⟹"free: %zu units\n"
+"%zu unidades libres\n"⟹"%zu units free\n"
+"libres: %zu unidades de %d\n"⟹"free: %zu units out of %d\n"
+"mi_malloc(100): %s\n"⟹"my_malloc(100): %s\n"
+"concedido"⟹"granted"
+"d está en el byte %td del montón\n"⟹"d is at byte %td of the heap\n"
+"mi_malloc(%zu): %zu unidades, en la unidad %td\n"⟹"my_malloc(%zu): %zu units, in unit %td\n"
+"mi_malloc(%zu): NULL\n"⟹"my_malloc(%zu): NULL\n"
+"mi_free: doble free\n"⟹"my_free: double free\n"
+"mi_calloc(SIZE_MAX / 2, 4): %s\n"⟹"my_calloc(SIZE_MAX / 2, 4): %s\n"
+"un bloque"⟹"a block"
+"(SIZE_MAX / 2) * 4 sin comprobar: %zu\n"⟹"(SIZE_MAX / 2) * 4 unchecked: %zu\n"
+"en el sitio de a: %s; %d %d %d %d\n"⟹"in the place of a: %s; %d %d %d %d\n"
+"no debería llegar aquí\n"⟹"it shouldn't get here\n"
+"alignof(max_align_t) = %zu, sizeof(struct unidad) = %zu\n"⟹"alignof(max_align_t) = %zu, sizeof(struct unit) = %zu\n"
+"~ todo: %.0f ms\n"⟹"~ total: %.0f ms\n"
+$~ todo⟹~ total
+$con este free⟹with this free
+$con el de glibc⟹with the glibc one
+$Escriben lo mismo⟹They print the same
+$cob⟹cov
+$27-tu-malloc-6⟹27-your-malloc-6
+$cuenta.c⟹counting.c
+$-o cuenta⟹-o counting
+$./cuenta⟹./counting
+$mio⟹mine
+$static void fin(⟹static void at_end(
+$%%zu llamadas a malloc, %%zu pasos en free⟹%%zu calls to malloc, %%zu steps in free
+$struct Contador⟹struct Counter
+$for Contador⟹for Counter
+$: Contador = Contador⟹: Counter = Counter
+$RESERVAS⟹ALLOCATIONS
+$let antes⟹let before
+$let despues⟹let after
+$despues - antes⟹after - before
+$"{} cadenas, {} reservas"⟹"{} strings, {} allocations"

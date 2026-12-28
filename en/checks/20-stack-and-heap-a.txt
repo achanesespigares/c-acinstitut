@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+48
+48
+48
+(exit code 0)
+$ objdump -d --no-show-raw-insn program | awk '/<descend>:/,/ret/' | grep -oE 'sub +\$0x[0-9a-f]+,%rsp'
+sub    $0x20,%rsp

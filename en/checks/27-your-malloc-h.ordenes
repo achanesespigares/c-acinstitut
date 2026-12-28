@@ -1,0 +1,2 @@
+sed '/struct unit \*prev = NULL/,/^        free_list = b;$/c\    b->next = free_list;\n    free_list = b;' 27-your-malloc-6.c > lifo.c && sed -n '/^void free/,/^}/p' lifo.c
+gcc -g -O0 lifo.c words.c -o lifo && gcc-15 -g -O0 words.c -o glibc && ./lifo > l.txt && ./glibc > g.txt && grep -v '^~' l.txt > l2.txt && grep -v '^~' g.txt > g2.txt && diff l2.txt g2.txt && echo 'They print the same' && sed -n 's/^~ total/~ with this free/p' l.txt && sed -n 's/^~ total/~ with the glibc one/p' g.txt

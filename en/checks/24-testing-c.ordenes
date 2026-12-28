@@ -1,0 +1,1 @@
+gcc -DNDEBUG -g -O0 program.c -o no_assert && ./no_assert

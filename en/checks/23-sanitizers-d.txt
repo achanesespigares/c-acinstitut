@@ -1,0 +1,23 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+soup
+(exit code 0)
+$ gcc -g -O0 -fsanitize=address program.c -o with_asan && ./with_asan 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+|WRITE of size [0-9]+|[0-9]+ bytes after [0-9]+-byte region|in (strcpy|copy) [^ ]*|program.c:[0-9]+'
+ERROR: AddressSanitizer: heap-buffer-overflow
+WRITE of size 5
+in strcpy ../../../../src/libsanitizer/asan/asan_interceptors.cpp:575
+in copy /tmp/mirar-y-ver-en/program.c:9
+program.c:14
+0 bytes after 4-byte region
+in copy /tmp/mirar-y-ver-en/program.c:6
+program.c:14
+program.c:9
+$ valgrind ./program 2>&1 | grep -oE 'Invalid (read|write) of size [0-9]+|[0-9]+ bytes after a block of size [0-9]+|(strcpy|strlen|puts) \(|ERROR SUMMARY: [0-9]+ errors'
+Invalid write of size 1
+strcpy (
+0 bytes after a block of size 4
+Invalid read of size 1
+strlen (
+puts (
+0 bytes after a block of size 4
+ERROR SUMMARY: 2 errors

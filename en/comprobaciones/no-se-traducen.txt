@@ -5,3 +5,15 @@ alloc allocated allocation applied array as asan assignment at attempt auto awai
 "~ " anagramas exit isdigit putchar fflush sscanf strdup uc ctype limits push pop CAP
 define expr hash ifndef ifdef endif undef
 triple bsearch qsort ops fprintf fgets fscanf fopen fclose perror fseek ftell fread fwrite fputs fgetc stdout stderr errno strerror ENOENT EOF SEEK_SET SEEK_END FILE byte record color bits memcpy htonl ntohl stdc_count_ones stdbit arpa inet UINT_MAX "wb" "rb" argc argv INT_MAX
+total
+"%zu bytes\n"
+CLOCKS_PER_SEC clock clock_t t0 t1 t2 time RAND_MAX rand srand assert ok CLOCK_MONOTONIC _SC_LEVEL1_DCACHE_LINESIZE clock_gettime sysconf timespec tv_nsec tv_sec unistd xs N
+"ok    "
+"RAND_MAX = %d\n"
+cap SIZE_MAX abort alignas alignof asan_interface ckd_mul max_align_t sanitizer stdckdint GLIBC ASAN_POISON_MEMORY_REGION ASAN_UNPOISON_MEMORY_REGION size_t
+"no" "NULL"
+"%zu bytes: %.*s"
+"40 bytes: %s\n"
+"En un lugar de la Mancha"
+"PINGÜINO" "SEÑOR" "pingüino" "señor" "¡ÉL!" "él" "quijote" "sancho" "dulcinea" "rocinante" "quijote.txt" "mancha.txt"
+"¡Él, SEÑOR!"

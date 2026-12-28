@@ -1,0 +1,15 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+average = 8.00
+(exit code 0)
+$ gdb -q -nx -batch -ex 'unset environment' -ex start -ex next ./program 2>&1 | grep -v -e libthread_db -e "index cache"
+Temporary breakpoint 1 at 0x1175: file program.c, line 3.
+
+Temporary breakpoint 1, main () at program.c:3
+3	int main(void) {
+4	    int grades[4] = {7, 8, 9, 9};
+$ gcc -g -O0 -fno-stack-protector program.c -o sin_canario && gdb -q -nx -batch -ex 'unset environment' -ex start ./sin_canario 2>&1 | grep -v -e libthread_db -e "index cache"
+Temporary breakpoint 1 at 0x1155: file program.c, line 4.
+
+Temporary breakpoint 1, main () at program.c:4
+4	    int grades[4] = {7, 8, 9, 9};

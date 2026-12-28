@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+Maximilian Harcourt-Jones: 7 and 9
+free: 121 units out of 8
+my_malloc(100): granted
+(exit code 0)
+$ gcc -g -O0 -fsanitize=address program.c -o v && ./v 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+|WRITE of size [0-9]+|in (main|my_malloc) [^ ]*program.c:[0-9]+|located [0-9]+ bytes inside of global variable .heap.' | sed -E 's#in (main|my_malloc) [^ ]*program.c#in \1 program.c#'
+ERROR: AddressSanitizer: use-after-poison
+WRITE of size 26
+in main program.c:74
+located 32 bytes inside of global variable 'heap'

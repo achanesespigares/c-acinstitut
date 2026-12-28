@@ -1,0 +1,1 @@
+gcc -g -O0 --coverage -c program.c && gcc-15 --coverage program.o -o cov && ./cov > /dev/null && gcov-15 program.c | grep Lines && grep -E '^ +#####' program.c.gcov | sed -E 's/ +/ /g'

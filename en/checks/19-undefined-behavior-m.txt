@@ -1,0 +1,15 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'peek':
+program.c:10:5: warning: 'x' is used uninitialized [-Wuninitialized]
+   10 |     printf("peek %d\n", x);
+      |     ^~~~~~~~~~~~~~~~~~~~~~
+program.c:9:9: note: 'x' was declared here
+    9 |     int x;
+      |         ^
+$ ./program
+hide 42
+peek 42
+(exit code 0)
+$ gcc -O2 program.c -o o2 2>/dev/null && ./o2
+hide 42
+peek 0

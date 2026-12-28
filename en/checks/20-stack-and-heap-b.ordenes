@@ -1,0 +1,3 @@
+objdump -d --no-show-raw-insn program | awk '/<sum>:/,/ret/' | grep -cE 'sub +\$0x[0-9a-f]+,%rsp'
+objdump -d --no-show-raw-insn program | awk '/<sum>:/,/ret/' | grep -oE 'mov +%e[ds]i,-0x[0-9a-f]+\(%rbp\)'
+objdump -d --no-show-raw-insn program | awk '/<main>:/,/ret/' | grep -oE 'sub +\$0x[0-9a-f]+,%rsp'

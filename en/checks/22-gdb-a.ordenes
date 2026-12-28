@@ -1,0 +1,1 @@
+gdb -q -nx -batch -ex 'unset environment' -ex 'break square' -ex run -ex continue -ex continue -ex 'print x' -ex 'info breakpoints' ./program 2>&1 | grep -v -e libthread_db -e "index cache"

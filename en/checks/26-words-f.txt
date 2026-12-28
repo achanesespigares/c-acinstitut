@@ -1,0 +1,15 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+ok     how_many("En un lugar de la Mancha") == 6
+ok     how_many("") == 0
+ok     how_many("¿¡—!?") == 0
+ok     strcmp(first_word("¡ÉL!"), "él") == 0
+ok     strcmp(first_word("SEÑOR"), "señor") == 0
+ok     strcmp(first_word("PINGÜINO"), "pingüino") == 0
+ok     how_many("well-made") == 2
+ok     how_many("year 1605") == 1
+ok     how_many("3×4") == 0
+ok     how_many(long_word) == 1
+ok     strlen(first_word(long_word)) == 63
+0 failed
+(exit code 0)

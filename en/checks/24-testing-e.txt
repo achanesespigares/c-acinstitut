@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+ok     midpoint(2, 8) == 5
+ok     midpoint(-4, 4) == 0
+ok     bad == 0
+0 of 1000 random ones wrong
+0 failed
+(exit code 0)
+$ gcc -g -O0 -fsanitize=undefined program.c -o watched && ./watched 2>&1
+ok     midpoint(2, 8) == 5
+ok     midpoint(-4, 4) == 0
+ok     bad == 0
+0 of 1000 random ones wrong
+0 failed

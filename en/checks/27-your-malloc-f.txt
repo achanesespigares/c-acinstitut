@@ -1,0 +1,19 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+ok     a != NULL && b != NULL
+ok     (uintptr_t) a % alignof(max_align_t) == 0
+ok     b - a >= 10
+ok     (uintptr_t) c == where
+ok     my_malloc(300) == NULL
+ok     d != NULL && strcmp(d, "home") == 0
+ok     my_realloc(d, 8) == d
+ok     count_free() == UNITS
+ok     count_free() == UNITS
+ok     e != NULL
+ok     count_free() == UNITS
+0 failed
+(exit code 0)
+$ gcc -g -O0 --coverage -c program.c && gcc-15 --coverage program.o -o cov && ./cov > /dev/null && gcov-15 program.c | grep Lines && grep -E '^ +#####' program.c.gcov | sed -E 's/ +/ /g'
+Lines executed:98.84% of 86
+Lines executed:98.84% of 86
+ #####: 87: failures++;

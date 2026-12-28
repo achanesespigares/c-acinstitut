@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+1: header 0x21, chunk 32, usable 24
+24: header 0x21, chunk 32, usable 24
+25: header 0x31, chunk 48, usable 40
+40: header 0x31, chunk 48, usable 40
+100: header 0x71, chunk 112, usable 104
+1000: header 0x3f1, chunk 1008, usable 1000
+(exit code 0)

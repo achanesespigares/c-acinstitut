@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+home 2.5, and 32 more bytes: NULL
+top: 48
+16 more bytes: yes
+(exit code 0)

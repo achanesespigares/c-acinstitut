@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+ok     count_words("hello") == 1
+ok     count_words("hello world") == 2
+ok     count_words("") == 0
+ok     count_words("hello  world") == 2
+ok     count_words(" hello ") == 1
+0 failed
+(exit code 0)

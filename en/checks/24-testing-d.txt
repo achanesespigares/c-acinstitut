@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+ok     contains(v, 3, 20) == 1
+ok     contains(v, 3, 99) == 0
+0 failed
+(exit code 0)
+$ gcc -g -O0 -fsanitize=address,undefined program.c -o watched && ./watched; echo "code $?"
+ok     contains(v, 3, 20) == 1
+ok     contains(v, 3, 99) == 0
+0 failed
+code 0

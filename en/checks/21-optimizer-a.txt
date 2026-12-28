@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+5050
+(exit code 0)
+$ for o in -O0 -O1 -O2 -O3 -Os; do gcc-15 -g $o program.c -o p && echo "$o $(objdump -d --no-show-raw-insn --disassemble=sum_to p | grep -E '^ +[0-9a-f]+:' | grep -cvE 'nop|xchg')"; done
+-O0 16
+-O1 14
+-O2 21
+-O3 50
+-Os 10

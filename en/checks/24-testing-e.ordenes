@@ -1,0 +1,1 @@
+gcc -g -O0 -fsanitize=undefined program.c -o watched && ./watched 2>&1

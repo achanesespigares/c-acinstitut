@@ -30,7 +30,7 @@ TITULO_A_FONDO = 'content:"A fondo"', 'content:"In depth"'
 PROGRAMA = [("programa.c", "program.c"), ('"programa"', '"program"'), ("./programa", "./program"), ("programa.gcda", "program.gcda")]
 CARPETA = [("mirar-y-ver-c", "mirar-y-ver-en")]
 CAMBIOS = {
-    "trazar.py": PROGRAMA + CARPETA, "ensamblar.py": PROGRAMA, "depurar.py": PROGRAMA, "vigilar.py": PROGRAMA, "medir.py": PROGRAMA,
+    "trazar.py": PROGRAMA + CARPETA + [("RUTA / pathlib.Path(l).name", 'RUTA / pathlib.Path(l).name.replace("27-tu-malloc", "27-your-malloc")')], "ensamblar.py": PROGRAMA, "depurar.py": PROGRAMA, "vigilar.py": PROGRAMA, "medir.py": PROGRAMA,
     "probar.py": PROGRAMA, "avisos.py": [], "extraer.py": [], "coincide.py": [], "rastro_gdb.py": PROGRAMA + CARPETA,
     "sesion_gdb.py": [("programa.c", "program.c"), ("./programa", "./program")] + CARPETA,
     "comprobar.py": PROGRAMA + [("(código de salida", "(exit code"), ("(señal", "(signal"), ("(no compila)", "(does not compile)")],
@@ -92,7 +92,7 @@ def monta_graba(solo):
         if not si(p.name) or p.suffix == ".txt":
             continue
         t, q = p.read_text(encoding="utf-8"), GRABA / "comprobaciones" / p.name
-        q.write_text(codigo.traduce(t, codigo.ambito(p)) if p.suffix == ".c" else codigo.ordenes(t, codigo.ambito(p)) if p.suffix == ".ordenes" else t, encoding="utf-8")
+        q.write_text(codigo.traduce(t, codigo.ambito(p)) if p.suffix == ".c" else codigo.ordenes(t, codigo.ambito(p)) if p.suffix == ".ordenes" else t.replace("/palabras.c", "/words.c"), encoding="utf-8")
     if not solo:
         for p in (RAIZ / "lab" / "avisos").glob("*.c"):
             (GRABA / "lab" / "avisos" / p.name).write_text(codigo.traduce(p.read_text(encoding="utf-8"), codigo.ambito(p)), encoding="utf-8")
@@ -109,6 +109,7 @@ def graba(solo):
         if r.returncode:
             raise SystemExit(f"{h}.py: {r.stdout[-1500:]}\n{r.stderr[-3000:]}")
         print(f"{h}: {len(r.stdout.splitlines())}", flush=True)
+    del_original()
 
 
 def grabado():
@@ -116,6 +117,22 @@ def grabado():
     out = {EN / "datos" / g / p.name: p for g in GRABADO for p in sorted((GRABA / "datos" / g).glob("*.json"))}
     out |= {EN / "checks" / en_ingles(p.name): p for p in sorted((GRABA / "comprobaciones").iterdir())}
     return out | {EN / "lab" / "avisos" / p.name: p for p in sorted((GRABA / "lab" / "avisos").iterdir())}
+
+
+def del_original():
+    """Dos resultados que se toman de la grabación del libro en español, con los nombres traducidos. El contenedor donde se grabó la
+    edición inglesa carga una biblioteca suya en todos los programas (/etc/ld.so.preload), y con ella ASan no se queja dentro de
+    Valgrind (23-g) y la suma sin valor inicial sale bien también con ASan (23-4). En un Ubuntu corriente pasa lo del original."""
+    d = GRABA / "datos" / "vigilancia" / "23-sanitizers-4.json"
+    if d.exists():
+        x, es = (json.loads(p.read_text(encoding="utf-8")) for p in (d, RAIZ / "datos" / "vigilancia" / d.name))
+        x["ejecuciones"][1]["salida"] = json.loads(codigo.traduce(json.dumps(es["ejecuciones"][1]["salida"], ensure_ascii=False), "23-4"))
+        d.write_text(json.dumps(x, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    c = GRABA / "comprobaciones" / "23-sanitizers-g.txt"
+    if c.exists():
+        ultima = (RAIZ / "comprobaciones" / c.name).read_text(encoding="utf-8").splitlines()[-1]
+        if ultima not in c.read_text(encoding="utf-8").splitlines():
+            c.write_text(c.read_text(encoding="utf-8").rstrip("\n") + f"\n{ultima}\n", encoding="utf-8")
 
 
 def coinciden(viejo, nuevo):

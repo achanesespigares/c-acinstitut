@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+9607585
+~ loop: 0.535 ms
+(exit code 0)
+$ setarch -R valgrind --tool=cachegrind --branch-sim=yes --cachegrind-out-file=cg --log-file=/dev/null ./program > /dev/null && cg_annotate --show=Bc,Bcm cg | sed -E 's/ \([0-9.]+%\)//g; s/ +/ /g' | grep -E 'if \(v\[i\] >= 128\)' | awk '{ gsub(",", "", $2); print "branches:", $1, "· mispredictions, in hundreds:", int(($2 + 50) / 100) * 100 }'
+branches: 100,000 · mispredictions, in hundreds: 50000
+$ gcc-15 -g -O0 -DSORTED program.c -o sorted && ./sorted && setarch -R valgrind --tool=cachegrind --branch-sim=yes --cachegrind-out-file=cg2 --log-file=/dev/null ./sorted > /dev/null && cg_annotate --show=Bc,Bcm cg2 | sed -E 's/ \([0-9.]+%\)//g; s/ +/ /g' | grep -E 'if \(v\[i\] >= 128\)' | awk '{ gsub(",", "", $2); print "branches:", $1, "· mispredictions, in hundreds:", int(($2 + 50) / 100) * 100 }'
+9607585
+~ loop: 0.294 ms
+branches: 100,000 · mispredictions, in hundreds: 0

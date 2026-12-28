@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+31
+(exit code 0)
+$ gcc -O2 program.c -o o2 && timeout 2 ./o2; echo "code $?"
+code 124

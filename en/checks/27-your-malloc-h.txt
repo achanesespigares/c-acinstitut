@@ -1,0 +1,18 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+4 units free
+40 bytes: NULL
+40 bytes: NULL
+(exit code 0)
+$ sed '/struct unit \*prev = NULL/,/^        free_list = b;$/c\    b->next = free_list;\n    free_list = b;' 27-your-malloc-6.c > lifo.c && sed -n '/^void free/,/^}/p' lifo.c
+void free(void *p) {
+    if (p == NULL)
+        return;
+    struct unit *b = (struct unit *) p - 1;
+    b->next = free_list;
+    free_list = b;
+}
+$ gcc -g -O0 lifo.c words.c -o lifo && gcc-15 -g -O0 words.c -o glibc && ./lifo > l.txt && ./glibc > g.txt && grep -v '^~' l.txt > l2.txt && grep -v '^~' g.txt > g2.txt && diff l2.txt g2.txt && echo 'They print the same' && sed -n 's/^~ total/~ with this free/p' l.txt && sed -n 's/^~ total/~ with the glibc one/p' g.txt
+They print the same
+~ with this free: 49 ms
+~ with the glibc one: 45 ms

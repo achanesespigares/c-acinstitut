@@ -1,0 +1,24 @@
+#include <stdio.h>
+
+int is_leap(int y) {
+    return y % 4 == 0;
+}
+
+static int failures = 0;
+
+static void check(int ok, const char *what) {
+    printf("%s %s\n", ok ? "ok    " : "FAIL  ", what);
+    if (!ok)
+        failures++;
+}
+
+#define CHECK(e) check((e), #e)
+
+int main(void) {
+    CHECK(is_leap(2024) == 1);
+    CHECK(is_leap(2023) == 0);
+    CHECK(is_leap(1900) == 0);
+    CHECK(is_leap(2000) == 1);
+    printf("%d failed\n", failures);
+    return failures != 0;
+}

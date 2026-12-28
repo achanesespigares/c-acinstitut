@@ -1,0 +1,13 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+Hello, Ana
+(exit code 0)
+$ objdump -d --no-show-raw-insn program | awk '/<greet>:/,/ret/' | grep -oE 'sub +\$0x[0-9a-f]+,%rsp|%fs:0x28.*|call.*__stack_chk_fail.*'
+sub    $0x20,%rsp
+%fs:0x28,%rax
+%fs:0x28,%rax
+call   1080 <__stack_chk_fail@plt>
+$ objdump -d --no-show-raw-insn program | awk '/<main>:/,/ret/' | grep -c 'fs:0x28'
+0
+$ gcc -fno-stack-protector -g -O0 program.c -o sin && objdump -d --no-show-raw-insn sin | awk '/<greet>:/,/ret/' | grep -cE 'fs:0x28'
+0

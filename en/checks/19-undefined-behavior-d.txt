@@ -1,0 +1,5 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+(signal SIGFPE)
+$ gcc -fsanitize=undefined -g program.c -o u && sh -c './u 2>&1 | grep -oE "program.c:[0-9]+:[0-9]+: runtime error: .*"' 2>/dev/null
+program.c:7:15: runtime error: division of -2147483648 by -1 cannot be represented in type 'int'

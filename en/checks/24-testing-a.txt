@@ -1,0 +1,17 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+ok     is_leap(2024) == 1
+ok     is_leap(2023) == 0
+ok     is_leap(1900) == 0
+ok     is_leap(2000) == 1
+0 failed
+(exit code 0)
+$ gcc --coverage -g -O0 program.c -o program && ./program > /dev/null; gcov-15 program.c | grep Lines
+Lines executed:94.44% of 18
+Lines executed:94.44% of 18
+$ grep -E '#####|[0-9]\*:' program.c.gcov
+       4*:   14:    printf("%s %s\n", ok ? "ok    " : "FAIL  ", what);
+    #####:   16:        failures++;
+$ gcov-15 -b program.c | grep -E 'Branches|Taken'
+Branches executed:100.00% of 8
+Taken at least once:75.00% of 8

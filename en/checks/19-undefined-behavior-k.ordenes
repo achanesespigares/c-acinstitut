@@ -1,0 +1,2 @@
+gcc -O2 program.c -o o2 && ./o2
+gcc -O2 -fno-strict-aliasing program.c -o o2b && ./o2b

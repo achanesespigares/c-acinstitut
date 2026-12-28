@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+soup purée
+(exit code 0)
+$ gcc -g -O0 -fsanitize=address program.c -o with_asan && valgrind ./with_asan > output.txt 2>&1; echo "exit code $?"
+exit code 1
+$ grep -oE 'ASan runtime does not come first in initial library list' output.txt
+ASan runtime does not come first in initial library list

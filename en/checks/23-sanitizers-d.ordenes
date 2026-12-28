@@ -1,0 +1,2 @@
+gcc -g -O0 -fsanitize=address program.c -o with_asan && ./with_asan 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+|WRITE of size [0-9]+|[0-9]+ bytes after [0-9]+-byte region|in (strcpy|copy) [^ ]*|program.c:[0-9]+'
+valgrind ./program 2>&1 | grep -oE 'Invalid (read|write) of size [0-9]+|[0-9]+ bytes after a block of size [0-9]+|(strcpy|strlen|puts) \(|ERROR SUMMARY: [0-9]+ errors'

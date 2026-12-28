@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+c = 1
+(exit code 0)
+$ gcc -DNDEBUG -g -O0 program.c -o no_assert && ./no_assert
+c = 0

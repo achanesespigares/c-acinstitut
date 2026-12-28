@@ -1,0 +1,13 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+last: 20
+(signal SIGSEGV)
+$ gdb -batch -ex run -ex backtrace ./program > gdb.txt 2>&1; echo "gdb termina con el code $?"
+gdb termina con el code 0
+$ grep -v -e libthread_db -e 'index cache' gdb.txt
+
+Program received signal SIGSEGV, Segmentation fault.
+0x00005555555551fc in last (list=0x0) at program.c:20
+20	    while (p->next != NULL)
+#0  0x00005555555551fc in last (list=0x0) at program.c:20
+#1  0x0000555555555271 in main () at program.c:29

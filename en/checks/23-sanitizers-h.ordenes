@@ -1,0 +1,2 @@
+gcc -g -O0 -fsanitize=address program.c -o with_asan && ./with_asan
+valgrind -q ./program

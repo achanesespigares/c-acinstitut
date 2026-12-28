@@ -1,0 +1,2 @@
+gcc -g -O0 -fsanitize=address program.c -o with_asan && valgrind ./with_asan > output.txt 2>&1; echo "exit code $?"
+grep -oE 'ASan runtime does not come first in initial library list' output.txt

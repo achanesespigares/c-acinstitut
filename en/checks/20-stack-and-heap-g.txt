@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+Hello, Ana
+(exit code 0)
+$ sh -c './program AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' 2>&1 | grep -oE 'stack smashing detected'
+stack smashing detected
+$ sh -c './program AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' >/dev/null 2>&1; echo "code $?"
+code 134
+$ gcc -fno-stack-protector -g -O0 program.c -o sin && sh -c './sin AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' >/dev/null 2>&1; echo "code $?"
+code 139
