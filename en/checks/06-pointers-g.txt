@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'bad':
+program.c:5:12: warning: function returns address of local variable [-Wreturn-local-addr]
+    5 |     return &local;
+      |            ^~~~~~
+$ ./program
+(nil)
+(exit code 0)

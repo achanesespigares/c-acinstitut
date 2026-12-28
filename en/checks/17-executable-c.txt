@@ -1,0 +1,29 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+The three files are created by the commands
+(exit code 0)
+$ printf 'int twice(int x);\n' > twice.h
+$ printf '#include "twice.h"\n\nint twice(int x) {\n    return 2 * x;\n}\n' > twice.c
+$ printf '#include <stdio.h>\n#include "twice.h"\n\nint main(void) {\n    int a = twice(21);\n    printf("%%d\\n", a);\n    return 0;\n}\n' > main.c
+$ cat main.c
+#include <stdio.h>
+#include "twice.h"
+
+int main(void) {
+    int a = twice(21);
+    printf("%d\n", a);
+    return 0;
+}
+$ gcc -Wall -Wextra -c main.c && gcc -Wall -Wextra -c twice.c && ls *.o
+main.o
+twice.o
+$ nm main.o
+0000000000000000 T main
+                 U printf
+                 U twice
+$ nm twice.o
+0000000000000000 T twice
+$ gcc main.o twice.o -o programa2 && ./programa2
+42
+$ gcc -Wall -Wextra main.c twice.c -o programa3 && ./programa3
+42

@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+one
+two
+three
+(exit code 0)
+$ strace -e trace=write ./program > output.txt 2> calls.txt; grep -c '^write(1' calls.txt; grep '^write(1' calls.txt
+1
+write(1, "one\ntwo\nthree\n", 14)       = 14
+$ printf '#include <stdio.h>\n\nint main(void) {\n    printf("one\\n");\n    fflush(stdout);\n    printf("two\\n");\n    fflush(stdout);\n    printf("three\\n");\n    return 0;\n}\n' > flushing.c && gcc -Wall -Wextra flushing.c -o flushing
+$ strace -e trace=write ./flushing > output2.txt 2> calls2.txt; grep -c '^write(1' calls2.txt
+3

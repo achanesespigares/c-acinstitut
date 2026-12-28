@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'main':
+program.c:5:9: warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+    5 |     if (grade = 10)
+      |         ^~~~~
+$ ./program
+Honors!
+10.0
+(exit code 0)

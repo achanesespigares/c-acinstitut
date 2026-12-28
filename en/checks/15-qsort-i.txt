@@ -1,0 +1,12 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+2000000000 -2000000000 0
+2147483647 -294967296
+(exit code 0)
+$ gcc -fsanitize=undefined -g program.c -o ub && ./ub 2>&1 | grep -o "signed integer overflow: .*"
+signed integer overflow: 2000000000 - -2000000000 cannot be represented in type 'int'
+$ python3 -c 'exec("words = [(\"sky\", 1), (\"sea\", 1), (\"the\", 3), (\"sun\", 1), (\"and\", 2)]\nprint(sorted(words, key=lambda p: (-p[1], p[0])))")'
+[('the', 3), ('and', 2), ('sea', 1), ('sky', 1), ('sun', 1)]
+$ printf 'fn main() { let v = [10, 20, 30, 40, 50, 60, 70]; println!("{:?} {:?}", v.binary_search(&60), v.binary_search(&65)); let mut p = vec![("sky", 1), ("sea", 1), ("the", 3), ("sun", 1), ("and", 2)]; p.sort_by(|a, b| b.1.cmp(&a.1)); println!("{:?}", p); }\n' > r.rs && rustc -A warnings r.rs -o r && ./r
+Ok(5) Err(6)
+[("the", 3), ("and", 2), ("sky", 1), ("sea", 1), ("sun", 1)]

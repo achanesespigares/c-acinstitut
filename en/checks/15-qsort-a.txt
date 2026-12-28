@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+8 8
+(exit code 0)
+$ printf 'int twice(int x) { return 2 * x; }\nint *f(int) = twice;\n' > c.c && gcc -c c.c 2>&1 | grep -o "function 'f' is initialized like a variable"
+function 'f' is initialized like a variable

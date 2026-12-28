@@ -1,0 +1,5 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+1: 3F800000, sign 0, exponent 127, mantissa 000000
+-2.5: C0200000, sign 1, exponent 128, mantissa 200000
+(exit code 0)

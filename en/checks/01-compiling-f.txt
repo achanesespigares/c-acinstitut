@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+Something went wrong
+(exit code 44)
+$ ./program; echo $?
+Something went wrong
+44

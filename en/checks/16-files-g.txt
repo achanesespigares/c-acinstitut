@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+16
+(exit code 0)
+$ wc -c grades.txt grades.bin
+17 grades.txt
+32 grades.bin
+49 total
+$ od -An -tx1 grades.bin
+ 41 6e 61 00 00 00 00 00 00 00 00 00 00 00 21 40
+ 42 69 65 6c 00 00 00 00 00 00 00 00 00 00 1c 40

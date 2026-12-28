@@ -4,3 +4,4 @@ alloc allocated allocation applied array as asan assignment at attempt auto awai
 "%zu bytes\n" d1 d2 be cannot lm operation applied
 "~ " anagramas exit isdigit putchar fflush sscanf strdup uc ctype limits push pop CAP
 define expr hash ifndef ifdef endif undef
+triple bsearch qsort ops fprintf fgets fscanf fopen fclose perror fseek ftell fread fwrite fputs fgetc stdout stderr errno strerror ENOENT EOF SEEK_SET SEEK_END FILE byte record color bits memcpy htonl ntohl stdc_count_ones stdbit arpa inet UINT_MAX "wb" "rb" argc argv INT_MAX

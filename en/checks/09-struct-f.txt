@@ -1,0 +1,14 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'raise_grade':
+program.c:10:6: error: 'p' is a pointer; did you mean to use '->'?
+   10 |     p.grade = p.grade + 1;
+      |      ^
+      |      ->
+program.c:10:16: error: 'p' is a pointer; did you mean to use '->'?
+   10 |     p.grade = p.grade + 1;
+      |                ^
+      |                ->
+program.c:9:34: warning: parameter 'p' set but not used [-Wunused-but-set-parameter]
+    9 | void raise_grade(struct student *p) {
+      |                  ~~~~~~~~~~~~~~~~^
+(does not compile)

@@ -1,0 +1,5 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+grades.txt: No such file or directory
+errno 2, ENOENT 2: No such file or directory
+(exit code 1)

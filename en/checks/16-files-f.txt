@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+Saved
+(exit code 0)
+$ cat grades.txt
+Ana 8.5
+Biel 7

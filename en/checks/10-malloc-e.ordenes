@@ -1,0 +1,2 @@
+gcc -fsanitize=address -g program.c -o asan && ./asan 2>&1 | grep -oE "Direct leak of [0-9]+ byte\(s\) in [0-9]+ object\(s\)|in greet [^ ]*program.c:[0-9]+|SUMMARY: AddressSanitizer: .*"
+sed '9a\    free(text);' program.c > right.c && gcc -fsanitize=address -g right.c -o right && ./right 2>&1 | grep -c "leak"

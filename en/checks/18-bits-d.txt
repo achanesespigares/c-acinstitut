@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+1: odd, power of 2
+6: even, not a power of 2
+8: even, power of 2
+64: even, power of 2
+96: even, not a power of 2
+(exit code 0)

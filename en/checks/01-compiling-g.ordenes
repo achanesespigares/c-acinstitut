@@ -1,0 +1,2 @@
+./program; echo $?
+./program && echo done

@@ -301,7 +301,7 @@ int main(void) {
     if (t.buckets == NULL)
         return 1;
     insert(&t, "sun", 1);
-    insert(&t, "sea", 2);
+    insert(&t, "earth", 2);
     insert(&t, "star", 3);
     insert(&t, "sea", 4);
     printf("%d keys in %d buckets\n", t.n, t.n_buckets);
@@ -463,11 +463,11 @@ void erase(const char *table[], const char *key) {
 
 int main(void) {
     const char *table[BUCKETS] = {NULL};
-    insert(table, "sun");
-    insert(table, "moon");
+    insert(table, "sky");
+    insert(table, "fire");
     insert(table, "star");
     printf("star: %d\n", contains(table, "star"));
-    erase(table, "moon");
+    erase(table, "fire");
     printf("star: %d\n", contains(table, "star"));
     return 0;
 }

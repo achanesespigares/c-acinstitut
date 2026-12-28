@@ -1,0 +1,25 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'main':
+program.c:7:9: warning: this statement may fall through [-Wimplicit-fallthrough=]
+    7 |         printf("Monday\n");
+      |         ^~~~~~~~~~~~~~~~~~
+program.c:8:5: note: here
+    8 |     case 2:
+      |     ^~~~
+program.c:9:9: warning: this statement may fall through [-Wimplicit-fallthrough=]
+    9 |         printf("Tuesday\n");
+      |         ^~~~~~~~~~~~~~~~~~~
+program.c:10:5: note: here
+   10 |     case 3:
+      |     ^~~~
+program.c:11:9: warning: this statement may fall through [-Wimplicit-fallthrough=]
+   11 |         printf("Wednesday\n");
+      |         ^~~~~~~~~~~~~~~~~~~~~
+program.c:12:5: note: here
+   12 |     default:
+      |     ^~~~~~~
+$ ./program
+Tuesday
+Wednesday
+another day
+(exit code 0)

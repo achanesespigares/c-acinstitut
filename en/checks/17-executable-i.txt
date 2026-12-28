@@ -1,0 +1,16 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+The files are created by the commands
+(exit code 0)
+$ printf 'int total;\nvoid add_one(void);\n' > count.h
+$ printf '#include "count.h"\n\nvoid add_one(void) {\n    total = total + 1;\n}\n' > count.c
+$ printf '#include <stdio.h>\n#include "count.h"\n\nint main(void) {\n    add_one();\n    add_one();\n    printf("%%d\\n", total);\n    return 0;\n}\n' > main.c
+$ gcc -Wall -Wextra main.c count.c -o wrong 2>&1 | grep -oE "multiple definition of .total.|ld returned 1 exit status"
+multiple definition of `total'
+ld returned 1 exit status
+$ gcc -Wall -Wextra -fcommon main.c count.c -o common && ./common
+2
+$ printf 'extern int total;\nvoid add_one(void);\n' > count.h
+$ printf '#include "count.h"\n\nint total = 0;\n\nvoid add_one(void) {\n    total = total + 1;\n}\n' > count.c
+$ gcc -Wall -Wextra main.c count.c -o right && ./right
+2

@@ -1,0 +1,4 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+6765 21891
+(exit code 0)

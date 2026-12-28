@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+5 2
+(exit code 0)
+$ printf 'macro_rules! square {\n    ($x:expr) => {\n        $x * $x\n    };\n}\n\nstatic mut VISITS: i32 = 0;\n\nfn visit() {\n    unsafe {\n        VISITS += 1;\n    }\n}\n\nfn main() {\n    visit();\n    visit();\n    let v = unsafe { VISITS };\n    println!("{} {}", square!(1 + 2), v);\n}\n' > m.rs && rustc -A warnings m.rs -o m && ./m
+9 2
+$ printf 'static mut VISITS: i32 = 0;\n\nfn visit() {\n    VISITS += 1;\n}\n\nfn main() {\n    visit();\n}\n' > s.rs && rustc -A warnings s.rs -o s 2>&1 | grep -oE '^error\[E0133\]'
+error[E0133]
+$ python3 -c 'exec("visits = 0\ndef visit():\n    visits = visits + 1\ntry:\n    visit()\nexcept UnboundLocalError as e:\n    print(\"UnboundLocalError:\", e)\ndef global_visit():\n    global visits\n    visits = visits + 1\nglobal_visit()\nglobal_visit()\nprint(visits)")'
+UnboundLocalError: cannot access local variable 'visits' where it is not associated with a value
+2

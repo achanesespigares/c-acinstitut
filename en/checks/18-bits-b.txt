@@ -1,0 +1,4 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+78 56 34 12 
+(exit code 0)

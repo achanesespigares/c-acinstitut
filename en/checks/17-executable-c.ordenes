@@ -1,0 +1,9 @@
+printf 'int twice(int x);\n' > twice.h
+printf '#include "twice.h"\n\nint twice(int x) {\n    return 2 * x;\n}\n' > twice.c
+printf '#include <stdio.h>\n#include "twice.h"\n\nint main(void) {\n    int a = twice(21);\n    printf("%%d\\n", a);\n    return 0;\n}\n' > main.c
+cat main.c
+gcc -Wall -Wextra -c main.c && gcc -Wall -Wextra -c twice.c && ls *.o
+nm main.o
+nm twice.o
+gcc main.o twice.o -o programa2 && ./programa2
+gcc -Wall -Wextra main.c twice.c -o programa3 && ./programa3

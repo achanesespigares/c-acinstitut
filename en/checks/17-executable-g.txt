@@ -1,0 +1,21 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+(exit code 6)
+$ printf 'int a = 1;\nint b;\nconst int c = 2;\nstatic int d = 3;\nint another(void);\n\nint f(void) {\n    return a + b + c + d + another();\n}\n' > letters.c
+$ cat letters.c
+int a = 1;
+int b;
+const int c = 2;
+static int d = 3;
+int another(void);
+
+int f(void) {
+    return a + b + c + d + another();
+}
+$ gcc -c letters.c && nm letters.o
+0000000000000000 D a
+                 U another
+0000000000000000 B b
+0000000000000000 R c
+0000000000000004 d d
+0000000000000000 T f

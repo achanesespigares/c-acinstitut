@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+star: 1, fire: 0
+boat: 1, in slot 6: boat
+(exit code 0)
+$ gcc -fsanitize=address -g program.c -o asan && ./asan 2>&1 | grep -c "ERROR\|leak"
+0

@@ -1,0 +1,8 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'change':
+program.c:3:17: warning: parameter 'a' set but not used [-Wunused-but-set-parameter]
+    3 | void change(int a) {
+      |             ~~~~^
+$ ./program
+1
+(exit code 0)

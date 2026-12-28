@@ -1,0 +1,2 @@
+nm program | grep -E ' (twice|main|limit|total|zero)$'
+size -A program | grep -E '^\.(text|rodata|data|bss) '

@@ -1,0 +1,15 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+16 hello 10 0
+(exit code 0)
+$ nm program | grep -E ' (twice|main|limit|total|zero)$'
+0000000000002004 R limit
+000000000000119b T main
+0000000000004010 D total
+0000000000001189 T twice
+0000000000004018 B zero
+$ size -A program | grep -E '^\.(text|rodata|data|bss) '
+.text                 409    4256
+.rodata                27    8192
+.data                  20   16384
+.bss                   12   16404

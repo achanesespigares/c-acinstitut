@@ -24,7 +24,7 @@ def lee():
         if l.count("⟹") != 1:
             raise SystemExit(f"nombres.txt:{n}: hace falta un «⟹» y solo uno")
         a, b = l.split("⟹")
-        m = re.match(r"\[(\w+(?:,\w+)*)\] (.*)", a, re.S)
+        m = re.match(r"\[([\w-]+(?:,[\w-]+)*)\] (.*)", a, re.S)
         for c in m.group(1).split(",") if m else [None]:
             d = comunes if c is None else propios.setdefault(c, {})
             k = m.group(2) if m else a
@@ -91,10 +91,14 @@ def ordenes(t, capitulo=None, avisa=None):
     """Las órdenes de la terminal de una comprobación: las frases de la tabla que empiezan por «$» y, después, los nombres."""
     tab = tabla(capitulo)
     marcas = []
-    for k in sorted((k for k in tab if k.startswith("$")), key=len, reverse=True):
-        if k[1:] in t:
-            marcas.append(tab[k])
-            t = t.replace(k[1:], f"\x00{len(marcas) - 1}\x01")
+    frases = {k[1:]: v for k, v in tab.items() if k.startswith("$")}
+    for k, v in tab.items():                                        # "mar" y, dentro de otras comillas, \"mar\"
+        if k.startswith('"') and "\\" not in k:
+            frases |= {k: v, k.replace('"', '\\"'): v.replace('"', '\\"')}
+    for k in sorted(frases, key=len, reverse=True):
+        if k in t:
+            marcas.append(frases[k])
+            t = t.replace(k, f"\x00{len(marcas) - 1}\x01")
 
     def cambia(m):
         s = m.group()

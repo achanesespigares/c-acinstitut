@@ -1,0 +1,13 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+1
+(exit code 0)
+$ printf 'int big[1000000] = {1};\n\nint main(void) {\n    return big[0];\n}\n' > full.c && gcc -O0 full.c -o full
+$ printf 'int big[1000000];\n\nint main(void) {\n    return big[0];\n}\n' > empty.c && gcc -O0 empty.c -o empty
+$ stat -c '%n %s' empty full
+empty 15808
+full 4015824
+$ size empty full
+   text	   data	    bss	    dec	    hex	filename
+   1229	    544	4000032	4001805	 3d100d	empty
+   1229	4000560	      8	4001797	 3d1005	full

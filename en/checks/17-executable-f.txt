@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+5
+2
+(exit code 0)
+$ printf 'int n = 5;\n\nvoid change(void) {\n    int n = 1;\n    n = n + 1;\n}\n' > shadow.c && gcc -Wall -Wextra -Wshadow -c shadow.c 2>&1 | grep -oE 'warning: .*'
+warning: declaration of 'n' shadows a global declaration [-Wshadow]

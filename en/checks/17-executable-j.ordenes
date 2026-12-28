@@ -1,0 +1,4 @@
+printf 'int big[1000000] = {1};\n\nint main(void) {\n    return big[0];\n}\n' > full.c && gcc -O0 full.c -o full
+printf 'int big[1000000];\n\nint main(void) {\n    return big[0];\n}\n' > empty.c && gcc -O0 empty.c -o empty
+stat -c '%n %s' empty full
+size empty full

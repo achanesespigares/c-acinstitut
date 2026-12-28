@@ -1,0 +1,2 @@
+wc -c grades.txt grades.bin
+od -An -tx1 grades.bin

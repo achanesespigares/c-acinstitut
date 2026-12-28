@@ -1,0 +1,21 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'main':
+program.c:14:5: warning: pointer 'p' may be used after 'free' [-Wuse-after-free]
+   14 |     printf("%d\n", *p);
+      |     ^~~~~~~~~~~~~~~~~~
+program.c:9:5: note: call to 'free' here
+    9 |     free(p);
+      |     ^~~~~~~
+$ ./program
+5
+(exit code 0)
+$ gcc -fsanitize=address -g program.c -o asan 2>/dev/null && ./asan 2>&1 | grep -oE "ERROR: AddressSanitizer: [a-z-]+|READ of size [0-9]+|in main [^ ]*program.c:[0-9]+|freed by thread T0 here|previously allocated by thread T0 here"
+ERROR: AddressSanitizer: heap-use-after-free
+READ of size 4
+in main /tmp/mirar-y-ver-en/program.c:14
+freed by thread T0 here
+in main /tmp/mirar-y-ver-en/program.c:9
+previously allocated by thread T0 here
+in main /tmp/mirar-y-ver-en/program.c:5
+$ ./asan 2>/dev/null; echo "exit code $?"
+exit code 1

@@ -1,0 +1,7 @@
+printf 'int sum(int a, int b);\n' > sum.h
+printf '#include "sum.h"\n\nint sum(int a, int b) {\n    return a + b;\n}\n' > sum.c
+printf '#include <stdio.h>\n#include "sum.h"\n\nint main(void) {\n    printf("%%d\\n", sum(2, 3));\n    return 0;\n}\n' > main.c
+gcc -Wall -Wextra main.c sum.c -o right && ./right
+gcc -Wall -Wextra main.c -o no_sum 2>&1 | grep -oE "undefined reference to .sum.|ld returned 1 exit status"
+printf '#include <stdio.h>\n\nint main(void) {\n    printf("%%d\\n", sum(2, 3));\n    return 0;\n}\n' > no_h.c
+gcc -Wall -Wextra no_h.c sum.c -o no_h 2>&1 | grep -E "error"

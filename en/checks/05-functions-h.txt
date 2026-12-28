@@ -1,0 +1,10 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+program.c: In function 'no_end':
+program.c:3:5: warning: infinite recursion detected [-Winfinite-recursion]
+    3 | int no_end(int n) {
+      |     ^~~~~~
+program.c:4:12: note: recursive call
+    4 |     return no_end(n + 1) + 1;
+      |            ^~~~~~~~~~~~~
+$ ./program
+(signal SIGSEGV)

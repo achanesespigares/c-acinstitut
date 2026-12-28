@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+Hello
+(exit code 0)
+$ gcc -S -O0 program.c -o - | grep call
+	call	puts@PLT

@@ -1,0 +1,4 @@
+gcc -E program.c | wc -l
+gcc -E program.c | grep "int printf ("
+gcc -S -O0 program.c -o - | grep -v -E '^\s*\.(file|text|section|globl|type|size|ident|align|long|cfi)' | grep -v -E '^[0-9]:|^\.LF|^\.LC0:$' | head -20
+gcc -c program.c -o program.o && nm program.o

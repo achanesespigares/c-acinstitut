@@ -1,0 +1,9 @@
+printf 'struct point {\n    int x, y;\n};\n\nstatic const struct point ORIGIN = {0, 0};\n' > point.h
+printf '#include "point.h"\n\nstruct line {\n    struct point a, b;\n};\n' > line.h
+printf '#include "point.h"\n#include "line.h"\n\nint main(void) {\n    struct line l = {ORIGIN, {3, 4}};\n    return l.b.x;\n}\n' > main.c
+gcc -Wall -Wextra main.c -o wrong 2>&1 | grep -E "error|note"
+gcc -E main.c | grep -c 'struct point {'
+printf '#ifndef POINT_H\n#define POINT_H\n\nstruct point {\n    int x, y;\n};\n\nstatic const struct point ORIGIN = {0, 0};\n\n#endif\n' > point.h
+cat point.h
+gcc -Wall -Wextra main.c -o right; ./right; echo $?
+gcc -E main.c | grep -c 'struct point {'

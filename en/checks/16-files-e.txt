@@ -1,0 +1,9 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+(exit code 0)
+$ wc -c grades.txt copy.txt
+26 grades.txt
+26 copy.txt
+52 total
+$ cmp grades.txt copy.txt && echo iguales
+iguales

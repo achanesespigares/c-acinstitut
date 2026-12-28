@@ -1,0 +1,11 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+Saved
+(exit code 0)
+$ strace -e trace=openat,write,close ./program > output.txt 2> calls.txt; sed -n '/grades.txt/,$p' calls.txt | grep -v exited
+openat(AT_FDCWD, "grades.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
+write(3, "Ana 8.5\nBiel 7\n", 15)       = 15
+close(3)                                = 0
+write(1, "Saved\n", 6)                  = 6
+$ cat output.txt
+Saved

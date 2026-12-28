@@ -267,3 +267,118 @@ copias⟹copies
 frase⟹phrase
 leidos⟹used
 "el sol y el mar y el cielo"⟹"the sun and the sea and the sky"
+# ── capítulo 15 ──
+doble⟹twice
+// f apunta a una función que recibe un int y devuelve un int⟹// f points to a function that takes an int and returns an int
+// llama a doble(5)⟹// calls twice(5)
+compara⟹compare
+[15] veces⟹count
+por_veces⟹by_count
+"60 está en v[%td]\n"⟹"60 is at v[%td]\n"
+[15] suma⟹add
+resta⟹subtract
+producto⟹multiply
+[15] cociente⟹divide
+operacion⟹operation
+simbolo⟹symbol
+hace⟹run
+aplica⟹apply
+alfabetico⟹alphabetical
+por_texto⟹by_text
+elemento⟹element
+al_reves⟹reversed
+al_reves_corto⟹reversed_short
+"encontrado"⟹"found"
+"%s %d, en la posición %td\n"⟹"%s %d, at position %td\n"
+"luna no está"⟹"star not found"
+"luna está"⟹"star found"
+# ── capítulo 16 ──
+"notas.txt"⟹"grades.txt"
+"notas.bin"⟹"grades.bin"
+"diario.txt"⟹"log.txt"
+"copia.txt"⟹"copy.txt"
+"no-existe.txt"⟹"missing.txt"
+"Guardado\n"⟹"Saved\n"
+"%d notas, media %.2f\n"⟹"%d grades, average %.2f\n"
+"paso 1\n"⟹"step 1\n"
+"paso 2\n"⟹"step 2\n"
+linea⟹line
+lineas⟹lines
+leida⟹loaded
+origen⟹source
+caracteres⟹characters
+modo⟹mode
+tam⟹size
+"con a: %d líneas\n"⟹"with a: %d lines\n"
+"con w: %d línea\n"⟹"with w: %d line\n"
+"%d caracteres, %d líneas\n"⟹"%d characters, %d lines\n"
+"%ld bytes, %ld registros\n"⟹"%ld bytes, %ld records\n"
+"abierto"⟹"opened"
+escribe⟹write_file
+salida⟹output
+# ── capítulo 17 ──
+CUADRADO⟹SQUARE
+CUADRADO_BIEN⟹GOOD_SQUARE
+MAX_BIEN⟹GOOD_MAX
+visitas⟹visits
+visita⟹visit
+"%d visitas, récord %d\n"⟹"%d visits, record %d\n"
+[17] siguiente⟹next_turn
+turno⟹turn
+"turno %d, veces %d\n"⟹"turn %d, times %d\n"
+limite⟹limit
+cero⟹zero
+"hola"⟹"hello"
+bloque⟹block
+"maximo = %d\n"⟹"maximum = %d\n"
+"limite = %d\n"⟹"limit = %d\n"
+otra⟹another
+cambia_de_verdad⟹really_change
+grande⟹big
+suma_uno⟹add_one
+PUNTO_H⟹POINT_H
+ORIGEN⟹ORIGIN
+"Los tres archivos los crean las órdenes\n"⟹"The three files are created by the commands\n"
+"Los archivos los crean las órdenes\n"⟹"The files are created by the commands\n"
+"uno\n"⟹"one\n"
+"dos\n"⟹"two\n"
+"tres\n"⟹"three\n"
+# ── capítulo 18 ──
+LEER⟹READ
+ESCRIBIR⟹WRITE
+EJECUTAR⟹EXECUTE
+permisos⟹permissions
+"puede leer\n"⟹"can read\n"
+"no puede escribir\n"⟹"can't write\n"
+rojo⟹red
+verde⟹green
+azul⟹blue
+exponente⟹exponent
+mantisa⟹mantissa
+unos⟹ones
+[18] uno⟹one
+es_little_endian⟹is_little_endian
+partes⟹parts
+numeros⟹numbers
+"impar"⟹"odd"
+"par"⟹"even"
+"potencia de 2"⟹"power of 2"
+"no es potencia de 2"⟹"not a power of 2"
+"%g: %08X, signo %u, exponente %u, mantisa %06X\n"⟹"%g: %08X, sign %u, exponent %u, mantissa %06X\n"
+$señal⟹signal
+$iguales⟹the same
+$sin_h⟹no_h
+$sin_suma⟹no_sum
+$comun⟹common
+$sombra⟹shadow
+$lleno⟹full
+$vacio⟹empty
+$vaciando⟹flushing
+$llamadas.txt⟹calls.txt
+$llamadas2.txt⟹calls2.txt
+$salida2⟹output2
+$VISITAS⟹VISITS
+$visita_global⟹global_visit
+$printf("tres⟹printf("three
+$printf("uno⟹printf("one
+$printf("dos⟹printf("two

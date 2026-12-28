@@ -1,0 +1,2 @@
+wc -c grades.txt copy.txt
+cmp grades.txt copy.txt && echo iguales

@@ -1,0 +1,5 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+26 characters, 3 lines
+EOF = -1; (char) 255 == EOF: 1
+(exit code 0)

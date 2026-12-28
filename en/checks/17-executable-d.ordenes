@@ -1,0 +1,2 @@
+strace -e trace=openat,write,close ./program > output.txt 2> calls.txt; sed -n '/grades.txt/,$p' calls.txt | grep -v exited
+cat output.txt

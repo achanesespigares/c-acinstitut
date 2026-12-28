@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+2 30
+(exit code 0)
+$ gcc -E program.c | grep 'int [rs] ='
+    int r = 10 * 2 > 3 ? 2 : 3;
+    int s = 10 * ((2) > (3) ? (2) : (3));

@@ -1,0 +1,6 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+193506854 2
+193486360 4
+24
+(exit code 0)

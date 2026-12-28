@@ -1,0 +1,7 @@
+$ gcc -Wall -Wextra -g -O0 program.c -o program
+$ ./program
+3 16
+(exit code 0)
+$ sh -c './program zero' 2>/dev/null; echo "signal $(( $? - 128 ))"
+3 16
+signal 8
