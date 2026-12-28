@@ -1,0 +1,153 @@
+# nombres.txt · el nombre en inglés de cada variable, función, tipo, archivo, texto y comentario de los programas del libro.
+# Lo usa codigo.py: un nombre, una sola traducción. «español⟹inglés»; con [07], solo en ese capítulo (y en sus comprobaciones);
+# con «$» delante, una frase de las órdenes de la terminal (comprobaciones/*.ordenes).
+# ── los archivos ──
+programa⟹program
+# ── capítulo 1 ──
+"Hola, mundo\n"⟹"Hello, world\n"
+"Hola, mundo"⟹"Hello, world"
+"Algo ha ido mal\n"⟹"Something went wrong\n"
+"Hola\n"⟹"Hello\n"
+[01] "Hola"⟹"Hello"
+"Hola, soy\nTony\n"⟹"Hello, I'm\nTony\n"
+# ── capítulo 2 ──
+edad⟹age
+"Tengo %d años\n"⟹"I'm %d years old\n"
+"El año que viene, %d\n"⟹"Next year, %d\n"
+letra⟹letter
+pequeno⟹small
+poblacion⟹population
+precio⟹price
+aprobado⟹passed
+# ── capítulo 3 ──
+mal⟹wrong
+bien⟹right
+suma⟹sum
+# ── capítulo 4 ──
+nota⟹grade
+notas⟹grades
+"Sobresaliente\n"⟹"Excellent\n"
+"Notable\n"⟹"Good\n"
+"Aprobado\n"⟹"Pass\n"
+"Suspenso\n"⟹"Fail\n"
+"¡Ya!\n"⟹"Go!\n"
+capital⟹balance
+"Año %d: %.2f\n"⟹"Year %d: %.2f\n"
+"Al final: %.2f\n"⟹"At the end: %.2f\n"
+acompanado⟹accompanied
+[04] mayor⟹adult
+puede⟹can_enter
+"x vale %d\n"⟹"x is %d\n"
+dia⟹day
+"lunes\n"⟹"Monday\n"
+"martes\n"⟹"Tuesday\n"
+"miércoles\n"⟹"Wednesday\n"
+"otro día\n"⟹"another day\n"
+"grande\n"⟹"big\n"
+"primera, bien\n"⟹"first one, fine\n"
+"segunda, bien\n"⟹"second one, fine\n"
+"¡Matrícula!\n"⟹"Honors!\n"
+"par\n"⟹"even\n"
+"impar\n"⟹"odd\n"
+vueltas⟹passes
+"· %d vueltas\n"⟹"· %d passes\n"
+"hola\n"⟹"hello\n"
+"hola otra vez\n"⟹"hello again\n"
+# ── capítulo 5 ──
+media⟹average
+duplica⟹double_it
+maximo⟹maximum
+maximo3⟹maximum3
+cuadrado⟹square
+sin_final⟹no_end
+cubo⟹cube
+cambia⟹change
+es_par⟹is_even
+signo⟹sign
+potencia⟹power
+llamadas⟹calls
+# ── capítulo 6 ──
+intercambia⟹swap
+divide⟹divide
+cociente⟹quotient
+resto⟹remainder
+"Antes\n"⟹"Before\n"
+"Después\n"⟹"After\n"
+mala⟹bad
+incrementa⟹increment
+pon_a_cero⟹set_to_zero
+apunta⟹point_to
+destino⟹target
+# ── capítulo 7 ──
+"Media: %.1f\n"⟹"Average: %.1f\n"
+secreto⟹secret
+"Fin\n"⟹"End\n"
+dobla⟹double_all
+precios⟹prices
+# ── capítulo 8 ──
+[08] "Hola"⟹"Home"
+[08] "hola"⟹"home"
+[08e] "Hola"⟹"Hello"
+longitud⟹length
+ciudad⟹city
+"Vic"⟹"Rio"
+corto⟹tiny
+"Recortado: %s (hacían falta %d)\n"⟹"Cut short: %s (%d needed)\n"
+"año"⟹"Zoë"
+"Sol"⟹"Sun"
+vocales⟹vowels
+"murcielago"⟹"education"
+mayusculas⟹uppercase
+"alfa"⟹"alpha"
+saludo⟹greeting
+nombre⟹name
+letras⟹letters
+"Mañana, café"⟹"Piñata, café"
+# ── capítulo 9 ──
+alumno⟹student
+Alumno⟹Student
+"%s, %d años: %.2f\n"⟹"%s, age %d: %.2f\n"
+sube_copia⟹raise_copy
+sube⟹raise_grade
+desordenada⟹untidy
+ordenada⟹tidy
+inicial⟹initial
+grupo⟹group
+clase⟹students
+mejor⟹best
+punto⟹point
+"iguales\n"⟹"equal\n"
+numero⟹number
+distancia⟹distance
+distancia2⟹distance2
+cumple⟹birthday
+cumple_copia⟹birthday_copy
+caja⟹box
+LUNES⟹MONDAY
+MARTES⟹TUESDAY
+MIERCOLES⟹WEDNESDAY
+JUEVES⟹THURSDAY
+VIERNES⟹FRIDAY
+// sin sqrt: el cuadrado de la distancia, que se compila sin -lm⟹// without sqrt: the square of the distance, which compiles without -lm
+# ── capítulo 10 ──
+cuadrados⟹squares
+"¿Cuántos? "⟹"How many? "
+"El último es %d\n"⟹"The last one is %d\n"
+otro⟹other
+[10] nuevo⟹bigger
+saluda⟹greet
+texto⟹text
+"Hola, %s"⟹"Hello, %s"
+"Liberado una vez\n"⟹"Freed once\n"
+"Liberado dos veces\n"⟹"Freed twice\n"
+copia⟹copy
+"sin problemas\n"⟹"no problem\n"
+[09] campos⟹fields
+[09] hoy⟹today
+[09] dos⟹two
+[09] uno⟹one
+[09e] Sol⟹Sun
+$código de salida⟹exit code
+$Ficha⟹Card
+$elemento⟹element
+$listo⟹done

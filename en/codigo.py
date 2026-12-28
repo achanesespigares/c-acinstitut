@@ -1,0 +1,97 @@
+"""codigo.py · traduce los programas del libro (los de los capítulos, las comprobaciones y los de lab/avisos) con nombres.txt.
+
+Solo cambia los nombres, los textos entre comillas y los comentarios: ni una instrucción ni una línea. Así cada programa inglés
+es el español con otros nombres, y se puede comprobar (en/comprobaciones/bloques.py).
+
+    python3 en/codigo.py ARCHIVO [CAPITULO]     escribe la traducción de un .c o de un .ordenes
+    from codigo import traduce, ordenes         traduce(c, "07", avisa=lista)
+"""
+import re
+import sys
+from pathlib import Path
+
+EN = Path(__file__).resolve().parent
+TROZO = re.compile(r"(?P<com>//[^\n]*|/\*.*?\*/)|(?P<cad>\"(?:[^\"\\\n]|\\.)*\")|(?P<car>'(?:[^'\\\n]|\\.)+')"
+                   r"|(?P<num>\.?\d(?:[\w.]|'(?=\d))*)|(?P<nom>[^\W\d]\w*)|(?P<otro>.)", re.S)
+CONOCIDOS = set((EN / "comprobaciones" / "no-se-traducen.txt").read_text(encoding="utf-8").split()) if (EN / "comprobaciones" / "no-se-traducen.txt").exists() else set()
+
+
+def lee():
+    comunes, propios = {}, {}
+    for n, l in enumerate((EN / "nombres.txt").read_text(encoding="utf-8").splitlines(), 1):
+        if not l.strip() or l.startswith("# "):
+            continue
+        if l.count("⟹") != 1:
+            raise SystemExit(f"nombres.txt:{n}: hace falta un «⟹» y solo uno")
+        a, b = l.split("⟹")
+        m = re.match(r"\[(\w+(?:,\w+)*)\] (.*)", a, re.S)
+        for c in m.group(1).split(",") if m else [None]:
+            d = comunes if c is None else propios.setdefault(c, {})
+            k = m.group(2) if m else a
+            if k in d:
+                raise SystemExit(f"nombres.txt:{n}: «{k}» está dos veces")
+            d[k] = b
+    return comunes, propios
+
+
+COMUNES, PROPIOS = lee()
+
+
+def tabla(capitulo):
+    """capitulo: «08», o «08e» en una comprobación (08-cadenas-e.c): lo de su capítulo y, encima, lo suyo."""
+    c = capitulo or ""
+    return {**COMUNES, **PROPIOS.get(c[:2], {}), **PROPIOS.get(c, {})}
+
+
+def ambito(ruta):
+    """El capítulo de un programa: 08-cadenas-3 → 08; 08-cadenas-e → 08e; lab/avisos → AV."""
+    r = Path(ruta)
+    if r.parent.name == "avisos":
+        return "AV" + r.stem[:2]
+    m = re.match(r"(\d\d)-.*-([a-z]\d*)$", r.stem)
+    return m.group(1) + m.group(2) if m else r.stem[:2] if r.stem[:2].isdigit() else None
+
+
+def traduce(t, capitulo=None, avisa=None):
+    tab = tabla(capitulo)
+
+    def cambia(m):
+        s, g = m.group(), m.lastgroup
+        if g in ("cad", "com", "car", "nom"):
+            if s in tab:
+                return tab[s]
+            if g == "cad" and re.fullmatch(r'"\w+\.h"', s) and s[1:-3] in tab:       # #include "punto.h"
+                return f'"{tab[s[1:-3]]}.h"'
+            if avisa is not None and s not in CONOCIDOS and (g != "car" or re.search(r"[^\x00-\x7f]", s)):
+                if g != "cad" or re.search(r"[^\W\d_]{2,}", re.sub(r"%[-+ #0-9.*]*[hlzjt]*[a-zA-Z]|\\.", " ", s)):
+                    avisa.append((g, s))
+        return s
+    return TROZO.sub(cambia, t)
+
+
+def ordenes(t, capitulo=None, avisa=None):
+    """Las órdenes de la terminal de una comprobación: las frases de la tabla que empiezan por «$» y, después, los nombres."""
+    tab = tabla(capitulo)
+    marcas = []
+    for k in sorted((k for k in tab if k.startswith("$")), key=len, reverse=True):
+        if k[1:] in t:
+            marcas.append(tab[k])
+            t = t.replace(k[1:], f"\x00{len(marcas) - 1}\x01")
+
+    def cambia(m):
+        s = m.group()
+        if s[0] in "\\\x00" or s not in tab:
+            if avisa is not None and s[0] not in "\\\x00" and s not in CONOCIDOS:
+                avisa.append(("orden", s))
+            return s
+        return tab[s]
+    t = re.sub(r"\\+[ntr\"0]|\x00\d+\x01|[^\W\d]\w*", cambia, t)
+    return re.sub(r"\x00(\d+)\x01", lambda m: marcas[int(m.group(1))], t)
+
+
+if __name__ == "__main__":
+    f, avisos = Path(sys.argv[1]), []
+    cap = sys.argv[2] if len(sys.argv) > 2 else ambito(f)
+    sys.stdout.write((ordenes if f.suffix == ".ordenes" else traduce)(f.read_text(encoding="utf-8"), cap, avisos))
+    for a in dict.fromkeys(avisos):
+        print("·", *a, file=sys.stderr)
