@@ -44,12 +44,30 @@ def tabla(capitulo):
 
 
 def ambito(ruta):
-    """El capítulo de un programa: 08-cadenas-3 → 08; 08-cadenas-e → 08e; lab/avisos → AV."""
+    """El capítulo de un programa: 08-cadenas-3 → 08-3; 08-cadenas-e → 08e; lab/avisos → AV."""
     r = Path(ruta)
     if r.parent.name == "avisos":
         return "AV" + r.stem[:2]
-    m = re.match(r"(\d\d)-.*-([a-z]\d*)$", r.stem)
-    return m.group(1) + m.group(2) if m else r.stem[:2] if r.stem[:2].isdigit() else None
+    if m := re.match(r"(\d\d)-.*-([a-z]\d*)$", r.stem):
+        return m.group(1) + m.group(2)
+    m = re.match(r"(\d\d)-.*-(\d+)$", r.stem)
+    return f"{m.group(1)}-{m.group(2)}" if m else r.stem[:2] if r.stem[:2].isdigit() else None
+
+
+BLOQUE = re.compile(r"^( *)(`{3,})([^\n]*)\n(.*?)^\1\2 *$", re.S | re.M)
+
+
+def bloques(texto, capitulo):
+    """Los bloques de C de un capítulo con su ámbito: «14-4» si es el programa de la traza 14-hash-4 (el que va justo antes de
+    su visualizador), y «14» si no."""
+    out, previo = [], None
+    for m in BLOQUE.finditer(texto):
+        if m.group(3).strip() == "c":
+            previo = [m, capitulo]
+            out.append(previo)
+        elif "anywidget" in m.group(3) and previo and (a := re.search(r'"archivo":"[^"]*?-(\d+)\.json"', m.group(4))):
+            previo[1], previo = f"{capitulo}-{a.group(1)}", None
+    return [tuple(x) for x in out]
 
 
 def traduce(t, capitulo=None, avisa=None):

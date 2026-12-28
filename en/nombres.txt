@@ -151,3 +151,119 @@ $código de salida⟹exit code
 $Ficha⟹Card
 $elemento⟹element
 $listo⟹done
+# ── capítulo 11 ──
+nodo⟹node
+valor⟹value
+sig⟹next
+nuevo⟹new_node
+lista⟹list
+libera⟹release
+imprime⟹print
+borrar⟹to_erase
+borra⟹erase
+al_principio⟹add_first
+al_final⟹add_last
+invierte⟹reverse
+previo⟹previous
+busca⟹find
+tiene_ciclo⟹has_cycle
+lento⟹slow
+rapido⟹fast
+"%d nodos, el primero vale %d\n"⟹"%d nodes, the first one is %d\n"
+"liberada\n"⟹"freed\n"
+// el bucle malo solo se ejecuta con un argumento (./asan mal): sin AddressSanitizer, lo que pase⟹// the bad loop only runs with an argument (./asan wrong): without AddressSanitizer, what happens
+// depende de lo que glibc escriba en el nodo liberado, y no se puede comprobar⟹// depends on what glibc writes in the freed node, and it can't be checked
+# ── capítulo 12 ──
+pila⟹stack
+cima⟹top
+pareja⟹partner
+cierra⟹closer
+equilibrado⟹balanced
+cola⟹queue
+primero⟹first
+ultimo⟹last
+encola⟹enqueue
+desencola⟹dequeue
+datos⟹data
+principio⟹start
+pop_seguro⟹safe_pop
+vacia⟹clear
+calcula⟹calculate
+[12] "Hola"⟹"Home"
+# ── capítulo 13 ──
+arbol⟹tree
+izq⟹left
+der⟹right
+inserta⟹insert
+valores⟹values
+raiz⟹root
+pasos⟹steps
+"60: %d pasos\n"⟹"60: %d steps\n"
+"65: %d pasos\n"⟹"65: %d steps\n"
+en_orden⟹in_order
+[13] bien⟹good
+[13] mal⟹bad
+altura⟹height
+mezclados⟹shuffled
+esta⟹contains
+por_niveles⟹by_level
+minimo⟹minimum
+cuenta⟹count
+preorden⟹preorder
+postorden⟹postorder
+es_busqueda⟹is_search_tree
+con_hijos⟹with_children
+hijo⟹child
+// Borrar un valor: devuelve el árbol (la raíz puede cambiar)⟹// Erase a value: returns the tree (the root may change)
+// ningún hijo o uno: el hijo (o NULL) ocupa su sitio⟹// no children or one: the child (or NULL) takes its place
+// dos hijos: el mínimo de la derecha ocupa su sitio⟹// two children: the minimum on the right takes its place
+# ── capítulo 14 · las palabras están elegidas para que caigan en las mismas cubetas que en el español cuando el texto lo necesita ──
+palabras⟹words
+palabra⟹word
+"sol"⟹"sun"
+"mar"⟹"sea"
+"luna"⟹"star"
+"sal"⟹"moon"
+"rio"⟹"storm"
+"el"⟹"the"
+"y"⟹"and"
+"cielo"⟹"sky"
+"%s: %lu, cubeta %lu\n"⟹"%s: %lu, bucket %lu\n"
+CUBETAS⟹BUCKETS
+clave⟹key
+claves⟹keys
+entrada⟹entry
+tabla⟹table
+"sol: %d\n"⟹"sun: %d\n"
+"rio: %s\n"⟹"storm: %s\n"
+"está"⟹"found"
+"no está"⟹"not found"
+cubetas⟹buckets
+n_cubetas⟹n_buckets
+crece⟹grow
+nuevas⟹new_size
+"%d claves en %d cubetas\n"⟹"%d keys in %d buckets\n"
+[14-4] "mar"⟹"earth"
+"flor"⟹"sea"
+"roma"⟹"stop"
+"amor"⟹"spot"
+"mora"⟹"post"
+"ramo"⟹"tops"
+comparaciones⟹comparisons
+veces⟹times
+"roma: cubeta %lu, %d comparaciones\n"⟹"stop: bucket %lu, %d comparisons\n"
+[14-6,14g] "sol"⟹"sky"
+[14-6,14g] "sal"⟹"fire"
+"agua"⟹"star"
+"agua: %d\n"⟹"star: %d\n"
+"agua: %d, sal: %d\n"⟹"star: %d, fire: %d\n"
+"casa"⟹"boat"
+"casa: %d, en la casilla 6: %s\n"⟹"boat: %d, in slot 6: %s\n"
+BORRADO⟹DELETED
+mas_larga⟹longest
+largo⟹len
+crecimientos⟹growths
+copias⟹copies
+frase⟹phrase
+leidos⟹used
+"el sol y el mar y el cielo"⟹"the sun and the sea and the sky"
