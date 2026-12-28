@@ -314,7 +314,7 @@ int main(void) {
 
 Escribe `3 5`. En `bien`, el 30 es la raíz, con el 20 y el 40 debajo, y el 10 y el 50 en el tercer nivel. En `mal`, cada número es mayor que todos los anteriores, así que siempre va a la derecha del último: 10, 20, 30, 40, 50, una fila. En el visualizador, los nodos de `mal` tienen todos `izq` a `NULL` y su `der` lleva al siguiente. Es una lista enlazada con una flecha de más que nunca se usa.
 
-Es un árbol **degenerado**, y buscar en él cuesta tanto como en una lista. Y datos que llegan ordenados son muy normales: fechas, números de matrícula. Por eso los árboles de verdad, como los de las bases de datos, se **reequilibran** solos al insertar: giran algunos nodos para que ninguna rama se alargue demasiado.
+Es un árbol **degenerado**, y buscar en él cuesta tanto como en una lista. Y datos que llegan ordenados son muy normales: fechas, números de matrícula. Por eso los árboles de verdad se **reequilibran** solos al insertar: unos giran algunos nodos y otros, como los de las bases de datos, guardan varios valores en cada nodo y lo parten cuando se llena, para que ninguna rama se alargue demasiado.
 
 ### 5 · Mirar antes de entrar
 
@@ -499,7 +499,7 @@ Un árbol equilibrado encuentra cualquier dato en unos 20 pasos entre un millón
 :class: afondo
 7. **Borrar.** Borrar una hoja es fácil, y un nodo con un solo hijo, también: el hijo ocupa su sitio. ¿Y un nodo con dos hijos? Escribe `struct arbol *borra(struct arbol *a, int x)`, que en ese caso copie en el nodo el mínimo de su subárbol derecho y borre después ese mínimo. Pruébalo borrando el 30 del árbol del apartado 1.
 
-8. **¿Es de búsqueda?** Escribe `int es_busqueda(const struct arbol *a, int min, int max)`, que compruebe que todos los valores están entre `min` y `max` y que la regla se cumple en todos los nodos. ¿Por qué no basta con comparar cada nodo con sus dos hijos?
+8. **¿Es de búsqueda?** Escribe `int es_busqueda(const struct arbol *a, long min, long max)`, que compruebe que todos los valores están entre `min` y `max` y que la regla se cumple en todos los nodos. ¿Por qué no basta con comparar cada nodo con sus dos hijos?
 ::::
 
 ## Solucionario
@@ -509,10 +509,10 @@ Un árbol equilibrado encuentra cualquier dato en unos 20 pasos entre un millón
 3. `int cuenta(const struct arbol *a) { if (a == NULL) return 0; return 1 + cuenta(a->izq) + cuenta(a->der); }`. Con el árbol del apartado 1, 5.
 4. Preorden, el nodo antes que sus hijos: `40 20 10 30 60`. Postorden, después: `10 30 20 60 40`.
 5. 20 pasos: con 20 niveles caben 2²⁰ − 1 = 1 048 575 nodos. En uno degenerado, hasta 1 000 000.
-6. Un valor igual no es menor, así que va a la derecha. El segundo 50 queda como hijo izquierdo del primer nodo que lo supera bajando por la derecha; si nadie lo supera, al final de la rama derecha. Con el árbol del apartado 1, a la izquierda del 70. Muchos árboles prefieren no guardar repetidos: si el valor ya está, no hacen nada.
+6. Un valor igual no es menor, así que va a la derecha. El segundo 50 entra en el subárbol derecho y, como allí todos son mayores, baja por la izquierda hasta que encuentra un hueco; si a la derecha no hay nada, se queda ahí mismo. Con el árbol del apartado 1, a la izquierda del 70. Muchos árboles prefieren no guardar repetidos: si el valor ya está, no hacen nada.
 
 ::::{div}
 :class: afondo
 7. Con dos hijos, el mínimo del subárbol derecho es el siguiente en orden: si se pone en el sitio del borrado, la regla se sigue cumpliendo. Al borrar el 30 del árbol del apartado 1, su sitio lo ocupa el 40, y el recorrido en orden queda `20 40 50 70`. La solución completa, comprobada, está en [`comprobaciones/13-arboles-g.c`](https://github.com/achanesespigares/c-acinstitut/blob/main/comprobaciones/13-arboles-g.c), en el repositorio del libro.
-8. `int es_busqueda(const struct arbol *a, int min, int max) { if (a == NULL) return 1; if (a->valor < min || a->valor > max) return 0; return es_busqueda(a->izq, min, a->valor - 1) && es_busqueda(a->der, a->valor, max); }`, y se llama con `INT_MIN` e `INT_MAX`, de `<limits.h>`. Comparar con los hijos no basta: en un árbol con raíz 50, un 30 a su izquierda y un 60 a la derecha del 30, cada nodo cumple con sus hijos, pero el 60 está a la izquierda del 50.
+8. `int es_busqueda(const struct arbol *a, long min, long max) { if (a == NULL) return 1; if (a->valor < min || a->valor > max) return 0; return es_busqueda(a->izq, min, a->valor - 1L) && es_busqueda(a->der, a->valor, max); }`, y se llama con `INT_MIN` e `INT_MAX`, de `<limits.h>`. Los límites son `long` para que la resta no se desborde si un valor es `INT_MIN`. Comparar con los hijos no basta: en un árbol con raíz 50, un 30 a su izquierda y un 60 a la derecha del 30, cada nodo cumple con sus hijos, pero el 60 está a la izquierda del 50.
 ::::

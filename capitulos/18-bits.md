@@ -116,7 +116,7 @@ int main(void) {
 
 `3` es `11`. `x << 1` corre los bits un sitio a la izquierda y entra un 0 por la derecha: `110`, que es 6. `x << 3` los corre tres sitios más: `110000`, 48. Cada sitio a la izquierda multiplica por 2. `x >> 2` los corre dos sitios a la derecha, y los dos de la derecha se pierden: `1100`, 12, que es 48 entre 4.
 
-Con un negativo, `>>` tiene un problema: ¿qué entra por la izquierda? El estándar de C deja que lo decida cada compilador. GCC copia el bit de signo, así que `-8 >> 1` da −4, como dividir entre 2. Y correr un número tantos sitios como bits tiene, o más, no está permitido: `x << 32` con un `unsigned int` de 32 bits es **comportamiento indefinido**, el tema del capítulo 19.
+Con un negativo, `>>` tiene un problema: ¿qué entra por la izquierda? El estándar de C deja que lo decida cada compilador. GCC copia el bit de signo, así que `-8 >> 1` da −4, que también es −8 dividido entre 2 (con un impar, `>>` redondea hacia abajo y `/`, hacia el cero). Y correr un número tantos sitios como bits tiene, o más, no está permitido: `x << 32` con un `unsigned int` de 32 bits es **comportamiento indefinido**, el tema del capítulo 19.
 
 ### 4 · Banderas en un solo número
 
@@ -190,7 +190,7 @@ Cada pareja de cifras hexadecimales es un byte: `FF`, `88` y `00`. Para sacar el
 :class: afondo
 ### 6 · Un `float` por dentro
 
-En el capítulo 9 vimos los bytes de 1.0f a través de una `union`. Un `float` son 32 bits en tres partes, según la norma IEEE 754: el bit de más peso es el **signo**, los 8 siguientes el **exponente**, y los 23 de abajo la **mantisa**. El número vale (1 + mantisa / 2²³) · 2^(exponente − 127), con un signo menos delante si el bit de signo está a 1.
+En el capítulo 9 vimos los bytes de 1.0f a través de una `union`. Un `float` son 32 bits en tres partes, según la norma IEEE 754: el bit de más peso es el **signo**, los 8 siguientes el **exponente**, y los 23 de abajo la **mantisa**. Salvo el cero y unos pocos casos especiales, el número vale (1 + mantisa / 2²³) · 2^(exponente − 127), con un signo menos delante si el bit de signo está a 1.
 
 :::{tip} Predice
 0.1 no se puede escribir en binario con un número finito de cifras, como 1/3 en decimal. ¿Qué número guarda de verdad `0.1f`?
@@ -233,7 +233,7 @@ Para mirar los bits de un `float` se usa `memcpy` y no `*(uint32_t *) &f`: leer 
 | Escribir en binario | `0b1011` y `%b` | `0b1011` y `bin(258)`, que da `0b100000010` | `0b1011` y `{:b}`, que da `100000010` |
 | Los bytes de 258 | Con un `unsigned char *` | `(258).to_bytes(4, "little")`: `02 01 00 00` | `258i32.to_le_bytes()`: `[2, 1, 0, 0]` |
 
-Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. En Python, un entero no tiene un número fijo de bits, y los negativos se comportan como si tuvieran infinitos unos a la izquierda: `-1 & 0xFF` da 255. En Rust, `252u8 + 6` para el programa con `attempt to add with overflow` cuando se compila para depurar, que es como compila `rustc` si no se le pide optimizar. Y `struct.pack("<f", 0.1)` da en Python los mismos 4 bytes que C: `cd cc cc 3d`.
+Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. En Python, un entero no tiene un número fijo de bits, y los negativos se comportan como si tuvieran infinitos unos a la izquierda: `-1 & 0xFF` da 255. En Rust, si un `u8` vale 252 y le sumas 6, el programa se para con `attempt to add with overflow` cuando se compila para depurar, que es como compila `rustc` si no se le pide optimizar. Y `struct.pack("<f", 0.1)` da en Python los mismos 4 bytes que C: `cd cc cc 3d`.
 :::
 
 ## Conexiones

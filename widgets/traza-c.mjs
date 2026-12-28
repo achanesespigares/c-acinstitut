@@ -390,6 +390,7 @@ function dibuja(el, C, D) {
       h += esc(resto);
       if (!h.endsWith("\n")) h += "\n";
       h += '<span class="fin">' + (D.noSoportado ? "(el laboratorio se para aquí: todavía no sabe hacer " + esc(D.noSoportado.que) + ")" :
+        D.cortado ? "(el laboratorio se para aquí: el programa podría seguir)" :
         D.senal ? "(el programa se para: " + esc(D.senal.senal) + ")" : "(el programa termina con el código " + D.ejecucion.codigo_salida + ")") + "</span>";
     }
     q(".tc-term").innerHTML = h;
@@ -721,6 +722,7 @@ function dibuja(el, C, D) {
     if (i === pasos.length) {
       if (D.noSoportado) return "Hasta aquí llega el laboratorio: " + (D.noSoportado.linea ? "en la línea " + D.noSoportado.linea + " " : "") + "el programa usa " + esc(D.noSoportado.que) +
         ", que el intérprete todavía no sabe hacer. No se inventa lo que pasaría: para verlo entero, ejecútalo con GCC en la nube o en tu ordenador.";
+      if (D.hondo) return "Con " + D.hondo + " llamadas una encima de otra, el laboratorio no puede apilar más, y se para aquí. El programa de verdad tiene sitio para muchas más; si nunca dejan de apilarse, su pila se llena y el sistema lo para con la señal " + cod("SIGSEGV") + " (capítulo 5).";
       if (D.cortado) return "El laboratorio se para a los " + pasos.length + " pasos, como el visualizador de los capítulos: el programa podría seguir, pero ya no se cuenta.";
       if (D.senal && /stack smashing detected/.test(D.ejecucion.salida || ""))
         return "Al salir de " + cod(pasos[pasos.length - 1].pila[0].funcion) + ", el programa comprueba el <b>canario</b> que GCC puso detrás de sus variables, y no es el mismo: alguien ha escrito donde no debía. Escribe " + cod("*** stack smashing detected ***") + " y se aborta a sí mismo con la señal " + cod(D.senal.senal) + ".";
@@ -1048,9 +1050,9 @@ function dibuja(el, C, D) {
   function pinta() {
     const fin = compila && k === pasos.length;
     const paso = compila ? pasos[Math.min(k, pasos.length - 1)] : null;
-    // en el laboratorio, si el intérprete llega a algo que no sabe hacer: se queda en esa línea, con la memoria de entonces
-    const corta = fin && D.noSoportado;
-    pintaCodigo(!compila ? null : corta ? D.noSoportado.linea : fin ? (D.senal ? lineaSenal() : null) : paso.linea, fin && (D.senal || corta) ? "error" : null);
+    // en el laboratorio, si el intérprete llega a algo que no sabe hacer, o al máximo de pasos: se queda ahí, con la memoria de entonces
+    const corta = fin && (D.noSoportado || D.cortado);
+    pintaCodigo(!compila ? null : corta ? (D.noSoportado || paso).linea : fin ? (D.senal ? lineaSenal() : null) : paso.linea, fin && (D.senal || D.noSoportado) ? "error" : null);
     q(".tc-donde").textContent = !compila ? "no compila" : corta ? "el laboratorio se para" : fin ? (D.senal ? "se para" : "ha terminado") : "va a ejecutar la línea " + paso.linea;
     pintaTerminal(compila ? (fin ? pasos.length : k + 1) : 0, fin);
     if (fin && !D.senal && !corta) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La pila está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }

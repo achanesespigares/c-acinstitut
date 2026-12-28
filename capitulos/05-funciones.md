@@ -237,6 +237,8 @@ Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. En Rust, el último valor de u
 2. **Otra copia.** ¿Qué escribe este programa?
 
    ```c
+   #include <stdio.h>
+
    void cambia(int a) {
        a = 10;
    }

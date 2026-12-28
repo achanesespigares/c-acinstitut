@@ -204,7 +204,7 @@ int main(void) {
 
 La línea 34 hace las dos cosas de la gincana a la vez. `nuevo(20, lista->sig)` crea un nodo que apunta adonde apuntaba el 10, al 30. Y `lista->sig = …` hace que el 10 apunte al nodo nuevo. Dos flechas, y la lista es `10 20 30`.
 
-Para borrar el 20, la línea 36 guarda su dirección en `borrar`, la 37 hace que el 10 se lo salte y apunte al 30, y la 38 lo libera. Otra vez dos flechas, y ahora la lista es `10 30`. El orden importa: si la línea 38 fuera antes que la 37, `borrar->sig` se leería de un bloque ya liberado.
+Para borrar el 20, la línea 36 guarda su dirección en `borrar`, la 37 hace que el 10 se lo salte y apunte al 30, y la 38 lo libera. Esta vez basta con cambiar una flecha, y ahora la lista es `10 30`. El orden importa: si la línea 38 fuera antes que la 37, `borrar->sig` se leería de un bloque ya liberado.
 
 ### 4 · La función que no cambia la lista
 
@@ -408,13 +408,13 @@ Escribe `30 20 10`. En cada vuelta, la línea 35 guarda adónde iba el nodo, la 
 | Poner un dato delante | Un nodo nuevo y una flecha | `lista.insert(0, x)` corre todos los demás | `push_front` en `LinkedList`; `insert(0, x)` en `Vec` corre todos |
 | Liberar | Nodo a nodo, guardando el siguiente | Sola | Sola |
 
-Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. Ni Python ni Rust usan listas enlazadas por defecto: una fila seguida se recorre mucho más deprisa, porque el procesador lee la memoria por trozos seguidos. La lista enlazada gana cuando se insertan y se borran muchos datos en medio.
+Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. Ni Python ni Rust usan listas enlazadas por defecto: una fila seguida se recorre mucho más deprisa, porque el procesador lee la memoria por trozos seguidos. La lista enlazada gana cuando se insertan y se borran muchos datos en medio y ya se tiene un puntero a ese sitio.
 :::
 
 ## Conexiones
 
 - La `list` del [capítulo 22 del libro de Python](https://python.antonychanes.com/capitulos/listas-a-fondo) no es una lista enlazada: es una fila seguida de punteros que crece como el `realloc` del capítulo 10.
-- Los capítulos que vienen se construyen con nodos: una pila y una cola son listas en las que solo se toca un extremo (capítulo 12), y un árbol es un nodo con dos flechas (capítulo 13).
+- Los capítulos que vienen se construyen con nodos: una pila y una cola son listas en las que solo se tocan los extremos (capítulo 12), y un árbol es un nodo con dos flechas (capítulo 13).
 
 ## La grieta
 

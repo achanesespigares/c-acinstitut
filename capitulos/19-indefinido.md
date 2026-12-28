@@ -183,7 +183,7 @@ int main(void) {
 
 Escribe `2 1`. En el visualizador se ve por qué: la primera llamada a `siguiente` es la del segundo argumento, que recibe el 1, y la segunda llamada es la del primero, que recibe el 2. GCC en x86-64 calcula aquí los argumentos de derecha a izquierda.
 
-Esto no es indefinido, sino **sin especificar**: cada argumento se calcula entero, uno después de otro, y el estándar solo deja libre el orden. Otro compilador puede escribir `1 2`, y los dos tienen razón. El programa no debería depender de ese orden: si importa, se calculan los argumentos en dos líneas antes de la llamada.
+Esto no es indefinido, sino **sin especificar**: las dos llamadas a `siguiente` no se mezclan: se ejecuta una entera y después la otra, y el estándar solo deja libre cuál va primero. Otro compilador puede escribir `1 2`, y los dos tienen razón. El programa no debería depender de ese orden: si importa, se calculan los argumentos en dos líneas antes de la llamada.
 
 ::::{div}
 :class: afondo
@@ -228,7 +228,7 @@ Ninguna encuentra todo: un sanitizer solo ve lo que pasa en las ejecuciones que 
 | | C | Python | Rust |
 |---|---|---|---|
 | Pasarse del máximo de un entero | Indefinido con signo; con `ckd_add` se comprueba | No hay máximo: `2**31` es `2147483648` | Se para mientras se depura; `checked_add` devuelve `None` |
-| Leer fuera de un array | Indefinido: lee lo que haya | `IndexError: list index out of range` | Se para: `index out of bounds: the len is 3 but the index is 3` |
+| Leer fuera de un array | Indefinido: lee lo que haya | `IndexError: list index out of range` | No compila si el índice está a la vista; si no, se para: `index out of bounds: the len is 3 but the index is 3` |
 | Usar una variable sin valor | Indefinido; GCC avisa | No se puede: el nombre no existe hasta que se le da un valor, y da `NameError` | No compila: error `E0381` |
 | Dónde puede haber comportamiento indefinido | En cualquier parte | En ninguna, desde Python | Solo dentro de `unsafe` |
 

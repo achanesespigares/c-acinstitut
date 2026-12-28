@@ -314,7 +314,7 @@ int main(void) {
 
 It prints `3 5`. In `good`, the 30 is the root, with the 20 and the 40 below it, and the 10 and the 50 on the third level. In `bad`, each number is greater than all the previous ones, so it always goes to the right of the last one: 10, 20, 30, 40, 50, a row. In the viewer, the nodes of `bad` all have `left` set to `NULL` and their `right` leads to the next one. It is a linked list with an extra arrow that is never used.
 
-It is a **degenerate** tree, and searching it costs as much as searching a list. And data that arrives already sorted is very common: dates, student numbers. That is why real trees **rebalance** themselves when you insert: some rotate a few nodes and others, like the ones in databases, split the nodes that are full, so that no branch gets too long.
+It is a **degenerate** tree, and searching it costs as much as searching a list. And data that arrives already sorted is very common: dates, student numbers. That is why real trees **rebalance** themselves when you insert: some rotate a few nodes and others, like the ones in databases, keep several values in each node and split it when it fills up, so that no branch gets too long.
 
 ### 5 · Look before you go in
 
@@ -499,7 +499,7 @@ A balanced tree finds any value among a million in about 20 steps. It is much be
 :class: afondo
 7. **Erasing.** Erasing a leaf is easy, and so is a node with a single child: the child takes its place. And a node with two children? Write `struct tree *erase(struct tree *a, int x)`, which in that case copies the minimum of its right subtree into the node and then erases that minimum. Try it by erasing the 30 from the tree in section 1.
 
-8. **Is it a search tree?** Write `int is_search_tree(const struct tree *a, int min, int max)`, which checks that all the values are between `min` and `max` and that the rule holds at every node. Why isn't it enough to compare each node with its two children?
+8. **Is it a search tree?** Write `int is_search_tree(const struct tree *a, long min, long max)`, which checks that all the values are between `min` and `max` and that the rule holds at every node. Why isn't it enough to compare each node with its two children?
 ::::
 
 ## Answers

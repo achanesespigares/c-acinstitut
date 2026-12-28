@@ -184,7 +184,7 @@ Una curiosidad para terminar: como `a[i]` es `*(a + i)`, y la suma no depende de
 |---|---|---|---|
 | Cinco notas | `int notas[5] = {7, 8, 8, 6, 9};` | `notas = [7, 8, 8, 6, 9]` | `let notas = [7, 8, 8, 6, 9];` |
 | ¿Sabe cuántos elementos tiene? | No, al pasarlo a una función | Sí: `len(notas)` | Sí: `notas.len()` |
-| `notas[5]`, uno de más | Comportamiento indefinido | `IndexError: list index out of range` | El programa se para: `index out of bounds` |
+| `notas[5]`, uno de más | Comportamiento indefinido | `IndexError: list index out of range` | No compila: `index out of bounds`. Si el índice solo se conoce al ejecutar, el programa se para con ese mensaje |
 | ¿Todos del mismo tipo? | Sí, y seguidos en la memoria | No: una lista guarda referencias a objetos | Sí, y seguidos en la memoria |
 
 Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. Rust guarda los arrays igual que C, pero comprueba cada índice. Python ni siquiera guarda los números seguidos: su lista es una fila de referencias, cada una a un objeto en otra parte.

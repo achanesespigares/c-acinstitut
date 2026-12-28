@@ -183,7 +183,7 @@ int main(void) {
 
 It prints `2 1`. In the viewer you can see why: the first call to `next` is the one in the second argument, which gets the 1, and the second call is the one in the first argument, which gets the 2. GCC on x86-64 calculates the arguments here from right to left.
 
-This isn't undefined but **unspecified**: each call to `next` runs from start to finish, one after the other, and the standard only leaves their order open. Another compiler may print `1 2`, and both are right. The program shouldn't depend on that order: if it matters, you calculate the arguments on two lines before the call.
+This isn't undefined but **unspecified**: the two calls to `next` don't mix: one runs from start to finish and then the other, and the standard only leaves open which one goes first. Another compiler may print `1 2`, and both are right. The program shouldn't depend on that order: if it matters, you calculate the arguments on two lines before the call.
 
 ::::{div}
 :class: afondo
@@ -228,7 +228,7 @@ None of them finds everything: a sanitizer only sees what happens in the runs yo
 | | C | Python | Rust |
 |---|---|---|---|
 | Going past the maximum of an integer | Undefined if signed; with `ckd_add` you can check it | There is no maximum: `2**31` is `2147483648` | In debug mode, it stops; `checked_add` returns `None` |
-| Reading outside an array | Undefined: it reads whatever is there | `IndexError: list index out of range` | It stops: `index out of bounds: the len is 3 but the index is 3` |
+| Reading outside an array | Undefined: it reads whatever is there | `IndexError: list index out of range` | It doesn't compile if the index is in plain sight; otherwise, it stops: `index out of bounds: the len is 3 but the index is 3` |
 | Using a variable with no value | Undefined; GCC warns you | You can't: the name doesn't exist until it is given a value, and you get a `NameError` | It doesn't compile: error `E0381` |
 | Where there can be undefined behavior | Anywhere | Nowhere, in pure Python code | Only inside `unsafe` |
 

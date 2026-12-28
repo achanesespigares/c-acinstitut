@@ -291,7 +291,7 @@ El `FILE` es una ficha de la biblioteca de C, pero no es quien habla con el disc
 3. `int c, caracteres = 0, lineas = 0; while ((c = fgetc(f)) != EOF) { caracteres++; if (c == '\n') lineas++; }` da 26 caracteres y 3 líneas. `fgetc` devuelve un `int`: cualquier byte, de 0 a 255, o `EOF`, que es −1 y no es ninguno de ellos. En un `char` con signo, el byte 255 se confundiría con `EOF` y la lectura pararía antes de tiempo; en uno sin signo, `EOF` no se podría guardar y el bucle no pararía nunca.
 4. Cuenta 5. `fgets` lee como mucho 7 caracteres y el cero. «Ana 8.5↵» tiene 8, así que llega en dos trozos: `Ana 8.5` y, solo, el salto de línea. «Biel 7↵» cabe justo. «Carla 9.25↵» llega como `Carla 9` y `.25↵`. Para contar líneas de verdad, hay que mirar si cada trozo acaba en `'\n'`.
 5. `while (fgets(linea, sizeof linea, origen) != NULL) fputs(linea, copia);`, con los dos archivos abiertos y cerrados. Los dos miden 26 bytes.
-6. Sí: al volver de `main`, la biblioteca vacía y cierra los archivos abiertos, y `notas.txt` tiene sus dos líneas. En el apartado 5, el programa muere por una señal y no vuelve de `main`. Aun así, conviene cerrar cada archivo en cuanto se termina con él: hay un límite de archivos abiertos a la vez, y un error al escribir solo se ve si `fclose` lo devuelve.
+6. Sí: al volver de `main`, la biblioteca vacía y cierra los archivos abiertos, y `notas.txt` tiene sus dos líneas. En el apartado 5, el programa muere por una señal y no vuelve de `main`. Aun así, conviene cerrar cada archivo en cuanto se termina con él: hay un límite de archivos abiertos a la vez, y un error al escribir puede no verse hasta que `fclose` lo devuelve.
 
 ::::{div}
 :class: afondo

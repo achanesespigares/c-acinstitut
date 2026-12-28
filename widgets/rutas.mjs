@@ -25,7 +25,7 @@ function render({ el }) {
     const n = document.querySelectorAll(".afondo").length;
     txt.innerHTML = r === "base"
       ? "Ves la <b>ruta base</b>: " + (n ? n + (n === 1 ? " apartado «A fondo» oculto." : " apartados «A fondo» ocultos.") : "este capítulo no tiene apartados «A fondo».")
-      : "Ves el <b>libro completo</b>" + (n ? ": los " + n + " apartados «A fondo» llevan su cápsula negra." : ".");
+      : "Ves el <b>libro completo</b>" + (n ? (n === 1 ? ": el apartado «A fondo» lleva" : ": los " + n + " apartados «A fondo» llevan") + " su cápsula negra." : ".");
   };
   el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
     try { localStorage.setItem(CLAVE, b.dataset.r); } catch (e) {}

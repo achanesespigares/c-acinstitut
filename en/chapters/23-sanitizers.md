@@ -21,7 +21,7 @@ How do you find a memory error that gives no sign? What tools are there, what do
 
 There are two ways to watch all of a program's accesses to memory:
 
-- **Sanitizers** change the program when it is compiled. With `-fsanitize=address`, GCC adds a check before each read and each write: it is **AddressSanitizer** (ASan), which also looks for leaks with **LeakSanitizer**. With `-fsanitize=undefined`, it checks the operations with undefined behavior (chapter 19): it is **UndefinedBehaviorSanitizer** (UBSan). You have to compile again, but the program doesn't run much slower.
+- **Sanitizers** change the program when it is compiled. With `-fsanitize=address`, GCC adds a check before each read and each write: it is **AddressSanitizer** (ASan), which also looks for leaks with **LeakSanitizer**. With `-fsanitize=undefined`, it checks the operations with undefined behavior (chapter 19): it is **UndefinedBehaviorSanitizer** (UBSan). You have to compile again, and the program runs slower: with ASan, about half as fast (section 7).
 - **Valgrind** doesn't touch the program. It runs it on a simulated processor and looks at each instruction as it goes by. It works with the usual executable (compiled with `-g`, so that it can give the lines), but the program runs many times slower.
 
 No tool sees everything, and what gets past one is seen by the other.
@@ -238,7 +238,7 @@ The two ways can't be combined: ASan and Valgrind fight over the memory (exercis
 :class: seealso
 | | C | Python | Rust |
 |---|---|---|---|
-| Going outside an array | With no tools, nobody warns you; ASan almost always does; Valgrind does if it is on the heap | `IndexError: list index out of range`, always | *Panic* `index out of bounds`, always |
+| Going outside an array | With no tools, nobody warns you; ASan almost always does; Valgrind does if it is on the heap | `IndexError: list index out of range`, always | Always: it doesn't compile if the index is in plain sight; otherwise, *panic* `index out of bounds` |
 | Using memory that has been freed | With no tools, nobody warns you; ASan and Valgrind do | It can't happen: Python frees an object when nobody uses it anymore | It doesn't compile: `E0382` |
 | Uninitialized values | Valgrind | They don't exist: a variable with no value gives `NameError` | It doesn't compile: `E0381` |
 

@@ -265,7 +265,7 @@ Dividir un entero entre cero es, además, comportamiento indefinido. En x86-64 s
 | Contar del 1 al 3 | `for (int t = 1; t <= 3; t++)` | `for t in range(1, 4):` | `for t in 1..=3` |
 | ¿`if (x = 5)`? | Compila (con un aviso) | Error de sintaxis: propone `==` o `:=` | Error: la condición tiene que ser un `bool` |
 | ¿Un número como condición? | Sí: 0 es falso | Sí: 0 es falso | No: solo `true` o `false` |
-| Dividir un entero entre 0 | Comportamiento indefinido (`SIGFPE` en x86-64) | `ZeroDivisionError` | El programa se para: `attempt to divide by zero` |
+| Dividir un entero entre 0 | Comportamiento indefinido (`SIGFPE` en x86-64) | `ZeroDivisionError` | El programa se para: `attempt to divide by zero`. Si el compilador ve el cero, ni siquiera compila |
 
 Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. Python marca los bloques con la sangría, y C y Rust, con llaves. Rust no deja usar un número como condición, y así el error del apartado 5 no puede ni compilar.
 :::

@@ -359,7 +359,7 @@ Las casillas por encima de `n` se quedan con valores viejos, como el 2 en `pila[
 
 `isdigit`, de `<ctype.h>`, dice si un carácter es una cifra, y `*s - '0'` la convierte en su valor: los códigos de `'0'` a `'9'` van seguidos, así que `'3' - '0'` es 3. El `(unsigned char)` evita un fallo con los bytes de más de 127, como los de la `ñ` del capítulo 8.
 
-Los compiladores hacen lo mismo con las expresiones de un programa: las pasan a este orden y las calculan con una pila. Y el propio programa, al ejecutarse, guarda sus llamadas en otra: la pila del capítulo 5, en la que la última función llamada es la primera que vuelve.
+Python hace lo mismo con las expresiones de un programa: las pasa a este orden y las calcula con una pila. Y cualquier programa, al ejecutarse, guarda sus llamadas en otra: la pila del capítulo 5, en la que la última función llamada es la primera que vuelve.
 ::::
 
 :::{admonition} La misma idea en tres lenguajes

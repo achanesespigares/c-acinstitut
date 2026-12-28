@@ -36,8 +36,8 @@ El enlace que hay debajo del editor del laboratorio lo abre con tu programa, con
 
 Para trabajar como en el libro, con gdb, Valgrind y los sanitizers, instala GCC 15 en tu ordenador.
 
-- **Ubuntu 26.04**: `sudo apt install gcc-15 gdb`.
-- **Ubuntu 24.04**: GCC 15 está en el PPA de las herramientas de Ubuntu, el mismo que usa la comprobación del libro. Escribe `sudo add-apt-repository ppa:ubuntu-toolchain-r/test`, luego `sudo apt update` y por último `sudo apt install gcc-15 gdb`.
+- **Ubuntu 26.04**: `sudo apt install gcc-15 gdb valgrind`.
+- **Ubuntu 24.04**: GCC 15 está en el PPA de las herramientas de Ubuntu, el mismo que usa la comprobación del libro. Escribe `sudo add-apt-repository ppa:ubuntu-toolchain-r/test`, luego `sudo apt update` y por último `sudo apt install gcc-15 gdb valgrind`.
 - **macOS**: con [Homebrew](https://brew.sh), `brew install gcc@15`. La orden es `gcc-15`, porque `gcc` a secas, en un Mac, es otro compilador.
 - **Windows**: instala WSL, Linux dentro de Windows. Escribe `wsl --install` en PowerShell, abierto como administrador, y luego sigue los pasos de Ubuntu dentro de WSL.
 

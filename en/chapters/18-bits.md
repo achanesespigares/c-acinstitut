@@ -233,7 +233,7 @@ To look at the bits of a `float` you use `memcpy` and not `*(uint32_t *) &f`: re
 | Writing in binary | `0b1011` and `%b` | `0b1011` and `bin(258)`, which gives `0b100000010` | `0b1011` and `{:b}`, which gives `100000010` |
 | The bytes of 258 | With an `unsigned char *` | `(258).to_bytes(4, "little")`: `02 01 00 00` | `258i32.to_le_bytes()`: `[2, 1, 0, 0]` |
 
-Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, an integer doesn't have a fixed number of bits, and negative numbers behave as if they had infinitely many 1s on the left: `-1 & 0xFF` gives 255. In Rust, adding 6 to a `u8` that is 252 stops the program with `attempt to add with overflow` when it is compiled for debugging, which is how `rustc` compiles if you don't ask it to optimize. And `struct.pack("<f", 0.1)` gives, in Python, the same 4 bytes as C: `cd cc cc 3d`.
+Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, an integer doesn't have a fixed number of bits, and negative numbers behave as if they had infinitely many 1s on the left: `-1 & 0xFF` gives 255. In Rust, if a `u8` is 252 and you add 6 to it, the program stops with `attempt to add with overflow` when it is compiled for debugging, which is how `rustc` compiles if you don't ask it to optimize. And `struct.pack("<f", 0.1)` gives, in Python, the same 4 bytes as C: `cd cc cc 3d`.
 :::
 
 ## Connections

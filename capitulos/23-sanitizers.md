@@ -21,7 +21,7 @@ En el capítulo 22, gdb encontró quién había borrado `total`, pero solo porqu
 
 Hay dos maneras de vigilar todos los accesos a la memoria de un programa:
 
-- **Los sanitizers** cambian el programa al compilarlo. Con `-fsanitize=address`, GCC añade una comprobación antes de cada lectura y cada escritura: es **AddressSanitizer** (ASan), que también busca fugas con **LeakSanitizer**. Con `-fsanitize=undefined`, comprueba las operaciones con comportamiento indefinido (capítulo 19): es **UndefinedBehaviorSanitizer** (UBSan). Hay que volver a compilar, pero el programa va casi a la misma velocidad.
+- **Los sanitizers** cambian el programa al compilarlo. Con `-fsanitize=address`, GCC añade una comprobación antes de cada lectura y cada escritura: es **AddressSanitizer** (ASan), que también busca fugas con **LeakSanitizer**. Con `-fsanitize=undefined`, comprueba las operaciones con comportamiento indefinido (capítulo 19): es **UndefinedBehaviorSanitizer** (UBSan). Hay que volver a compilar, y el programa va más lento: con ASan, unas dos veces (apartado 7).
 - **Valgrind** no toca el programa. Lo ejecuta en un procesador simulado y mira cada instrucción mientras pasa. Sirve con el ejecutable de siempre (compilado con `-g`, para que diga las líneas), pero el programa va muchas veces más lento.
 
 Ninguna herramienta lo ve todo, y lo que se le escapa a una lo ve la otra.
@@ -195,7 +195,7 @@ int main(void) {
 {"archivo":"datos/vigilancia/23-sanitizers-5.json","config":{"etiqueta":"fugas","idea":"Una fuga no se nota mientras el programa va: se ve al final. LeakSanitizer y Valgrind cuentan los bloques que nadie liberó y dicen dónde se reservaron.","titulo":"Siete bytes perdidos","ejecuciones":["sin","asan","valgrind"],"notas":{"asan":"7 bytes: <code>adiós</code> son 6 (la <code>ó</code> ocupa 2 en UTF-8, capítulo 8) más el 0 del final. La pila de la reserva dice el camino: <code>malloc</code>, llamado desde <code>copia</code> en la línea 6, llamada desde <code>main</code> en la línea 15.","valgrind":"Valgrind termina con el código del programa, 0, aunque haya encontrado la fuga: para que falle, hay que pedirlo con <code>--error-exitcode</code>."}}}
 ```
 
-Las fugas no se notan mientras el programa va. Al terminar, LeakSanitizer, que viene con ASan, busca los bloques que siguen reservados y a los que ya no señala nadie: `Direct leak of 7 byte(s) in 1 object(s)`, reservados en la línea 6 de `copia`, llamada desde la línea 15. Por eso el programa termina con el código 1 aunque haya escrito bien. Valgrind cuenta lo mismo: `7 bytes in 1 blocks are definitely lost`, con el mismo camino.
+Las fugas no se notan mientras el programa va. Al terminar, LeakSanitizer, que viene con ASan, busca los bloques que siguen reservados y a los que ya no señala nadie: `Direct leak of 7 byte(s) in 1 object(s)`, reservados en la línea 6 de `copia`, llamada desde la línea 15. Por eso el programa termina con el código 1 aunque haya escrito bien. Valgrind, con `--leak-check=full`, cuenta lo mismo, con el mismo camino: `7 bytes in 1 blocks are definitely lost`.
 
 ::::{div}
 :class: afondo
@@ -238,7 +238,7 @@ Las dos maneras no se pueden juntar: ASan y Valgrind se pelean por la memoria (e
 :class: seealso
 | | C | Python | Rust |
 |---|---|---|---|
-| Salirse de un array | Sin herramientas, nadie avisa; ASan, siempre; Valgrind, si es del montón | `IndexError: list index out of range`, siempre | *Panic* `index out of bounds`, siempre |
+| Salirse de un array | Sin herramientas, nadie avisa; ASan, casi siempre; Valgrind, si es del montón | `IndexError: list index out of range`, siempre | Siempre: no compila si el índice está a la vista; si no, *panic* `index out of bounds` |
 | Usar memoria ya liberada | Sin herramientas, nadie avisa; ASan y Valgrind | No puede pasar: Python libera un objeto cuando ya no lo usa nadie | No compila: `E0382` |
 | Valores sin inicializar | Valgrind | No existen: una variable sin valor da `NameError` | No compila: `E0381` |
 
@@ -247,7 +247,7 @@ Comprobado con Python 3.13 y Rust 1.97. En Rust se puede escribir código sin es
 
 ## Conexiones
 
-- Los capítulos 7, 10, 14 y 19 usaron ASan, LeakSanitizer y UBSan de pasada. Aquí se ve qué es cada una y qué se le escapa.
+- Los capítulos 7, 10, 14 y 19, entre otros, usaron ASan, LeakSanitizer y UBSan de pasada. Aquí se ve qué es cada una y qué se le escapa.
 - El capítulo 27 escribe un `malloc` propio. ASan y Valgrind traen cada uno su `malloc`, el que sale en sus informes (`asan_malloc_linux.cpp`, `vgpreload_memcheck`): así saben dónde empieza y acaba cada bloque. Con un `malloc` propio, ese truco ya no sirve.
 
 ## La grieta
@@ -280,7 +280,7 @@ ASan, UBSan y Valgrind solo ven lo que pasa en la ejecución que vigilan. Si un 
 1. Sin nada, el canario del capítulo 7 lo descubre al salir de `main`: `*** stack smashing detected ***`, y el programa muere con `SIGABRT`. Con ASan, se para antes, en la escritura: `stack-buffer-overflow` en la línea 6, `WRITE of size 4`. Con Valgrind, nada nuevo: no comprueba los arrays de la pila, y sale el mismo `stack smashing detected` que sin nada.
 2. glibc lo descubre sola: `free(): double free detected in tcache 2`, y `SIGABRT` (capítulo 10). ASan dice `attempting double-free`, en la línea del segundo `free`, con dónde se liberó la primera vez y dónde se reservó. Valgrind, `Invalid free() / delete / delete[] / realloc()`, con la misma historia.
 3. Ya no busca fugas: escribe `hola adiós` y termina con el código 0, sin ningún informe. Las herramientas se pueden ajustar con variables de entorno, sin volver a compilar.
-4. ASan: `heap-buffer-overflow`, `WRITE of size 5`, `0 bytes after 4-byte region`, dentro de `strcpy`, llamada desde la línea 9. `strcpy` copia los 4 caracteres de `hola` y el 0 del final, 5 bytes, en un bloque de 4: el 0 se queda fuera (capítulo 8). Valgrind avisa de una escritura de 1 byte (`Invalid write of size 1`), justo después del bloque, y después de lecturas de 1 byte en `strlen`, cuando `printf` busca el final de la cadena (GCC lo ha cambiado por `puts`, capítulo 21).
+4. ASan: `heap-buffer-overflow`, `WRITE of size 5`, `0 bytes after 4-byte region`, dentro de `strcpy`, llamada desde la línea 9. `strcpy` copia los 4 caracteres de `hola` y el 0 del final, 5 bytes, en un bloque de 4: el 0 se queda fuera (capítulo 8). Valgrind avisa de una escritura de 1 byte (`Invalid write of size 1`), justo después del bloque, y, después, de una lectura de 1 byte en `strlen`, cuando `printf` busca el final de la cadena (GCC lo ha cambiado por `puts`, capítulo 21).
 5. `ERROR SUMMARY: 0 errors from 0 contexts`, y `suma correcta`, ahora sin casualidad. GCC no conoce `-fsanitize=memory`: `unrecognized argument to '-fsanitize=' option: 'memory'`. MemorySanitizer es de Clang.
 6. UBSan para en el primer error: solo escribe el aviso de la línea 6, y el programa termina con el código 1, sin escribir nada más.
 

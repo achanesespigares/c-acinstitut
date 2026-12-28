@@ -394,7 +394,7 @@ An allocator of your own is responsible for its own mistakes. You can tell ASan 
 ### 5 · Testing the allocator
 
 :::{tip} Predict
-The tests check that the blocks are aligned, that they don't overlap, that what is freed is reused and that everything joins up again. Which lines will be left without running?
+The tests check that the blocks are aligned, that they don't overlap, that what is freed is reused and that every unit is back at the end. Which lines will be left without running?
 :::
 
 ```c
@@ -520,7 +520,7 @@ int main(void) {
 
 A `malloc` makes few promises, but it has to keep them all. The block is aligned to 16, `alignof(max_align_t)`. Two live blocks don't overlap. What is freed is used again. If there is no room, it returns `NULL`. And `my_realloc` keeps what was in the block: if the new block fits in the old one, it leaves it where it is; if not, it allocates another one, copies and frees the old one.
 
-There are two tests that look inside. `count_free` adds up the chunks in the list, and at the end, with everything freed, they have to be the 16 units: if `my_free` didn't join properly, the sum would still be right, and these tests wouldn't notice. It would take one more, asking for a big block at the end: `CHECK(my_malloc(240) != NULL)`. And to check that `c` lands where `a` was, the address is stored beforehand as a number, in `where`: after `my_free(a)`, the value of `a` can no longer be used, not even to compare it.
+There are two tests that look inside. `count_free` adds up the chunks in the list, and at the end, with everything freed, they have to be the 16 units: if `my_free` didn't join the chunks, the sum would come out the same, and these tests wouldn't notice. It would take one more, asking for a big block at the end: `CHECK(my_malloc(240) != NULL)`. And to check that `c` lands where `a` was, the address is stored beforehand as a number, in `where`: after `my_free(a)`, the value of `a` can no longer be used, not even to compare it.
 
 They all pass, with ASan and UBSan too, which don't have much to watch here: everything happens inside `heap`. gcov says that three lines are left without running: line 87, which is only used when a test fails, and two cases that no test has visited, lines 55 and 62 (exercise 6).
 
@@ -708,7 +708,7 @@ The book ends here, but something is still missing, and it is missing from all o
    ```
 
    The check goes right after the `while` loop. The second condition finds a block that had already been joined with the chunk in front.
-5. `my_calloc(SIZE_MAX / 2, 4)` returns `NULL`: `ckd_mul` says that the product doesn't fit in `size_t`. Without that check, the multiplication would wrap around to 18,446,744,073,709,551,612. When `my_malloc` rounded that up, it would wrap around again and hand out a single unit, just the header, and `memset` would kill the program.
+5. `my_calloc(SIZE_MAX / 2, 4)` returns `NULL`: `ckd_mul` says that the product doesn't fit in `size_t`. Without that check, the multiplication would wrap around to 18,446,744,073,709,551,612. When `my_malloc` rounded that up, its calculation would wrap around again and give a single unit, just the header. Then `memset` would write outside the heap, and the program would stop with `SIGSEGV`.
 
    ```c
    void *my_calloc(size_t n, size_t size) {

@@ -35,6 +35,8 @@ No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
 (no se ha creado el programa)⟹(the program has not been created)
 </span>./programa\n⟹</span>./program\n
 "(el laboratorio se para aquí: todavía no sabe hacer "⟹"(the lab stops here because it can't do this yet: "
+"Con " + D.hondo + " llamadas una encima de otra, el laboratorio no puede apilar más, y se para aquí. El programa de verdad tiene sitio para muchas más; si nunca dejan de apilarse, su pila se llena y el sistema lo para con la señal " + cod("SIGSEGV") + " (capítulo 5)."⟹"With " + D.hondo + " calls on top of one another, the lab can’t stack any more, and it stops here. The real program has room for many more; if they never stop piling up, its stack fills up and the system stops it with the signal " + cod("SIGSEGV") + " (chapter 5)."
+"(el laboratorio se para aquí: el programa podría seguir)"⟹"(the lab stops here: the program could go on)"
 "(el programa se para: "⟹"(the program stops: "
 "(el programa termina con el código "⟹"(the program ends with code "
 "descriptor"⟹"descriptor"

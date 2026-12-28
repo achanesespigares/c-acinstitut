@@ -33,12 +33,12 @@ void release(struct tree *a) {
     free(a);
 }
 
-int is_search_tree(const struct tree *a, int min, int max) {
+int is_search_tree(const struct tree *a, long min, long max) {
     if (a == NULL)
         return 1;
     if (a->value < min || a->value > max)
         return 0;
-    return is_search_tree(a->left, min, a->value - 1) && is_search_tree(a->right, a->value, max);
+    return is_search_tree(a->left, min, a->value - 1L) && is_search_tree(a->right, a->value, max);
 }
 
 int main(void) {
@@ -50,6 +50,9 @@ int main(void) {
     root->left->right->value = 60;
     int with_children = root->left->value < root->value && root->left->right->value > root->left->value;
     printf("%d %d\n", with_children, is_search_tree(root, INT_MIN, INT_MAX));
+    root->value = INT_MIN;
+    root->left->value = 5;
+    printf("%d\n", is_search_tree(root, INT_MIN, INT_MAX));
     release(root);
     return 0;
 }

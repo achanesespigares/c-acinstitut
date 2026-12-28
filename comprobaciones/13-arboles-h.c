@@ -33,12 +33,12 @@ void libera(struct arbol *a) {
     free(a);
 }
 
-int es_busqueda(const struct arbol *a, int min, int max) {
+int es_busqueda(const struct arbol *a, long min, long max) {
     if (a == NULL)
         return 1;
     if (a->valor < min || a->valor > max)
         return 0;
-    return es_busqueda(a->izq, min, a->valor - 1) && es_busqueda(a->der, a->valor, max);
+    return es_busqueda(a->izq, min, a->valor - 1L) && es_busqueda(a->der, a->valor, max);
 }
 
 int main(void) {
@@ -50,6 +50,9 @@ int main(void) {
     raiz->izq->der->valor = 60;
     int con_hijos = raiz->izq->valor < raiz->valor && raiz->izq->der->valor > raiz->izq->valor;
     printf("%d %d\n", con_hijos, es_busqueda(raiz, INT_MIN, INT_MAX));
+    raiz->valor = INT_MIN;
+    raiz->izq->valor = 5;
+    printf("%d\n", es_busqueda(raiz, INT_MIN, INT_MAX));
     libera(raiz);
     return 0;
 }

@@ -3,52 +3,28 @@
 00-how-to-read.md | texto | Se dice que lo que GitHub vuelve a comprobar en cada cambio es la edición original, en español.
 01-compiling.md | texto | La receta del ejemplo está escrita en inglés (en el original, en español). El laboratorio explica los mensajes de GCC «in plain words», no «en castellano».
 01-compiling.md | cifras | La columna del error pasa de 28 a 29: el texto de la línea tiene una letra más.
-02-variables.md | texto | Errata del original, solución 8: «se redondea al par», pero los dos vecinos son pares; decide la última cifra binaria de las 24. En la tabla, el programa en Rust ni siquiera compila si el compilador ve el desbordamiento.
-02-variables.md | cifras | «4.300 millones» → «4.3 billion»; y las 24 cifras y el 0 de esa solución.
+02-variables.md | cifras | «4.300 millones» → «4.3 billion».
 03-expressions.md | texto | Se dice que las notas van de cero a diez, como en España.
 04-deciding-and-repeating.md | texto | Lo mismo con las notas: de cero a diez, y cinco es aprobado.
-04-deciding-and-repeating.md | texto | En la tabla, el programa en Rust ni siquiera compila si el compilador ve que se divide entre 0.
 05-functions.md | texto | Lo que comprueban los servidores de GitHub es la edición original, en español.
-05-functions.md | texto | Errata del original, ejercicio 2: al programa le falta «#include <stdio.h>» y con GCC 15 no compila. En inglés se dice en el enunciado que lo lleva.
 06-pointers.md | texto | La dirección del ejemplo es «12 Main Street».
-07-arrays.md | texto | Errata del original, en la tabla: en Rust, «notas[5]» con el índice a la vista no compila; solo se para al ejecutarlo si el índice no se conoce antes.
 08-strings.md | texto | «Hola» → «Home» (cuatro letras), «Vic» → «Rio», «año» → «Zoë» (tres letras y cuatro bytes), «murciélago» → «education» (tiene las cinco vocales), «Mañana, café» → «Piñata, café».
 08-strings.md | cifras | Los bytes de las letras son los de las palabras nuevas.
-08-strings.md | texto | Erratas del original: en la tabla, en Python el texto no crece, se crea otro; en la solución 1, los bytes a cero después de «Sol» son 7 contando el suyo; en la pista del ejercicio 3, las mayúsculas están 32 posiciones más acá, no más allá.
-09-struct.md | texto | Se añade que la unión puede llevar relleno: con un char de 5 y un int mide 8.
-10-malloc.md | texto | Errata del original, en la tabla: en Rust también se pierde memoria sin Box::leak, con dos Rc que se apuntan entre sí.
-11-linked-lists.md | texto | Errata del original, apartado 3: dice que borrar cambia «otra vez dos flechas», y es una. En inglés, una.
-11-linked-lists.md | texto | La lista enlazada solo gana al insertar en medio si ya se tiene un puntero a ese sitio; una cola se toca por los dos extremos, no por uno.
-12-stacks-and-queues.md | texto | Errata del original, apartado 6: GCC calcula las expresiones con registros, no con una pila; quien lo hace con una pila es Python.
-13-trees.md | texto | Errata del original, solución 6: el nodo que sustituye al borrado es el más a la izquierda del subárbol derecho, no siempre un hijo directo. En inglés se dice así.
-13-trees.md | texto | Erratas del original: los árboles de las bases de datos no giran nodos, parten los que están llenos (apartado 4); en la solución 8, con un INT_MIN la resta desborda y la función acepta un árbol que no vale: en inglés, los límites son long.
 14-hash-tables.md | texto | Las palabras del ejemplo son otras (the, sun, and, sea, sky; star, moon, storm; spot, stop, post, tops; sky, fire, star, boat), elegidas para que choquen y se repartan como las del original.
 14-hash-tables.md | cifras | Con otras palabras, los números del hash y las cubetas son otros. Todos salen de los programas.
 15-qsort.md | texto | El campo «veces» se llama count.
-15-qsort.md | texto | Erratas del original: en el apartado 2 cambian de sitio los valores, no las casillas, y solo durante las primeras preguntas; en la tabla, el Ordering lo devuelve la función que se le da a sort_by, no sort_by.
-16-files.md | texto | Errata del original, solución 6: un error al escribir no solo se ve en fclose; también lo pueden devolver fprintf y fflush.
 17-executable.md | cifras | Los textos del programa miden otra cosa («one», «two», «three»), y con ellos los bytes que se cuentan.
-17-executable.md | texto | Erratas del original: un global sin valor inicial sí se puede declarar dos veces (solución 7); las cuatro llamadas de strace son las de openat, write y close, no todas (apartado 7); son 4 MB más, no casi (solución 6); el proyecto del capítulo 27 no lleva .h (Conexiones). El montón empieza justo detrás solo dentro de gdb.
-18-bits.md | cifras | El −8 dividido entre 2 se escribe con cifras.
-18-bits.md | texto | Erratas del original: «252u8 + 6» escrito así no compila en Rust; la fórmula del float no vale para el cero ni para los valores especiales. Se añade que >> y / no redondean igual los negativos impares.
-19-undefined-behavior.md | texto | Errata del original, apartado 5: lo que no se mezcla son las llamadas; «printf("%d %d", i++, i++)» es indefinido, no solo sin especificar.
 20-stack-and-heap.md | cifras | «de 8 en 8 bytes» → «8 bytes at a time»: una cifra menos.
-20-stack-and-heap.md | texto | Erratas del original: quien cambia rbp es leave, no ret (apartado 3); las direcciones de vuelta llevan a la línea siguiente a la de cada llamada; el 0 de «a» también está mezclado, y la marca al azar solo está mientras el bloque está libre (apartado 6). Se dice que es la glibc 2.39.
 21-optimizer.md | cifras | «de 2 en 2» → «goes up by 2»: una cifra menos.
-21-optimizer.md | texto | Errata del original, apartado 2: lo que queda en una instrucción es la suma, no la función, que tiene tres.
 23-sanitizers.md | texto | «hola» y «adiós» → «soup» y «purée»: cuatro letras, y cinco letras en seis bytes, para que la fuga siga siendo de 7 bytes.
 23-sanitizers.md | cifras | Los tiempos del ejercicio 8 son los del ordenador en el que se han grabado los programas en inglés.
-23-sanitizers.md | texto | Erratas del original: ASan no ve siempre que un programa se sale (si cae en otro bloque válido, calla); «casi a la misma velocidad» contradice el apartado 7 (unas dos veces más lento); en la solución 4 hay una sola lectura; el camino de la fuga solo sale con --leak-check=full.
 24-testing.md | texto | Lo que GitHub vuelve a probar en cada cambio es la edición original, en español.
 25-performance.md | texto | Los tiempos son los del ordenador en el que se han grabado los programas en inglés: por columnas tarda menos del doble que por filas, así que se dice «takes longer» y no «varias veces más».
 25-performance.md | cifras | «de 1031 en 1031» → «1031 at a time», y los tiempos de la solución 1 son los de esta grabación.
-25-performance.md | texto | Erratas del original: por columnas también se salta de página en página, así que no es la precarga lo que evita que tarde dieciséis veces más (apartado 7); en la solución 1, el mayor primo menor que 20 000 es 19 997.
 26-words.md | texto | El programa cuenta las palabras del Quijote en español, como en los otros libros de la colección que hacen el mismo proyecto; cada palabra lleva al lado lo que significa. «bien-hecho» → «well-made», «año 1605» → «year 1605». La primera frase del libro, en la traducción de John Ormsby (1885).
 26-words.md | avisos | Una nota más: por qué el texto está en español.
 26-words.md | párrafos | El de esa nota.
 26-words.md | cifras | En esa nota se cita el apartado 2.
-26-words.md | texto | Erratas del original: wc da 383 630 solo con LC_ALL=C, y 386 614 en un terminal en UTF-8 (solución 4); el 85 % de las cubetas tiene una palabra o ninguna, no casi todas (apartado 6); se copian los punteros, no las entradas, y también se libera en crece (apartado 4).
 27-your-malloc.md | texto | «hola» → «home»; «Maximiliano de la Fuentes» → «Maximilian Harcourt-Jones» (25 letras, y acaba en s, que es lo que pisa el tamaño).
 27-your-malloc.md | cifras | Los bytes de «home» son 68 6f 6d 65, y leídos como un número dan otro.
-27-your-malloc.md | texto | Erratas del original: el producto de la solución 5 da la vuelta a un número enorme, no pequeño, y lo que falla es memset; las pruebas del apartado 5 no notarían que mi_free no junta; los trozos libres están repartidos por algo más de 2 MiB, no por 16 (apartado 6).
-lab.md | texto | El original habla de trabajar con Valgrind y no lo instala; en inglés, la orden lo lleva.
+18-bits.md | cifras | «infinitos unos» → «infinitely many 1s».

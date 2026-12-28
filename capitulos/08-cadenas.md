@@ -218,7 +218,7 @@ Una curiosidad más. ¿Es `"Hola" == "Hola"`? GCC avisa de que el resultado `res
 | Un texto | `char s[] = "Hola";`, un array con un cero al final | `s = "Hola"`, un objeto que guarda su longitud | `let s = "Hola";`, un trozo de texto que guarda su longitud |
 | Longitud de `"año"` | `strlen`: 4, en bytes | `len("año")`: 3, en caracteres | `"año".len()`: 4, en bytes; `.chars().count()`: 3 |
 | Cambiar una letra | Sí, si es un array propio | No: los textos no se cambian, se crea otro | Solo en un `String` propio |
-| Copiar en un sitio pequeño | `strcpy` desborda; `snprintf` recorta | No hay sitio pequeño: el texto crece solo | No hay sitio pequeño: un `String` crece solo |
+| Copiar en un sitio pequeño | `strcpy` desborda; `snprintf` recorta | No hay sitio pequeño: se crea un texto nuevo, del tamaño que haga falta | No hay sitio pequeño: un `String` crece solo |
 
 Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. Python y Rust guardan la longitud junto al texto, en lugar de una marca al final: no hay que recorrer nada para saberla, y no hay cero que se pueda perder.
 :::
@@ -238,7 +238,7 @@ Todo lo que hemos guardado son números sueltos, o filas de números del mismo t
 
 2. **Contar vocales.** Escribe `int vocales(const char *s)`, que cuente las vocales minúsculas sin tilde de una cadena. Pruébala con `"murcielago"`.
 
-3. **Mayúsculas.** Escribe `void mayusculas(char *s)`, que cambie cada letra minúscula (de la `a` a la `z`) por su mayúscula. Pista: en ASCII están 32 posiciones más allá. Úsala con un array, no con un literal: ¿por qué?
+3. **Mayúsculas.** Escribe `void mayusculas(char *s)`, que cambie cada letra minúscula (de la `a` a la `z`) por su mayúscula. Pista: en ASCII, cada mayúscula está 32 posiciones antes que su minúscula. Úsala con un array, no con un literal: ¿por qué?
 
 4. **Comparar.** ¿Qué devuelve `strcmp("abc", "abd")`: un número negativo, cero o positivo? ¿Y `strcmp("Zeta", "alfa")`?
 
@@ -255,7 +255,7 @@ Todo lo que hemos guardado son números sueltos, o filas de números del mismo t
 
 ## Solucionario
 
-1. `sizeof(t)` es 10, lo que mide el array, y `strlen(t)` es 3. Los 6 bytes que sobran después de `Sol` se rellenan con ceros.
+1. `sizeof(t)` es 10, lo que mide el array, y `strlen(t)` es 3. Los 6 bytes que sobran después de `Sol` y su cero se rellenan también con ceros.
 2. `int vocales(const char *s) { int n = 0; for (; *s != '\0'; s++) if (*s == 'a' || *s == 'e' || *s == 'i' || *s == 'o' || *s == 'u') n++; return n; }`. `"murcielago"` tiene 5.
 3. `void mayusculas(char *s) { for (; *s != '\0'; s++) if (*s >= 'a' && *s <= 'z') *s -= 32; }`. Con `char t[] = "hola";` deja `HOLA`. Con un literal, `mayusculas("hola")`, el programa se para con `SIGSEGV`: un literal está en memoria de solo lectura.
 4. Negativo: `strcmp` compara letra a letra por su código, y en la tercera, `'c'` (99) va antes que `'d'` (100). `strcmp("Zeta", "alfa")` también es negativo: `'Z'` es el 90 y `'a'` el 97. Para `strcmp`, todas las mayúsculas van antes que todas las minúsculas.

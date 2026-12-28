@@ -266,7 +266,7 @@ It doesn't always detect it. To hunt down these mistakes, and dangling pointers,
 | Giving it back | `free(p)`, by hand | Automatic, when nobody uses the object | Automatic, when its owner goes out of scope |
 | Growing | `realloc` | `my_list.append(x)` | `v.push(x)` |
 | Using it after freeing it | It compiles, and reads whatever is there | It can't happen | It doesn't compile |
-| Forgetting to free it | A leak | It can't happen with single objects | Only if you ask for it, with `Box::leak`, or if two `Rc` point to each other |
+| Forgetting to free it | A leak | It can't happen with single objects | Only if you ask for it, with `Box::leak`, or if two `Rc`, pointers with a counter, point to each other |
 
 Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, an object that no longer has any names pointing to it is freed right then. In Rust, `drop(b)` frees the box, and using `b` afterward is error `E0382`: the compiler does the bookkeeping that in C is done by the programmer.
 :::

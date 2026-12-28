@@ -827,7 +827,7 @@ The program calls `malloc` and its companions more than 45,000 times, and it has
    }
    ```
 3. 11,151, nearly half of the 22,943 different ones. It happens in nearly any long text: many words appear only once.
-4. In a UTF-8 terminal, as nearly all are today, `wc` says 386,614, about 3,000 more than our 383,633. For `wc`, a word is everything between spaces, so it also counts the numbers and nearly 3,000 dashes that stand alone. `—dijo` (“he said”, with the dash that opens a line of dialogue) is just one word for it, and so is `contento,que`, which has no space after the comma. With `LC_ALL=C wc -w quijote.txt` it doesn't count the loose dashes, and says 383,630: very close to ours, but by chance.
+4. In a UTF-8 terminal, as nearly all are today, `wc` says 386,614, about 3,000 more than our 383,633. For `wc`, a word is everything between spaces, so it also counts the numbers and nearly 3,000 dashes that stand alone. A dash with no space, as in `—dijo` (“he said”, with the dash that opens a line of dialogue), doesn't add anything. And `contento,que`, with no space after the comma, is one word for it and two for our program. With `LC_ALL=C wc -w quijote.txt` it doesn't count the loose dashes, and says 383,630: very close to ours, but by chance.
 5. 15 times, from 1 to 32,768 buckets. Starting with 1024, it grows 5 times, up to the same 32,768.
 6. It counts one word, and `first_word` returns 63 letters `a`: `next_word` stores at most `MAX_WORD - 1` bytes and the `'\0'`, and skips the rest of the word. Both tests pass. The longest word in *Don Quixote*, `bienintencionadamente` (“with good intentions”), has 21 bytes.
 

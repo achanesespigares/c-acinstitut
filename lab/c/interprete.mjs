@@ -1048,7 +1048,7 @@ class Programa {
     this.bajo = PILA_FIN;             // lo más bajo de la pila que han escrito las funciones del programa
     const main = this.funciones.get("main");
     let codigo = 0;
-    let senal = null, noSoportado = null;
+    let senal = null, noSoportado = null, hondo = 0;
     try {
       const r = this.llama(main, [], null);
       codigo = Number(BigInt.asIntN(8, r ? r.v : 0n) & 0xffn);
@@ -1058,11 +1058,14 @@ class Programa {
       else if (e instanceof Senal) senal = e;
       else if (e instanceof Cortado) { /* el programa sigue: se para la traza */ }
       else if (e instanceof NoSoportado) { noSoportado = { que: e.message, linea: e.linea ?? null }; }
+      // una recursión muy honda llena la pila del propio navegador («Maximum call stack…», «too much recursion»)
+      else if (/call stack|recursion/i.test(e.message)) hondo = this.marcos.length;
       else throw e;
     }
     this.flush();
     const salida = this.decoder.decode(Uint8Array.from(this.salida));
-    const out = { ejecucion: { salida, codigo_salida: codigo }, pasos: this.pasos, cortado: this.pasos.length >= MAX_PASOS };
+    const out = { ejecucion: { salida, codigo_salida: codigo }, pasos: this.pasos, cortado: this.pasos.length >= MAX_PASOS || hondo > 0 };
+    if (hondo) out.hondo = hondo;
     if (this.archivos.disco.size) out.archivos_al_final = this.archivos.carpeta();
     if (noSoportado) { out.noSoportado = noSoportado; out.ejecucion.codigo_salida = null; }
     if (senal) {

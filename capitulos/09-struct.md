@@ -242,7 +242,7 @@ Comparar los bytes de las dos fichas, con `memcmp`, parece un atajo. No lo es: d
 :class: afondo
 ### 6 · Los mismos bytes, dos lecturas
 
-En un `struct`, cada campo tiene su sitio. En una **`union`**, todos los campos empiezan en `+0`: comparten los mismos bytes, y la unión mide lo que su campo más grande. Sirve para guardar una cosa u otra, nunca las dos a la vez. Y sirve para algo más curioso: escribir un dato como un tipo y leer sus bytes como otro.
+En un `struct`, cada campo tiene su sitio. En una **`union`**, todos los campos empiezan en `+0`: comparten los mismos bytes, y la unión mide lo que su campo más grande (más el relleno, si hace falta para alinearla). Sirve para guardar una cosa u otra, nunca las dos a la vez. Y sirve para algo más curioso: escribir un dato como un tipo y leer sus bytes como otro.
 
 :::{tip} Predice
 `n.f` y `n.u` son los mismos 4 bytes. ¿Qué entero sale al leer como `uint32_t` el `float` 1? ¿Y qué `float` queda al sumarle 1 a ese entero?

@@ -1,6 +1,6 @@
 // laboratorio.cjs · ejecuta en Chromium todos los ejemplos del laboratorio con el intérprete del libro, hasta el último paso, y
-// unos cuantos programas que no salen bien: un error de sintaxis, un aviso, algo que el laboratorio no sabe hacer, un bucle sin
-// fin, un puntero nulo, un free de más y una lectura del teclado. Con la web servida:
+// unos cuantos programas que no salen bien: un error de sintaxis, un aviso, algo que el laboratorio no sabe hacer, un bucle y una
+// recursión sin fin, un puntero nulo, un free de más y una lectura del teclado. Con la web servida:
 //     node en/comprobaciones/laboratorio.cjs [http://localhost:8123/en]
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://localhost:8123/en';
@@ -11,6 +11,7 @@ const PROPIOS = {
   'aviso': ['#include <stdio.h>\n\nint main(void) {\n    int x = 3;\n    if (x = 4)\n        printf("%f\\n", x);\n    return 0;\n}'],
   'no sabe': ['#include <stdio.h>\n#include <pthread.h>\n\nint main(void) {\n    pthread_t t;\n    printf("%d\\n", (int) sizeof t);\n    return 0;\n}'],
   'sin fin': ['int main(void) {\n    int i = 0;\n    while (1)\n        i = (i + 1) % 10;\n}'],
+  'recursión sin fin': ['int down(int n) {\n    return down(n + 1) + 1;\n}\n\nint main(void) {\n    return down(0);\n}'],
   'nulo': ['#include <stdio.h>\n\nint main(void) {\n    int *p = NULL;\n    printf("before\\n");\n    *p = 3;\n    return 0;\n}'],
   'doble free': ['#include <stdlib.h>\n\nint main(void) {\n    int *p = malloc(4);\n    free(p);\n    free(p);\n    return 0;\n}'],
   'fuga': ['#include <stdlib.h>\n\nint main(void) {\n    int *p = malloc(4);\n    p = NULL;\n    return p != NULL;\n}'],

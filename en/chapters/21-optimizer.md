@@ -80,7 +80,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/ensamblador.mjs
-{"archivo":"datos/ensamblador/21-optimizador-2.json","config":{"etiqueta":"inline","idea":"With -O2, GCC copies sum into main (inline), and with the copy it does the calculation at compile time. The call to sum disappears.","titulo":"A call that isn't made","notas":{"4":"With <code>-O2</code>, <code>sum</code> is a single instruction: <code>lea (%rdi,%rsi,1),%eax</code>, which adds the two arguments without going through memory.","10":"With <code>-O0</code>, here is the <code>call</code> to <code>sum</code>. With <code>-O2</code>, nothing is left: GCC has copied <code>sum</code> into <code>main</code> and has done 12 + 1 at compile time."}}}
+{"archivo":"datos/ensamblador/21-optimizador-2.json","config":{"etiqueta":"inline","idea":"With -O2, GCC copies sum into main (inline), and with the copy it does the calculation at compile time. The call to sum disappears.","titulo":"A call that isn't made","notas":{"4":"With <code>-O2</code>, this line is a single instruction: <code>lea (%rdi,%rsi,1),%eax</code>, which adds the two arguments without going through memory.","10":"With <code>-O0</code>, here is the <code>call</code> to <code>sum</code>. With <code>-O2</code>, nothing is left: GCC has copied <code>sum</code> into <code>main</code> and has done 12 + 1 at compile time."}}}
 ```
 
 With `-O0`, line 10 prepares the arguments and does a `call` to `sum`, which creates its frame, adds and returns. With `-O2`, there is no call to `sum` left in `main`: GCC has copied its code into `main` (this is called *inlining*), and with the copy in view, it has seen that it all came down to 12 + 1. `main` is the same one as in section 1.

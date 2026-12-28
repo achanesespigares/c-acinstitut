@@ -136,9 +136,9 @@ int main(void) {
 {"archivo":"datos/trazas/20-pila-3.json","config":{"dentro":true,"etiqueta":"el mismo sitio","idea":"guarda y lee las llama main desde la misma altura de la pila, así que sus marcos ocupan el mismo sitio. Los bytes de secreto siguen ahí.","titulo":"El secreto de guarda, por dentro"}}
 ```
 
-Las dos funciones las llama `main`, y en el momento de cada llamada la pila acaba en el mismo sitio. Así que el marco de `lee` empieza donde empezaba el de `guarda`: los dos tienen el `rbp` en `0x7fffffffecc0`, y los dos guardan el mismo `rbp` de `main`. Solo cambia la dirección de vuelta: una lleva a la línea 14 y la otra a la 15.
+Las dos funciones las llama `main`, y en el momento de cada llamada la pila acaba en el mismo sitio. Así que el marco de `lee` empieza donde empezaba el de `guarda`: los dos tienen el `rbp` en `0x7fffffffecc0`, y los dos guardan el mismo `rbp` de `main`. Solo cambia la dirección de vuelta: `guarda` vuelve justo después de la llamada de la línea 14, y `lee`, justo después de la de la línea 15.
 
-Cuando `guarda` termina, nadie borra su marco: `ret` solo cambia `rsp` y `rbp`, y los bytes se quedan como estaban. `x` está en `rbp−4`, como estaba `secreto`, y lee el 42.
+Cuando `guarda` termina, nadie borra su marco: sus dos últimas instrucciones, `leave` y `ret`, solo cambian registros, como `rsp` y `rbp`, y los bytes se quedan como estaban. `x` está en `rbp−4`, como estaba `secreto`, y lee el 42.
 
 ### 4 · El canario y el alineamiento
 
@@ -248,7 +248,7 @@ Escribe `1 1`: `c` recibe el bloque de `b`, y `d` el de `a`. Al revés de como s
 
 `free` no devuelve el trozo al sistema. glibc lo guarda en la **tcache**, una lista de trozos libres para cada tamaño (64 listas, con 7 trozos como mucho cada una). La lista se usa como una pila (capítulo 12): el último que entra es el primero que sale. Por eso `c` recibe el último liberado.
 
-La lista se guarda dentro de los propios bloques libres. Al liberar `b`, sus primeros 8 bytes pasan a guardar la dirección del siguiente libre, `a`. Los de `a` guardan 0: es el último. Y `malloc` no los borra al devolver el bloque: cuando `c` recibe el de `b`, sus primeros bytes siguen siendo `f9 c7 00 00 50 55 00 00`, que se leen como 51193 y 21840. El visualizador enseña esa dirección, pero en la memoria no está tal cual, sino cifrada: desde la versión 2.32, glibc guarda la dirección mezclada (con un o exclusivo, `^`) con la dirección del propio bloque desplazada 12 bits, para que un programa que se pase de un bloque no pueda poner ahí una dirección a su gusto (ejercicio 8). Los bytes `f9 c7 00 00 50 55 00 00` de `c` son eso: `0x55500000c7f9` es `0x5555555592a0`, la dirección de `a`, cifrada con la de `b`. Los 8 bytes siguientes llevan una marca al azar con la que glibc detecta el doble `free` del capítulo 10.
+La lista se guarda dentro de los propios bloques libres. Al liberar `b`, sus primeros 8 bytes pasan a guardar la dirección del siguiente libre, `a`. Los de `a` guardan 0 (cifrado, como verás enseguida): es el último. Y `malloc` no los borra al devolver el bloque: cuando `c` recibe el de `b`, sus primeros bytes siguen siendo `f9 c7 00 00 50 55 00 00`, que se leen como 51193 y 21840. El visualizador enseña esa dirección, pero en la memoria no está tal cual, sino cifrada: desde la versión 2.32, glibc guarda la dirección mezclada (con un o exclusivo, `^`) con la dirección del propio bloque desplazada 12 bits, para que un programa que se pase de un bloque no pueda poner ahí una dirección a su gusto (ejercicio 8). Los bytes `f9 c7 00 00 50 55 00 00` de `c` son eso: `0x55500000c7f9` es `0x5555555592a0`, la dirección de `a`, cifrada con la de `b`. Mientras el bloque está libre, los 8 bytes siguientes llevan una marca al azar con la que glibc detecta el doble `free` del capítulo 10.
 
 ### 7 · Los bloques grandes
 
@@ -263,7 +263,7 @@ No todos los bloques salen del montón. Desde 128 KiB (131 072 bytes), si no tie
 | Demasiadas llamadas | `SIGSEGV`, al acabarse la pila | `RecursionError: maximum recursion depth exceeded`, a las 1000 | Se aborta: `has overflowed its stack` |
 | Pedir memoria | `malloc`, con su cabecera | Los objetos de hasta 512 bytes, con su propio gestor (*pymalloc*); los mayores, con `malloc` | `Box` y `Vec`, con el gestor global: aquí, el `malloc` de glibc |
 
-Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. En Python, `sys._getframe().f_back.f_code.co_name` dentro de `suma` da `main`, y `sys.getrecursionlimit()` da 1000. En Rust, la documentación dice que el gestor de memoria por defecto no está especificado; pero un `Box` de 24 bytes lleva delante `0x21` y uno de 100, `0x71`: es el `malloc` de glibc.
+Comprobado con GCC 15.2, glibc 2.39, Python 3.13 y Rust 1.97. En Python, `sys._getframe().f_back.f_code.co_name` dentro de `suma` da `main`, y `sys.getrecursionlimit()` da 1000. En Rust, la documentación dice que el gestor de memoria por defecto no está especificado; pero un `Box` de 24 bytes lleva delante `0x21` y uno de 100, `0x71`: es el `malloc` de glibc.
 :::
 
 ## Conexiones

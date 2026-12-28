@@ -136,9 +136,9 @@ int main(void) {
 {"archivo":"datos/trazas/20-pila-3.json","config":{"dentro":true,"etiqueta":"the same spot","idea":"main calls hide and peek from the same height of the stack, so their frames take up the same spot. The bytes of secret are still there.","titulo":"The secret in hide, on the inside"}}
 ```
 
-Both functions are called by `main`, and at the moment of each call the stack ends at the same place. So the frame of `peek` starts where the one of `hide` started: both have their `rbp` at `0x7fffffffecc0`, and both save the same `rbp` of `main`. Only the return address changes: one belongs to the call on line 14 and the other to the one on line 15.
+Both functions are called by `main`, and at the moment of each call the stack ends at the same place. So the frame of `peek` starts where the one of `hide` started: both have their `rbp` at `0x7fffffffecc0`, and both save the same `rbp` of `main`. Only the return address changes: `hide` goes back to just after the call on line 14, and `peek` to just after the one on line 15.
 
-When `hide` ends, nobody clears its frame: `leave` and `ret` only change registers, such as `rsp` and `rbp`, and the bytes stay as they were. `x` is at `rbp−4`, as `secret` was, and it reads the 42.
+When `hide` ends, nobody clears its frame: its last two instructions, `leave` and `ret`, only change registers, such as `rsp` and `rbp`, and the bytes stay as they were. `x` is at `rbp−4`, as `secret` was, and it reads the 42.
 
 ### 4 · The canary and alignment
 
@@ -248,7 +248,7 @@ It prints `1 1`: `c` gets `b`'s block, and `d` gets `a`'s: the reverse of the or
 
 `free` doesn't give the chunk back to the system. glibc keeps it in the **tcache**, a list of free chunks for each size (64 lists, with at most 7 chunks each). The list is used as a stack (chapter 12): the last one in is the first one out. That is why `c` gets the last one freed.
 
-The list is stored inside the free blocks themselves. When `b` is freed, its first 8 bytes are used to store the address of the next free one, `a`. Those of `a` store 0 (scrambled too, as you will see): it is the last one. And `malloc` doesn't clear them when it hands out the block: when `c` gets the block of `b`, its first bytes are still `f9 c7 00 00 50 55 00 00`, which are read as 51193 and 21840. The viewer shows that address, but in memory it isn't stored as it is; it is scrambled: since version 2.32, glibc stores the address mixed (with an exclusive or, `^`) with the address of the block itself shifted by 12 bits, so that a program that goes past the end of a block can't put an address of its choice there (exercise 8). The bytes `f9 c7 00 00 50 55 00 00` in `c` are just that: `0x55500000c7f9` is `0x5555555592a0`, the address of `a`, scrambled with that of `b`. While the block is free, its next 8 bytes hold a random mark that glibc uses to detect the double `free` from chapter 10.
+The list is stored inside the free blocks themselves. When `b` is freed, its first 8 bytes are used to store the address of the next free one, `a`. Those of `a` store 0 (scrambled, as you will soon see): it is the last one. And `malloc` doesn't clear them when it hands out the block: when `c` gets the block of `b`, its first bytes are still `f9 c7 00 00 50 55 00 00`, which are read as 51193 and 21840. The viewer shows that address, but in memory it isn't stored as it is; it is scrambled: since version 2.32, glibc stores the address mixed (with an exclusive or, `^`) with the address of the block itself shifted by 12 bits, so that a program that goes past the end of a block can't put an address of its choice there (exercise 8). The bytes `f9 c7 00 00 50 55 00 00` in `c` are just that: `0x55500000c7f9` is `0x5555555592a0`, the address of `a`, scrambled with that of `b`. While the block is free, its next 8 bytes hold a random mark that glibc uses to detect the double `free` from chapter 10.
 
 ### 7 · Big blocks
 

@@ -385,7 +385,7 @@ int main(void) {
 
 `mi_malloc(8)` da a `nombre` 2 unidades: la cabecera y 16 bytes. Pero `"Maximiliano de la Fuentes"` son 25 letras y el `'\0'`, 26 bytes. Los 10 que sobran caen en la unidad siguiente, que es la **cabecera** de `notas`: 8 bytes van a su `sig`, y la `s` cae en el primer byte de su `tam`, que pasa de 2 a 115, el código de la `s`.
 
-Nada falla todavía: el nombre y las notas se escriben bien. Pero el montón está roto. `mi_free(notas)` mete en la lista un trozo de 115 unidades, y `mi_free(nombre)` lo junta con el suyo, de 2: según la lista, hay 121 unidades libres en un montón de 8. `mi_malloc(100)`, que necesita 8, encuentra sitio de sobra, parte el trozo, y escribe la cabecera del resto en la unidad 8, fuera del array.
+Nada falla todavía: el nombre y las notas se escriben bien. Pero el montón está roto. `mi_free(notas)` mete en la lista un trozo de 115 unidades, y `mi_free(nombre)` lo junta con el suyo, de 2: según la lista, con las 4 que seguían libres, hay 121 unidades libres en un montón de 8. `mi_malloc(100)`, que necesita 8, encuentra sitio de sobra, parte el trozo, y escribe la cabecera del resto en la unidad 8, fuera del array.
 
 ASan y Valgrind encontraban este error en el capítulo 23, con el `malloc` de glibc. Aquí no lo ven, porque traen su propio `malloc` y vigilan sus bloques, no los de `mi_malloc`. Para ellos, `monton` es un array de 128 bytes, y `strcpy` escribe dentro de él: es correcto. ASan solo avisa cuando `mi_malloc` escribe **fuera** del array, un `global-buffer-overflow` 8 bytes después de `monton`, en la línea que parte el trozo. Es el síntoma, lejos de la causa. Valgrind no ve ni eso, porque no comprueba los arrays globales.
 
@@ -394,7 +394,7 @@ Un asignador propio es responsable de sus errores. Se le puede contar a ASan qu�
 ### 5 · Probar el asignador
 
 :::{tip} Predice
-Las pruebas comprueban que los bloques están alineados, que no se pisan, que se reutiliza lo liberado y que todo se vuelve a juntar. ¿Qué líneas quedarán sin ejecutar?
+Las pruebas comprueban que los bloques están alineados, que no se pisan, que se reutiliza lo liberado y que al final se recuperan todas las unidades. ¿Qué líneas quedarán sin ejecutar?
 :::
 
 ```c
@@ -515,12 +515,12 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/pruebas.mjs
-{"archivo":"datos/pruebas/27-tu-malloc-5.json","config":{"etiqueta":"pruebas","idea":"Nueve pruebas, una por cada promesa del asignador: alinear, no pisar, reutilizar, decir NULL si no cabe, conservar el contenido en mi_realloc y juntarlo todo al final. Pasan, también con los sanitizers.","titulo":"Lo que promete un malloc","ejecuciones":[{"nombre":"Pruebas"},{"nombre":"Con sanitizers","opciones":["-fsanitize=address,undefined"]}]}}
+{"archivo":"datos/pruebas/27-tu-malloc-5.json","config":{"etiqueta":"pruebas","idea":"Nueve pruebas, una por cada promesa del asignador: alinear, no pisar, reutilizar, decir NULL si no cabe, conservar el contenido en mi_realloc y recuperar todas las unidades al final. Pasan, también con los sanitizers.","titulo":"Lo que promete un malloc","ejecuciones":[{"nombre":"Pruebas"},{"nombre":"Con sanitizers","opciones":["-fsanitize=address,undefined"]}]}}
 ```
 
 Un `malloc` hace pocas promesas, pero hay que cumplirlas todas. El bloque está alineado a 16, `alignof(max_align_t)`. Dos bloques vivos no se pisan. Lo que se libera se vuelve a usar. Si no hay sitio, devuelve `NULL`. Y `mi_realloc` conserva lo que había en el bloque: si el bloque nuevo cabe en el viejo, lo deja donde está; si no, reserva otro, copia y libera el viejo.
 
-Hay dos pruebas que miran por dentro. `cuenta_libres` suma los trozos de la lista, y al final, con todo liberado, tienen que ser las 16 unidades: si `mi_free` no juntara bien, la suma estaría bien pero la lista tendría trozos pegados, y la siguiente prueba grande fallaría. Y para comprobar que `c` cae donde estaba `a`, se guarda antes la dirección como número, en `donde`: después de `mi_free(a)`, el valor de `a` ya no se puede usar, ni siquiera para compararlo.
+Hay dos pruebas que miran por dentro. `cuenta_libres` suma los trozos de la lista, y al final, con todo liberado, tienen que ser las 16 unidades. Pero si `mi_free` no juntara los trozos, la suma saldría igual, y estas pruebas no lo notarían. Haría falta una más, que pidiera al final un bloque grande: `COMPRUEBA(mi_malloc(240) != NULL)`. Y para comprobar que `c` cae donde estaba `a`, se guarda antes la dirección como número, en `donde`: después de `mi_free(a)`, el valor de `a` ya no se puede usar, ni siquiera para compararlo.
 
 Pasan todas, también con ASan y UBSan, que aquí vigilan poco: todo pasa dentro de `monton`. gcov dice que quedan tres líneas sin ejecutar: la 87, que solo se usa cuando una prueba falla, y dos casos que ninguna prueba ha visitado, la 55 y la 62 (ejercicio 6).
 
@@ -626,7 +626,7 @@ void *realloc(void *p, size_t n) {
 ```
 
 ```{anywidget} ../widgets/rendimiento.mjs
-{"archivo":"datos/rendimiento/27-tu-malloc-6.json","config":{"etiqueta":"free","idea":"El programa del Quijote da lo mismo con este malloc, pero tarda varias veces más. Casi todo el tiempo se va en free, recorriendo la lista de libres para encontrar el sitio de cada bloque: la lista es enlazada, y cada paso falla en la caché.","titulo":"Tu malloc contra el de glibc","todo":true,"lineas":[48,50],"ejecuciones":[{"nombre":"Tu malloc","opciones":["palabras.c"]},{"nombre":"El de glibc","opciones":["palabras.c","-DGLIBC"]}],"notas":{"1":"La línea 50 avanza por la lista unos 87 millones de veces, y falla en la caché casi siempre: los trozos libres están repartidos por los 16 MiB del montón.","2":"Con <code>-DGLIBC</code>, este archivo queda vacío, y el programa usa el <code>malloc</code> de siempre."}}}
+{"archivo":"datos/rendimiento/27-tu-malloc-6.json","config":{"etiqueta":"free","idea":"El programa del Quijote da lo mismo con este malloc, pero tarda varias veces más. Casi todo el tiempo se va en free, recorriendo la lista de libres para encontrar el sitio de cada bloque: la lista es enlazada, y cada paso falla en la caché.","titulo":"Tu malloc contra el de glibc","todo":true,"lineas":[48,50],"ejecuciones":[{"nombre":"Tu malloc","opciones":["palabras.c"]},{"nombre":"El de glibc","opciones":["palabras.c","-DGLIBC"]}],"notas":{"1":"La línea 50 avanza por la lista unos 87 millones de veces, y falla en la caché casi siempre: los trozos libres están repartidos por más de 2 MiB, y en la L1 solo caben 32 KiB.","2":"Con <code>-DGLIBC</code>, este archivo queda vacío, y el programa usa el <code>malloc</code> de siempre."}}}
 ```
 
 Esta vez las funciones no se llaman `mi_malloc` y `mi_free`: se llaman `malloc`, `free`, `calloc` y `realloc`. glibc lo permite. Su manual dice que, para cambiar su `malloc` por otro, basta con dar esas cuatro funciones, y que en un programa que usa la biblioteca dinámica las del programa sustituyen a las suyas en todas partes, también dentro de la propia biblioteca. Así, las usa todo el programa: el código de `palabras.c`, que es el programa del apartado 4 del capítulo 26 con una medida de tiempo al final, y también `fopen`, `printf` o `strdup`, que reservan memoria por dentro.
@@ -635,7 +635,7 @@ El asignador está en un archivo aparte, y GCC lo compila y lo enlaza con `palab
 
 El montón es ahora de 16 MiB, 1 048 576 unidades. Con un valor inicial, el array estaría en `.data`, y el ejecutable pesaría 16 MB: por eso no lo lleva, está en `.bss`, y la primera llamada a `malloc` lo prepara. `calloc` usa `ckd_mul`, de C23 (`<stdckdint.h>`), que multiplica y dice si el resultado no cabe: si alguien pide tantos elementos que su tamaño se sale de `size_t`, devuelve `NULL` en vez de reservar un bloque demasiado pequeño.
 
-El programa escribe exactamente lo mismo con los dos `malloc`: el asignador funciona. Pero tarda varias veces más, y Cachegrind dice por qué. Tres de cada cuatro instrucciones de todo el programa están en `free`, en las tres líneas que recorren la lista de libres buscando el sitio de cada bloque. Al final, `vacia` libera las 22 943 palabras en el orden de la tabla, que no es el de las direcciones, y la lista se llena de huecos sueltos: cada `free` la recorre desde el principio. Son unos 87 millones de pasos, y cada uno lee la cabecera de otro trozo, lejos del anterior: es la lista enlazada del capítulo 25, y casi cada paso falla en la caché.
+El programa escribe exactamente lo mismo con los dos `malloc`: el asignador funciona. Pero tarda varias veces más, y Cachegrind dice por qué. Tres de cada cuatro instrucciones de todo el programa están en `free`, en las tres líneas que recorren la lista de libres buscando el sitio de cada bloque. Al final, `vacia` libera las 22 943 palabras en el orden de la tabla, que no es el de las direcciones, y la lista se llena de huecos sueltos: cada `free` la recorre desde el principio. Son unos 87 millones de pasos, y cada uno lee la cabecera de otro trozo, en otra línea de caché: es la lista enlazada del capítulo 25, y casi cada paso falla en la caché.
 
 El `malloc` de glibc no recorre nada al liberar: deja el bloque en la tcache, una lista por tamaño, y lo saca de ahí en la siguiente reserva del mismo tamaño (capítulo 20). Es más rápido, a cambio de no juntar enseguida. Un `free` que no recorre la lista es fácil de escribir (ejercicio 8), y cambia lo que se pierde.
 
@@ -708,7 +708,7 @@ Aquí termina el libro, pero queda una grieta, y es la de todo C. En cada capít
    ```
 
    va justo después del bucle `while`. La segunda condición encuentra un bloque que ya se había juntado con el trozo de delante.
-5. `mi_calloc(SIZE_MAX / 2, 4)` devuelve `NULL`: `ckd_mul` dice que el producto no cabe en `size_t`. Sin esa comprobación, la multiplicación daría la vuelta, el resultado sería un número pequeño, y `mi_calloc` devolvería un bloque mucho más pequeño de lo pedido.
+5. `mi_calloc(SIZE_MAX / 2, 4)` devuelve `NULL`: `ckd_mul` dice que el producto no cabe en `size_t`. Sin esa comprobación, la multiplicación daría la vuelta y el resultado sería 18 446 744 073 709 551 612. Al redondearlo, la cuenta de `mi_malloc` volvería a dar la vuelta, y saldría una sola unidad, la de la cabecera. Después, `memset` escribiría fuera del montón, y el programa se pararía con `SIGSEGV`.
 
    ```c
    void *mi_calloc(size_t n, size_t tam) {

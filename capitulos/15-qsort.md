@@ -103,7 +103,7 @@ int main(void) {
 
 Escribe `10 20 30 40`. En la línea 16, `main` le da a `qsort` el nombre `compara`, sin paréntesis: no la llama, le pasa su dirección. Quien la llama es `qsort`, desde dentro de la biblioteca de C.
 
-En el visualizador, cada llamada aparece encima del marco de `main`, con `a` y `b` apuntando a dos casillas de `v`. Entre los dos marcos hay otros, los de `qsort`, que no se ven: son código de la biblioteca, sin información para el depurador. En este ordenador, `qsort` pregunta 5 veces: compara 40 con 10 y 30 con 20, y después junta las dos parejas ya ordenadas, 10 con 20, 40 con 20 y 40 con 30. Entre pregunta y pregunta, las casillas de `v` van cambiando de sitio.
+En el visualizador, cada llamada aparece encima del marco de `main`, con `a` y `b` apuntando a dos casillas de `v`. Entre los dos marcos hay otros, los de `qsort`, que no se ven: son código de la biblioteca, sin información para el depurador. En este ordenador, `qsort` pregunta 5 veces: compara 40 con 10 y 30 con 20, y después junta las dos parejas, ya ordenadas, comparando 10 con 20, 40 con 20 y 40 con 30. Durante las primeras preguntas, los valores de `v` van cambiando de sitio.
 
 Las líneas 5 y 6 convierten `a` en un `const int *` y leen el `int` al que apunta. Si `v` fuera de `double`, el comparador sería otro, pero `qsort` sería la misma.
 
@@ -288,7 +288,7 @@ Añadir una operación es añadir una fila, sin tocar `calcula`. Los intérprete
 | | C | Python | Rust |
 |---|---|---|---|
 | Pasar una función | Un puntero a función | La función misma: es un objeto como otro | Una función o un cierre (`\|a, b\| …`) |
-| Ordenar | `qsort` con un comparador de `const void *` | `sorted(lista, key=…)`: una función que da la clave de cada elemento | `v.sort_by(\|a, b\| …)`, que devuelve un `Ordering` |
+| Ordenar | `qsort` con un comparador de `const void *` | `sorted(lista, key=…)`: una función que da la clave de cada elemento | `v.sort_by(\|a, b\| …)`, con un cierre que devuelve un `Ordering` |
 | Los empates | En cualquier orden | Se respeta el orden de antes (estable) | `sort_by`, estable; `sort_unstable_by`, no |
 | Buscar en un array ordenado | `bsearch`: un puntero o `NULL` | `bisect` | `binary_search`: `Ok(i)` si está, `Err(i)` con dónde iría |
 

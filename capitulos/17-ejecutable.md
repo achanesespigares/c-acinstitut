@@ -190,7 +190,7 @@ Estas son las direcciones del visualizador, de menor a mayor:
 | El bloque de `malloc` | `0x5555555592a0` | el montón |
 | `local` | `0x7fffffffecb4` | la pila |
 
-Primero va el código, después lo que no se puede cambiar, y después las globales: las secciones, en el orden en que el enlazador las coloca en el ejecutable. El montón empieza justo detrás, y la pila está muy lejos, cerca del final de las direcciones que puede usar un programa. `limite` es `const`, y por eso está en `.rodata`, junto a los textos.
+Primero va el código, después lo que no se puede cambiar, y después las globales: las secciones, en el orden en que el enlazador las coloca en el ejecutable. El montón viene detrás, y la pila está muy lejos, cerca del final de las direcciones que puede usar un programa. `limite` es `const`, y por eso está en `.rodata`, junto a los textos.
 
 La tabla de símbolos del ejecutable dice lo mismo. `nm` la enseña: la dirección de cada símbolo dentro del ejecutable y una letra con su sección.
 
@@ -297,7 +297,7 @@ Para el estándar de C, escribir en algo declarado `const` es **comportamiento i
 
 `printf` y `fopen` no escriben en la pantalla ni abren archivos por sí mismas. Se lo piden al sistema operativo con **llamadas al sistema**: `openat` para abrir un archivo, `write` para escribir bytes, `close` para cerrarlo. `strace` ejecuta un programa y apunta cada llamada al sistema que hace, con sus argumentos y lo que devuelve.
 
-Este es el primer programa del capítulo 16, el que guarda dos notas en `notas.txt` y escribe `Guardado`, con su salida mandada a un archivo. Estas son sus llamadas desde que abre `notas.txt`:
+Este es el primer programa del capítulo 16, el que guarda dos notas en `notas.txt` y escribe `Guardado`, con su salida mandada a un archivo. Estas son sus llamadas a `openat`, `write` y `close` desde que abre `notas.txt`:
 
 ```text
 openat(AT_FDCWD, "notas.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
@@ -323,7 +323,7 @@ Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. En Python, `visitas = visitas 
 ## Conexiones
 
 - En el [capítulo 17 del libro de SQL](https://sql.antonychanes.com/capitulos/orden), una consulta se escribe en un orden y se ejecuta en otro, y un nombre del `SELECT` todavía no existe en el `WHERE`. Aquí pasa algo parecido: lo que escribes no es lo que recibe el compilador, y una macro ya no existe cuando se compila.
-- En el proyecto del capítulo 27 escribirás tu propio `malloc` en un archivo aparte, con su `.h`, y el enlazador lo juntará con el programa que lo usa, como `doble.c` en el apartado 5.
+- En el proyecto del capítulo 27 escribirás tu propio `malloc` en un archivo aparte, y el enlazador lo juntará con el programa que lo usa, como `doble.c` en el apartado 5.
 
 ## La grieta
 
@@ -369,10 +369,10 @@ En el apartado 4, el visualizador enseña cada variable como bytes, y `limite`, 
 3. `a` es `D` (`.data`), `b` es `B` (`.bss`), `c` es `R` (`.rodata`), `f` es `T` (`.text`) y `otra` es `U`: se usa y no se define en este archivo. `d` sale con `d` minúscula: está en `.data`, pero la minúscula dice que es local, por el `static`, y otro archivo no la puede usar.
 4. Con los tres archivos, `gcc main.c suma.c -o programa` escribe `5`. Sin `suma.c`, compila, pero el enlazador dice `undefined reference to 'suma'`. Sin el `#include "suma.h"` no llega ni a enlazar: GCC 15 da el error `implicit declaration of function 'suma'`. Llamar a una función sin declararla no está permitido desde C99, pero GCC lo dejaba pasar con un aviso; desde GCC 14 es un error.
 5. El enlazador dice `multiple definition of 'total'`: cada `.c` que incluye `cuenta.h` define su propia `total`, y hay dos. Antes de GCC 10, el enlazador juntaba en una sola variable las globales sin valor inicial que se llamaban igual, sin decir nada (todavía lo hace con `-fcommon`); desde GCC 10 es un error. El arreglo es poner `extern int total;` en `cuenta.h` y `int total = 0;` solo en `cuenta.c`. El programa escribe `2`.
-6. El de `int grande[1000000];` mide 15 808 bytes, y el de `= {1}`, 4 015 824: casi 4 MB más. El primer array empieza a cero y va a `.bss`, que en el archivo solo apunta su tamaño (`size` dice `bss 4000032`). El segundo tiene un valor inicial, aunque sea un solo 1, y va a `.data`, que guarda en el archivo cada byte: los 4 000 000 del array.
+6. El de `int grande[1000000];` mide 15 808 bytes, y el de `= {1}`, 4 015 824: 4 MB más. El primer array empieza a cero y va a `.bss`, que en el archivo solo apunta su tamaño (`size` dice `bss 4000032`). El segundo tiene un valor inicial, aunque sea un solo 1, y va a `.data`, que guarda en el archivo cada byte: los 4 000 000 del array.
 
 ::::{div}
 :class: afondo
-7. No compila: `error: redefinition of 'ORIGEN'`. `punto.h` entra dos veces en `main.c`, una directamente y otra a través de `linea.h`. Con la guarda, la segunda vez `PUNTO_H` ya está definido y el preprocesador se salta todo hasta el `#endif`: compila, y el programa devuelve 3. Fíjate en que `struct punto`, repetido, no daba error: desde C23 se puede definir dos veces el mismo `struct` si las dos definiciones son iguales. Una variable, no.
+7. No compila: `error: redefinition of 'ORIGEN'`. `punto.h` entra dos veces en `main.c`, una directamente y otra a través de `linea.h`. Con la guarda, la segunda vez `PUNTO_H` ya está definido y el preprocesador se salta todo hasta el `#endif`: compila, y el programa devuelve 3. Fíjate en que `struct punto`, repetido, no daba error: desde C23 se puede definir dos veces el mismo `struct` si las dos definiciones son iguales. Una variable con valor inicial, no.
 8. Un solo `write`, `write(1, "uno\ndos\ntres\n", 13)`: con la salida en un archivo, `stdout` tiene un búfer completo y lo manda todo al final (capítulo 16). Con los dos `fflush`, tres. En una terminal también serían tres, uno por línea.
 ::::

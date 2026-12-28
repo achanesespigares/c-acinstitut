@@ -80,12 +80,12 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/ensamblador.mjs
-{"archivo":"datos/ensamblador/21-optimizador-2.json","config":{"etiqueta":"inline","idea":"Con -O2, GCC copia suma dentro de main (inline), y con la copia hace la cuenta al compilar. El call a suma desaparece.","titulo":"Una llamada que no se hace","notas":{"4":"Con <code>-O2</code>, <code>suma</code> es una sola instrucción: <code>lea (%rdi,%rsi,1),%eax</code>, que suma los dos argumentos sin pasar por la memoria.","10":"Con <code>-O0</code>, aquí está el <code>call</code> a <code>suma</code>. Con <code>-O2</code>, no queda nada: GCC ha copiado <code>suma</code> dentro de <code>main</code> y ha hecho 12 + 1 al compilar."}}}
+{"archivo":"datos/ensamblador/21-optimizador-2.json","config":{"etiqueta":"inline","idea":"Con -O2, GCC copia suma dentro de main (inline), y con la copia hace la cuenta al compilar. El call a suma desaparece.","titulo":"Una llamada que no se hace","notas":{"4":"Con <code>-O2</code>, esta línea es una sola instrucción: <code>lea (%rdi,%rsi,1),%eax</code>, que suma los dos argumentos sin pasar por la memoria.","10":"Con <code>-O0</code>, aquí está el <code>call</code> a <code>suma</code>. Con <code>-O2</code>, no queda nada: GCC ha copiado <code>suma</code> dentro de <code>main</code> y ha hecho 12 + 1 al compilar."}}}
 ```
 
 Con `-O0`, la línea 10 prepara los argumentos y hace `call` a `suma`, que crea su marco, suma y vuelve. Con `-O2`, en `main` no queda ninguna llamada a `suma`: GCC ha copiado su código dentro de `main` (lo llama *inline*, «en línea»), y con la copia delante ha visto que todo era 12 + 1. `main` es la misma que en el apartado 1.
 
-`suma` sigue en el ejecutable, reducida a una instrucción, porque otro archivo del programa podría llamarla (capítulo 17). Si fuera `static`, nadie más podría, y GCC la quitaría (ejercicio 3).
+`suma` sigue en el ejecutable, con su cuenta reducida a una instrucción, porque otro archivo del programa podría llamarla (capítulo 17). Si fuera `static`, nadie más podría, y GCC la quitaría (ejercicio 3).
 
 ### 3 · Código que no sirve
 

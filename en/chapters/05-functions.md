@@ -234,9 +234,11 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Rust, the last value of a b
 
 1. **The cube.** Write `int cube(int x)` and use it to print the cube of 3.
 
-2. **Another copy.** What does this program print, with `#include <stdio.h>` on the first line?
+2. **Another copy.** What does this program print?
 
    ```c
+   #include <stdio.h>
+
    void change(int a) {
        a = 10;
    }

@@ -233,7 +233,7 @@ Mira también las direcciones del apartado 2. GCC no ha colocado las variables e
 | Un entero | `int edad = 17;` | `edad = 17` | `let edad: i32 = 17;` |
 | Quién decide el tipo | Tú, al declarar | El valor | Tú, o lo deduce el compilador |
 | Cuánto ocupa | 4 bytes | 28 bytes: un objeto con su tipo y su contador de usos (`sys.getsizeof(17)`) | 4 bytes |
-| 255 + 1 en un byte | Con `unsigned char`, da 0 | No hay bytes fijos: da 256 | Con `u8`, el programa se para: `attempt to add with overflow` |
+| 255 + 1 en un byte | Con `unsigned char`, da 0 | No hay bytes fijos: da 256 | Con `u8`, el programa se para: `attempt to add with overflow`. Si el compilador lo ve venir, ni siquiera compila |
 
 Comprobado con GCC 15.2, Python 3.13 y Rust 1.97 (en Rust, compilando en modo de depuración, el de `rustc` sin `-O`). C y Rust dejan los bytes a la vista y el tamaño lo fija el tipo. Python esconde la memoria: un entero crece todo lo que haga falta. Ante un byte que no da más de sí, C se da la vuelta sin decir nada y Rust se para y lo dice.
 :::
@@ -286,5 +286,5 @@ Cada variable tiene una dirección, y el visualizador la enseña. Pero el progra
 ::::{div}
 :class: afondo
 7. `u` vale 4 294 967 295, el mayor `unsigned int`, con los bytes `ff ff ff ff`. Restar 1 a 0 da la vuelta hacia atrás. Los mismos bytes en un `int` son −1.
-8. `16777216.0`. Con 24 cifras binarias, entre 2²⁴ y 2²⁵ un `float` solo puede guardar números pares. 16 777 217 está justo en medio de dos, y se redondea al par: 16 777 216.
+8. `16777216.0`. Con 24 cifras binarias, entre 2²⁴ y 2²⁵ un `float` solo puede guardar números pares. 16 777 217 está justo en medio de dos, y en un empate gana el que tiene un 0 en la última de sus 24 cifras binarias: 16 777 216.
 ::::

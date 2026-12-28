@@ -408,7 +408,7 @@ Guardar cada campo en su propio array se llama **struct de arrays**, frente al *
 
 ### 7 · El procesador de verdad
 
-Cachegrind simula una caché sencilla. Su propio manual avisa de que es básica y de que seguramente no se comporta como un procesador moderno. Lo más importante que le falta es el **prefetcher**: el procesador ve que el programa lee posiciones seguidas, o separadas siempre por el mismo salto, y trae las siguientes líneas antes de que se las pidan. Por eso, por columnas, el apartado 2 tarda varias veces más, pero no dieciséis. Y por eso `salta`, en el apartado 3, salta tan lejos: el prefetcher no pasa de una página de memoria a otra, y un salto de 4 KiB lo deja sin nada que adelantar.
+Cachegrind simula una caché sencilla. Su propio manual avisa de que es básica y de que seguramente no se comporta como un procesador moderno. Lo más importante que le falta es el **prefetcher**: el procesador ve que el programa lee posiciones seguidas, o separadas siempre por el mismo salto, y trae las siguientes líneas antes de que se las pidan. Pero el prefetcher no pasa de una página de memoria a otra, y un salto de 4 KiB lo deja sin nada que adelantar: por eso `salta`, en el apartado 3, salta tan lejos. Por columnas, el apartado 2 también salta 4 KiB cada vez. Si no tarda dieciséis veces más, es porque el procesador de verdad no se queda parado en cada fallo: sigue con otras instrucciones y espera varias líneas a la vez.
 
 Para contar lo que pasa en el procesador de verdad, Linux tiene `perf`, que lee sus contadores de fallos, de instrucciones y de saltos. Cachegrind también puede simular cómo adivina el procesador el camino de cada `if`, con `--branch-sim=yes` (ejercicio 8).
 
@@ -465,7 +465,7 @@ Ya se sabe escribir C, depurarlo, vigilarlo, probarlo y medirlo, cada cosa por s
 
 ## Solucionario
 
-1. Sí, 2262. La línea 8 pasa de 382 816 242 instrucciones a 5 422 950, setenta veces menos, y cada vuelta tarda menos de 1 ms en lugar de unos 35. Cuando no hay divisor hasta la raíz, ya no lo habrá después: un número primo cerca de 20 000 deja de probar en 141 en lugar de seguir hasta 19 999.
+1. Sí, 2262. La línea 8 pasa de 382 816 242 instrucciones a 5 422 950, setenta veces menos, y cada vuelta tarda menos de 1 ms en lugar de unos 35. Cuando no hay divisor hasta la raíz, ya no lo habrá después: un número primo cerca de 20 000 deja de probar en 141 en lugar de seguir casi hasta 20 000.
 2. La línea 33 falla ahora 1 048 576 veces al escribir, una por cada `int`, en lugar de 65 536. Rellenar por columnas tiene el mismo problema que sumar por columnas: escribir también trae la línea entera a la caché.
 3. Un `long` ocupa 8 bytes, y en una línea de 64 caben 8: `por_filas` falla 131 072 veces, el doble que antes. `por_columnas` sigue fallando en cada lectura, 1 048 576 veces.
 4. 50 001 fallos, la mitad que antes. `malloc` reserva los nodos uno detrás de otro, en trozos de 32 bytes (capítulo 20), y en cada línea de caché caben dos. Y la lista va casi tan rápida como el array.

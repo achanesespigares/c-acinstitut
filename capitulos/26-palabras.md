@@ -452,11 +452,11 @@ int main(void) {
 {"archivo":"datos/vigilancia/26-palabras-4.json","config":{"etiqueta":"el libro","idea":"383 633 palabras, 22 943 distintas, y la que más sale es «que». ASan no encuentra nada, y Valgrind cuenta tantas liberaciones como reservas.","titulo":"El Quijote entero","ejecuciones":["sin","asan","valgrind"],"notas":{"sin":"Las diez primeras son palabras cortas, de las que unen a las demás. «don» es la 17, con 2714 veces.","valgrind":"Más de 45 000 reservas: casi todas, dos por cada palabra distinta, la entrada y su copia con <code>strdup</code>. Todas tienen su <code>free</code>."}}}
 ```
 
-`main` junta las piezas. Lee el libro, saca las palabras una a una con `palabra` y las cuenta. Después copia las 22 943 entradas de la tabla a un array, `todas`, y lo ordena con `qsort`. `compara` pone primero la palabra que más veces sale y, si dos salen las mismas veces, la que va antes según `strcmp`. Así el orden no depende de cómo está la tabla por dentro, y los otros lenguajes pueden dar exactamente lo mismo.
+`main` junta las piezas. Lee el libro, saca las palabras una a una con `palabra` y las cuenta. Después copia a un array, `todas`, los punteros a las 22 943 entradas de la tabla, y lo ordena con `qsort`. `compara` pone primero la palabra que más veces sale y, si dos salen las mismas veces, la que va antes según `strcmp`. Así el orden no depende de cómo está la tabla por dentro, y los otros lenguajes pueden dar exactamente lo mismo.
 
 Gana `que`, con 20 769 veces, seguida de `de` e `y`. Son las palabras que unen a las demás, y en cualquier libro en español salen las primeras. Para encontrar a los personajes hay que mirar más abajo (ejercicio 2).
 
-ASan no encuentra nada, y Valgrind dice que todos los bloques se han liberado: ninguna fuga es posible. Cada `malloc`, `calloc`, `realloc` y `strdup` tiene su `free`, en `vacia` o al final de `main`.
+ASan no encuentra nada, y Valgrind dice que todos los bloques se han liberado: ninguna fuga es posible. Cada `malloc`, `calloc`, `realloc` y `strdup` tiene su `free`, en `crece`, en `vacia` o al final de `main`.
 
 ### 5 · Probar las piezas
 
@@ -749,7 +749,7 @@ int main(void) {
 ```
 
 ```{anywidget} ../widgets/rendimiento.mjs
-{"archivo":"datos/rendimiento/26-palabras-6.json","config":{"etiqueta":"tabla","idea":"Con 1024 cubetas fijas, cada cubeta tiene unas 22 palabras, y cada búsqueda recorre muchas: strcmp ejecuta diez veces más instrucciones y falla casi veinte veces más en la caché.","titulo":"Crecer o no crecer","lineas":[83,112],"ejecuciones":[{"nombre":"La tabla crece"},{"nombre":"Fija, 1024 cubetas","opciones":["-DCRECE=0","-DINICIAL=1024"]}],"notas":{"1":"La tabla acaba con 32 768 cubetas, y casi todas tienen una palabra o ninguna. La línea 83, la del hash, se lleva más instrucciones que la búsqueda.","2":"Con 1024 cubetas, cada búsqueda recorre una lista de unas 22 entradas, cada una en otro sitio del montón: es la lista enlazada del capítulo 25."}}}
+{"archivo":"datos/rendimiento/26-palabras-6.json","config":{"etiqueta":"tabla","idea":"Con 1024 cubetas fijas, cada cubeta tiene unas 22 palabras, y cada búsqueda recorre muchas: strcmp ejecuta diez veces más instrucciones y falla casi veinte veces más en la caché.","titulo":"Crecer o no crecer","lineas":[83,112],"ejecuciones":[{"nombre":"La tabla crece"},{"nombre":"Fija, 1024 cubetas","opciones":["-DCRECE=0","-DINICIAL=1024"]}],"notas":{"1":"La tabla acaba con 32 768 cubetas, y la mayoría tiene una palabra o ninguna. La línea 83, la del hash, se lleva más instrucciones que la búsqueda.","2":"Con 1024 cubetas, cada búsqueda recorre una lista de unas 22 entradas, cada una en otro sitio del montón: es la lista enlazada del capítulo 25."}}}
 ```
 
 Con `-DCRECE=0 -DINICIAL=1024`, la tabla empieza con 1024 cubetas y no crece nunca. Hay unas 22 palabras en cada cubeta, y cada búsqueda va comparando con `strcmp` por su lista. La línea 112, la de `strcmp`, pasa de unos 4 millones de instrucciones a más de 41 millones, y de unos 229 000 fallos de caché a más de 4 millones: cada entrada de la lista está en otro sitio del montón, como en el apartado 4 del capítulo 25. Contar tarda bastante más.
@@ -823,7 +823,7 @@ El programa llama a `malloc` y a sus compañeras más de 45 000 veces, y nunca s
    }
    ```
 3. 11 151, casi la mitad de las 22 943 distintas. Pasa en casi cualquier texto largo: muchas palabras salen una sola vez.
-4. `wc` dice 383 630, muy cerca de nuestras 383 633, pero por casualidad. Para `wc`, una palabra es todo lo que hay entre espacios: `—dijo` o `bien-hecho` son una sola, y un número también cuenta. Las dos maneras de contar se equivocan en sitios distintos, y casi se compensan.
+4. En una terminal en UTF-8, como casi todas las de hoy, `wc` dice 386 614, unas 3000 más que nuestras 383 633. Para `wc`, una palabra es todo lo que hay entre espacios, así que también cuenta los números y casi 3000 rayas que van sueltas. Una raya pegada, como en `—dijo`, no suma nada. Y `contento,que`, sin espacio después de la coma, es para él una sola palabra, y para nuestro programa, dos. Con `LC_ALL=C wc -w quijote.txt` no cuenta las rayas sueltas, y dice 383 630: muy cerca de las nuestras, pero por casualidad.
 5. 15 veces, de 1 a 32 768 cubetas. Empezando con 1024, crece 5 veces, hasta las mismas 32 768.
 6. Cuenta una palabra, y `primera` devuelve 63 letras `a`: `palabra` guarda como mucho `LARGA - 1` bytes y el `'\0'`, y salta el resto de la palabra. Las dos pruebas pasan. La palabra más larga del *Quijote*, `bienintencionadamente`, tiene 21 bytes.
 

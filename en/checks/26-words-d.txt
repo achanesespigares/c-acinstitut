@@ -14,3 +14,5 @@ $ ./program
 (exit code 0)
 $ wc -w quijote.txt
 383630 quijote.txt
+$ LC_ALL=C.UTF-8 wc -w quijote.txt
+386614 quijote.txt

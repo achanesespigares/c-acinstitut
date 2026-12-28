@@ -266,7 +266,7 @@ No siempre lo detecta. Para cazar estos errores, y los punteros colgantes, y las
 | Devolverla | `free(p)`, a mano | Sola, cuando nadie usa el objeto | Sola, cuando su dueño sale de su bloque |
 | Crecer | `realloc` | `lista.append(x)` | `v.push(x)` |
 | Usar después de liberar | Compila, y lee lo que haya | No puede pasar | No compila |
-| Olvidar liberar | Una fuga | No puede pasar con objetos sueltos | Solo si se pide, con `Box::leak` |
+| Olvidar liberar | Una fuga | No puede pasar con objetos sueltos | Solo si se pide, con `Box::leak`, o si dos `Rc`, punteros con contador, se apuntan entre sí |
 
 Comprobado con GCC 15.2, Python 3.13 y Rust 1.97. En Python, un objeto que ya no tiene nombres que lo señalen se libera en ese momento. En Rust, `drop(b)` libera la caja, y usar `b` después es el error `E0382`: el compilador lleva la cuenta que en C lleva el programador.
 :::
