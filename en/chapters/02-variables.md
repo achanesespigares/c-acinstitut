@@ -240,7 +240,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97 (in Rust, compiling in debug mo
 
 ## Connections
 
-- The problem with 0.1 is the same one as in the [chapter on precision in the MATLAB book](https://matlab.antonychanes.com/capitulos/precision) (in Spanish). MATLAB works with `double`, the same as C's `double`.
+- The problem with 0.1 is the same one as in the [chapter on precision in the MATLAB book](https://matlab.antonychanes.com/en/chapters/precision). MATLAB works with `double`, the same as C's `double`.
 - Fixed-size types come back in the [SQL book](https://sql.antonychanes.com/en/): `integer` takes up 4 bytes in PostgreSQL, like an `int`.
 
 ## What is still missing

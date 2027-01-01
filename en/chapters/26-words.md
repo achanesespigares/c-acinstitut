@@ -786,7 +786,7 @@ Checked with Python 3.13 and Rust 1.97: with *Don Quixote*, both print exactly t
 
 - Chapters 10, 14, 15 and 16 provided the pieces: `realloc`, the hash table, `qsort` and files.
 - Chapters 23, 24 and 25 provided the tools: the sanitizers and Valgrind, the tests, and Cachegrind for measuring.
-- The books on [Rust](https://rust.antonychanes.com/capitulos/palabras), [Haskell](https://haskell.antonychanes.com) and [Go](https://go.antonychanes.com) (in Spanish) do the same project, with the same book and the same results.
+- The books on [Rust](https://rust.antonychanes.com/en/chapters/words), [Haskell](https://haskell.antonychanes.com/en/) and [Go](https://go.antonychanes.com/en/) do the same project, with the same book and the same results.
 
 ## What is still missing
 

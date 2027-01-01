@@ -670,7 +670,7 @@ Checked with Python 3.13 and Rust 1.97. In Python, `sys._debugmallocstats()` pri
 
 ## What is still missing
 
-The book ends here, but something is still missing, and it is missing from all of C. In every chapter, somebody had to remember to free each block, once and only once, and not to use it afterward. When they forgot, what happened was what you saw in chapters 19 and 23: leaks, blocks used after being freed, broken heaps like the one in section 4. What if the language took care of freeing? C++ does it with destructors: each object frees what it owns when its block ends. Rust goes further, and the compiler doesn't let you use a block after freeing it. They are the next books in this collection: [C++](https://cpp.antonychanes.com) and [Rust](https://rust.antonychanes.com) (in Spanish).
+The book ends here, but something is still missing, and it is missing from all of C. In every chapter, somebody had to remember to free each block, once and only once, and not to use it afterward. When they forgot, what happened was what you saw in chapters 19 and 23: leaks, blocks used after being freed, broken heaps like the one in section 4. What if the language took care of freeing? C++ does it with destructors: each object frees what it owns when its block ends. Rust goes further, and the compiler doesn't let you use a block after freeing it. They are the next books in this collection: [C++](https://cpp.antonychanes.com/en/) and [Rust](https://rust.antonychanes.com/en/).
 
 ## Exercises
 

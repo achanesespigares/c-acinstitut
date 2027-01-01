@@ -273,7 +273,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. In Python, an object that no l
 
 ## Connections
 
-- [Chapter 21 of the Julia book](https://julia.antonychanes.com/capitulos/memoria) (in Spanish) looks at memory from above: when two names are the same object and when there is a copy.
+- [Chapter 21 of the Julia book](https://julia.antonychanes.com/en/chapters/memory) looks at memory from above: when two names are the same object and when there is a copy.
 - The project in chapter 27 writes a `malloc` of its own: a heap with its list of free blocks, like glibc's `tcache`.
 
 ## What is still missing

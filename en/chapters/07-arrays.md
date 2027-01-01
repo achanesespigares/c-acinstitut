@@ -192,7 +192,7 @@ Checked with GCC 15.2, Python 3.13 and Rust 1.97. Rust stores arrays the same wa
 
 ## Connections
 
-- Vectors in the [R](https://r.antonychanes.com/en/) and [MATLAB](https://matlab.antonychanes.com) (in Spanish) books start at 1, not at 0. In C, the index is a distance from the beginning: the first element is at distance 0.
+- Vectors in the [R](https://r.antonychanes.com/en/) and [MATLAB](https://matlab.antonychanes.com/en/) books start at 1, not at 0. In C, the index is a distance from the beginning: the first element is at distance 0.
 - Text in C is an array of `char`, with one detail that changes everything: chapter 8.
 
 ## What is still missing
